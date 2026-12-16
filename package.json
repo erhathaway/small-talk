@@ -2,8 +2,27 @@
   "name": "small-talk",
   "private": true,
   "scripts": {
+    "prepare": "svelte-kit sync",
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "lint": "prettier --check .",
+    "format": "prettier --write .",
     "fixtures:download-labcorp-samples": "bun scripts/download-labcorp-samples.ts"
   },
   "type": "module",
-  "packageManager": "bun@1.4.3"
+  "packageManager": "bun@1.4.3",
+  "devDependencies": {
+    "@sveltejs/adapter-vercel": "^7.0.5",
+    "@sveltejs/kit": "^3.5.3",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@types/bun": "^1.4.5",
+    "prettier": "^3.10.3",
+    "prettier-plugin-svelte": "^4.2.0",
+    "svelte": "^5.61.1",
+    "svelte-check": "^4.8.1",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.4"
+  }
 }
