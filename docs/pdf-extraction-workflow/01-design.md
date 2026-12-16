@@ -70,7 +70,13 @@ bun run fixtures:extract-lab-results-from-pdf labcorp --all --replay <timestamp>
 
 Replace `<timestamp>` with the folder name printed at the start of the run, including the final `Z`. A single-PDF run only supplies answers for that PDF. For `--all`, each sample needs its own saved answers under the same timestamp. Git includes the sample PDFs and excludes the local run folders.
 
-Only `--live` on this command can spend money. It starts fresh. Offline replay requires saved responses on disk. Replace `322000` with `--all` to process all eight PDFs sequentially. Batch, overlap and whole-document input are experiments outside this command. Use the [page context trial](ideas/07-completeness.md#reproduce) to compare them.
+Only `--live` on this command can spend money. It starts fresh. Offline replay requires saved responses on disk. Replace `322000` with `--all` to process all eight PDFs.
+
+The runner starts up to four PDFs at once, favoring larger files first. Use `--concurrency 1` to run in manifest order or `--concurrency 2` to reduce simultaneous requests. Set `--page-concurrency` to control how many pages each PDF reads at once, even for a single PDF. Both flags accept positive whole numbers and default to 4, so `--slots 3` allows up to 48 simultaneous extraction calls at the default concurrency. For example, `--concurrency 2 --page-concurrency 3 --slots 3` allows up to 18 simultaneous extraction calls. To read one page at a time across the entire run, set both concurrency flags to 1.
+
+Each PDF keeps its own workflow ID and output directory. If a PDF fails, the runner lets active PDFs finish and skips those still waiting.
+
+Batch, overlap and whole-document input are experiments outside this command. Use the [page context trial](ideas/07-completeness.md#reproduce) to compare them.
 
 ## 3. Local output and replay
 
@@ -94,7 +100,7 @@ Each invocation writes to `outputs/extract-lab-results-from-pdf/<fixture-set>/<f
 
 For sample `322000`, open `outputs/extract-lab-results-from-pdf/labcorp/322000/<timestamp>/document.json` first. Search for `Glucose` and follow the [worked example](06-follow-one-result.md). Then check `review.json` for pages left out of the reports. A successful run can still have unassigned results.
 
-To investigate a disagreement on page 1, open `pages/1/candidate.json` alongside `pages/1/image.png`. Compare the individual answers in `slots/1/1.json`, `slots/2/1.json` and `slots/3/1.json`. The first number selects the reader and the second selects the page. For a picture with text boxes drawn on it, run `bun run fixtures:inspect-pdf-evidence labcorp 322000` and open `pages/001.png` under the separate folder it prints.
+To investigate a disagreement on page 1, open `pages/1/candidate.json` alongside `pages/1/image.png`. Compare the individual answers in `slots/1/1.json`, `slots/2/1.json` and `slots/3/1.json`. The first number selects the reader and the second selects the page. For a picture with text boxes drawn on it, run `bun run debug:inspect-pdf-evidence labcorp 322000` and open `pages/001.png` under the separate folder it prints.
 
 To investigate a failed or retried step, run `bunx workflow web` from the repository root and find the SDK run ID from `run.json`. The inspector shows how the job ran. The [side-by-side viewer proposal](ideas/12-local-extraction-viewer.md) describes a separate way to compare the extracted results with the PDF.
 
@@ -124,7 +130,7 @@ The inspector and experiment scorers share [reviewed sample rows](../../fixtures
 The standalone build uses the SDK’s QuickJS workflow runtime with Bun hosting the local queue endpoint. Use `bunx workflow web` for the local inspector. Keep the generated bundle and local execution history out of Git.
 
 1. Verify the PDF checksum, index every page, render its image and prepare one-page PDFs for live calls.
-2. Process up to two pages concurrently. Start all selected slots independently within each page, for at most six simultaneous extraction calls. A failed live extraction can retry once. Reuse a saved slot within a retry. A missing required slot blocks assembly.
+2. Process up to `pageConcurrency` pages concurrently (default 4), with a separate input for each page. Wait for the group to finish before starting the next. Start all selected slots independently within each page, for at most twelve simultaneous extraction calls per PDF with three slots and the default page limit. A failed live extraction can retry once. Reuse a saved slot within a retry. A missing required slot blocks assembly.
 3. Resolve page candidates and select disputed chart units and icon meanings. Request one image reading per selected page. A failed live image request leaves a review issue. Visual agreement never upgrades the native evidence.
 4. Assemble pages in physical order, validate the document and write review details separately. Keep [unassigned pages](03-limitations.md#unassigned-pages) out of report-scoped results.
 

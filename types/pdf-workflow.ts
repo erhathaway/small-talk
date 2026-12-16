@@ -15,6 +15,8 @@ export const pdfJob = z.strictObject({
   sha256: z.hash("sha256"),
   file: z.string().min(1),
   dir: z.string().min(1),
+  // The workflow must advance by at least one whole page on every pass.
+  pageConcurrency: z.int().positive().default(4),
   // One model entry means one draft reading per page. Three entries give us
   // three numbered slots to compare. They can name the same model. Two
   // entries are excluded because a split decision would have no majority.

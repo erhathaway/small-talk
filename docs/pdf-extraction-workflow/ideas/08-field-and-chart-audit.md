@@ -37,14 +37,14 @@ The table symbol references use [reviewed coordinates and legend IDs](../../../f
 Run the offline tests from the repository root with `bun test`. The following command makes 32 paid Gateway calls using the root environment. Substitute `123638 layout 2 4 5 9 10` for `--all layout` to narrow the trial.
 
 ```sh
-bun run fixtures:check-pdf-completeness labcorp --all layout
+bun run experiment:check-pdf-completeness labcorp --all layout
 ```
 
 Use the printed run ID and matching scope for offline scoring.
 
 ```sh
-bun run fixtures:score-pdf-completeness labcorp --all <run-id>
-bun run fixtures:score-pdf-completeness labcorp 123638 <run-id> 2 4 5 9 10
+bun run experiment:score-pdf-completeness labcorp --all <run-id>
+bun run experiment:score-pdf-completeness labcorp 123638 <run-id> 2 4 5 9 10
 ```
 
 Read the raw page files and coverage JSON under `outputs/check-pdf-completeness/labcorp/<id>/<run-id>/`. Missing responses, unresolved rows, mismatched layout fields and missing passages cause a nonzero exit. The local runs above used `2026-12-16T05-08-00.685Z`, `2026-12-16T05-09-28.829Z` and `2026-12-16T05-21-00.658Z` respectively.

@@ -10,8 +10,8 @@ The offline runner assembles [page consensus](10-page-consensus.md) into [versio
 Run the [three-slot trial](10-page-consensus.md#replay) and its offline `--consensus` scorer for all pages first. The scorer writes page candidates even when the strict audit reports unresolved fields. Reconciliation requires one candidate per physical page and the matching PDF checksum. Local output files are gitignored.
 
 ```sh
-bun run fixtures:reconcile-pdf-reports labcorp --all <consensus-run-id>
-bun run fixtures:reconcile-pdf-reports labcorp 322000 <consensus-run-id>
+bun run experiment:reconcile-pdf-reports labcorp --all <consensus-run-id>
+bun run experiment:reconcile-pdf-reports labcorp 322000 <consensus-run-id>
 ```
 
 The fixture ID is the local document ID. The fixture replay uses extraction version 1, scoped by run directory. Under `outputs/reconcile-pdf-reports/labcorp/<id>/<run-id>/`:

@@ -55,6 +55,14 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
+test("page concurrency defaults to four and requires a positive whole number", () => {
+  expect(job.pageConcurrency).toBe(4);
+  expect(pdfJob.parse({ ...job, pageConcurrency: 1 }).pageConcurrency).toBe(1);
+  for (const pageConcurrency of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+    expect(pdfJob.safeParse({ ...job, pageConcurrency }).success).toBe(false);
+  }
+});
+
 test("offline slots reject missing and mismatched responses", async () => {
   await expect(extractSlot(job, 1, 1)).rejects.toThrow("Missing");
   for (const patch of [

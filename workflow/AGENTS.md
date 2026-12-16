@@ -3,7 +3,7 @@
 - Give each operation a directory matching its Bun command and output scope. Put deterministic orchestration in `workflow.ts`. Start through `workflow/api` and keep I/O in steps.
 - Pass document references and small summaries across step boundaries. Keep PDF bytes, images and model responses in run-scoped artifacts. Write atomically and reuse completed responses on retry.
 - Keep PDF indexing, evidence checks, consensus and report assembly in the extraction workflow. Never import from `scripts/` or `fixtures/`.
-- Keep extraction independent of fixture names and reviewed answers. Bound page concurrency, preserve independent slot identities and validate every replayed response. Never call the Gateway during replay.
+- Keep extraction independent of fixture names and reviewed answers. Read the page limit from `job.pageConcurrency` (default 4), preserve independent slot identities and validate every replayed response. Never call the Gateway during replay.
 - Keep image review separate from source verification. Save unresolved identities in developer review and exclude them from report-scoped evidence. See the [PDF workflow](../docs/pdf-extraction-workflow/01-design.md).
 
 ## PDF extraction

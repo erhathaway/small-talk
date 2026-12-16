@@ -6,14 +6,14 @@
  * still be unable to confirm a unit. Read coverage.json for the page-by-page
  * details.
  *
- *   bun run fixtures:score-pdf-completeness labcorp 322000 <run-id>
+ *   bun run experiment:score-pdf-completeness labcorp 322000 <run-id>
  *
- * Replace <run-id> with a timestamp from fixtures:check-pdf-completeness. For
+ * Replace <run-id> with a timestamp from experiment:check-pdf-completeness. For
  * a three-reader run, use --slot=1 to inspect one reader or --consensus to
  * compare all three. If you requested only page 2, append 2 here too.
  *
  * The scorer saves its checks alongside the readings. A full consensus check
- * also prepares the numbered page files that fixtures:reconcile-pdf-reports
+ * also prepares the numbered page files that experiment:reconcile-pdf-reports
  * needs. Repeating the check costs nothing and can replace earlier scores.
  */
 
@@ -52,7 +52,7 @@ if (
   (numbers.length && id === "--all")
 )
   throw Error(
-    "Usage: fixtures:score-pdf-completeness labcorp <id|--all> <run-id> [--consensus|--slot=1|--slot=2|--slot=3] [pages...]",
+    "Usage: experiment:score-pdf-completeness labcorp <id|--all> <run-id> [--consensus|--slot=1|--slot=2|--slot=3] [pages...]",
   );
 
 // Keep vote counts independent of the reference checks. All three slots can

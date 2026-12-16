@@ -3,14 +3,14 @@
  * numbered pieces of text, or a picture with the numbered text. Each attempt
  * costs money. Save the answers and timings so we can compare them later.
  *
- *   bun run fixtures:compare-pdf-inputs labcorp 322000 2
+ *   bun run experiment:compare-pdf-inputs labcorp 322000 2
  *
  * This tries all three formats on page 2. Append pdf, fragments or hybrid to
  * pay for only that format. The other options test repeated readings,
  * reasoning effort or which neighboring pages the reader sees.
  *
  * Save the timestamp printed under outputs/compare-pdf-inputs/. Pass it to
- * fixtures:score-pdf-inputs to check the answers against the reviewed rows
+ * experiment:score-pdf-inputs to check the answers against the reviewed rows
  * without paying for another reading.
  */
 
@@ -37,7 +37,7 @@ if (
   extra.length
 )
   throw Error(
-    "Usage: fixtures:compare-pdf-inputs labcorp <id> <page> [pdf|fragments|hybrid|hybrid-repeat|pdf-repeat|effort|context]",
+    "Usage: experiment:compare-pdf-inputs labcorp <id> <page> [pdf|fragments|hybrid|hybrid-repeat|pdf-repeat|effort|context]",
   );
 if (!process.env.AI_GATEWAY_API_KEY)
   throw Error("Set AI_GATEWAY_API_KEY in .env.local");

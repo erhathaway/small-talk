@@ -38,9 +38,9 @@ The five calls cost $0.10315 with a median latency of 3.859 seconds. The origina
 Set `AI_GATEWAY_API_KEY` in the root `.env.local`. The optional `AI_MODEL_VISUAL_REVIEW` defaults to `openai/gpt-6.3-astra`. Start with a complete [layout run](08-field-and-chart-audit.md#replay). Scoring writes the selection to each full report’s `coverage.json` and returns a nonzero status for unresolved rows. Check the reported page and field counts before starting the paid review. Missing, partial or stale audits must be regenerated.
 
 ```sh
-bun run fixtures:score-pdf-completeness labcorp --all <layout-run-id>
-bun run fixtures:review-pdf-images labcorp --all <layout-run-id>
-bun run fixtures:score-pdf-images labcorp --all <image-run-id> <layout-run-id> --auto
+bun run experiment:score-pdf-completeness labcorp --all <layout-run-id>
+bun run experiment:review-pdf-images labcorp --all <layout-run-id>
+bun run experiment:score-pdf-images labcorp --all <image-run-id> <layout-run-id> --auto
 ```
 
 Only the middle command makes paid calls, one per selected page. Skip it to replay compatible saved image readings. The scorer checks the page, source hash and targets. A missing fixture reference stays unresolved.
@@ -48,8 +48,8 @@ Only the middle command makes paid calls, one per selected page. Skip it to repl
 To reproduce the fixed trial, omit the layout ID from the paid command and omit `--auto` from scoring.
 
 ```sh
-bun run fixtures:review-pdf-images labcorp --all
-bun run fixtures:score-pdf-images labcorp --all <image-run-id> <layout-run-id>
+bun run experiment:review-pdf-images labcorp --all
+bun run experiment:score-pdf-images labcorp --all <image-run-id> <layout-run-id>
 ```
 
 Use the printed run ID and a [layout run](08-field-and-chart-audit.md#replay) for the same fixtures. Replace `--all` with `123638` or `322000` to narrow both commands. The measured runs were `2026-12-16T05-35-31.200Z` and `2026-12-16T05-21-00.658Z` respectively. Images, raw readings and comparisons stay under `outputs/review-pdf-images/labcorp/<id>/<image-run-id>/`. Local runs are gitignored.

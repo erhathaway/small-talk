@@ -3,7 +3,7 @@
  * paid experiment can vary the surrounding pages or ask for three readings of
  * the same page. Save the answers so we can check them offline.
  *
- *   bun run fixtures:check-pdf-completeness labcorp 322000 layout 2
+ *   bun run experiment:check-pdf-completeness labcorp 322000 layout 2
  *
  * This requests one paid reading of page 2 that includes chart details.
  * Replace layout with consensus for three independent readings. Omitting the
@@ -40,7 +40,7 @@ if (
   (requested.size && id === "--all")
 )
   throw Error(
-    "Usage: fixtures:check-pdf-completeness labcorp <id|--all> [consensus|layout|primary|overlap|alone|previous|both] [pages...]",
+    "Usage: experiment:check-pdf-completeness labcorp <id|--all> [consensus|layout|primary|overlap|alone|previous|both] [pages...]",
   );
 if (!process.env.AI_GATEWAY_API_KEY)
   throw Error("Set AI_GATEWAY_API_KEY in .env.local");

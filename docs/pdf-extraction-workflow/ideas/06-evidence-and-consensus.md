@@ -65,16 +65,16 @@ Use a single page by default for self-contained tables. These examples did not r
 After [local setup](../../../README.md#local-setup), set `AI_GATEWAY_API_KEY` in `.env.local`. Each command below makes three paid requests with the default Luna model. Use the page list above to repeat the first command across the full set.
 
 ```sh
-bun run fixtures:compare-pdf-inputs labcorp 322000 2 pdf-repeat
-bun run fixtures:compare-pdf-inputs labcorp 322000 2 effort
-bun run fixtures:compare-pdf-inputs labcorp 322000 2 context
-bun run fixtures:compare-pdf-inputs labcorp 081950 1 hybrid-repeat
+bun run experiment:compare-pdf-inputs labcorp 322000 2 pdf-repeat
+bun run experiment:compare-pdf-inputs labcorp 322000 2 effort
+bun run experiment:compare-pdf-inputs labcorp 322000 2 context
+bun run experiment:compare-pdf-inputs labcorp 081950 1 hybrid-repeat
 ```
 
 Use the printed run directory name for offline scoring.
 
 ```sh
-bun run fixtures:score-pdf-inputs labcorp 322000 <run-id> --strict
+bun run experiment:score-pdf-inputs labcorp 322000 <run-id> --strict
 ```
 
 Inspect `scores.json` for raw and resolved strings, source IDs, match method and unscored names. Direct repeats also write `consensus.json`. Strict scoring fails on any unverified reviewed row, invalid fragment ID or page without reference rows. Unscored candidates remain visible separately. Run `bun test` for offline checks against all eight source PDFs and adversarial examples without saved responses.

@@ -19,14 +19,14 @@ Run `bun run typecheck`, `bun run check`, `bun run lint`, and `bun test` from th
 Eight reviewed sample PDFs are committed in [reports](fixtures/labcorp/reports/) for reproducible, offline parser runs. A normal clone includes them.
 
 - Run `bun run fixtures:download-labcorp-samples` to verify checksums and fetch missing files. Append IDs such as `322000 005009` to select a subset. Use `git restore -- fixtures/labcorp/reports/<file>.pdf` to restore a missing tracked copy offline.
-- Run `bun run fixtures:inspect-pdf-evidence labcorp 322000` for offline PDF.js text overlays and page-copy checks. Replace `322000` with `--all` for all eight. No credentials required. [Reading the results](docs/pdf-extraction-workflow/ideas/04-pdf-libraries.md#local-results).
+- Run `bun run debug:inspect-pdf-evidence labcorp 322000` for offline PDF.js text overlays and page-copy checks. Replace `322000` with `--all` for all eight. No credentials required. [Reading the results](docs/pdf-extraction-workflow/ideas/04-pdf-libraries.md#local-results).
 - To extend the set, review an authorized [Labcorp sample](https://www.labcorp.com/tests/322000/metabolic-panel-14-comprehensive), run `shasum -a 256 path/to/sample.pdf`, and add its six-digit ID, name, and hash to [samples.ts](fixtures/labcorp/samples.ts). Rerun the command with that ID, then use `git add -f -- fixtures/labcorp/reports/<file>.pdf` to commit only the reviewed PDF alongside the manifest.
 
 ## PDF workflow
 
 [Follow one glucose result from the PDF to its citation](docs/pdf-extraction-workflow/06-follow-one-result.md).
 
-Set `AI_GATEWAY_API_KEY` in `.env.local` for a paid run. Use `bun run fixtures:extract-lab-results-from-pdf labcorp 322000 --live --slots 3` for consensus. Omit `--slots 3` for a one-model draft. Replace `--live` with `--replay <timestamp>` to reuse saved responses offline. See [workflow outputs](docs/pdf-extraction-workflow/01-design.md#3-local-output-and-replay) and the [fixture and experiment scripts](docs/pdf-extraction-workflow/01-design.md#4-directory-structure).
+Set `AI_GATEWAY_API_KEY` in `.env.local` for a paid run. Use `bun run fixtures:extract-lab-results-from-pdf labcorp 322000 --live --slots 3` for consensus. Omit `--slots 3` for a one-model draft. Replace `322000` with `--all` to run four PDFs at a time by default. Use `--concurrency` for PDFs and `--page-concurrency` for pages per PDF. Both default to 4. Replace `--live` with `--replay <timestamp>` to reuse saved responses offline. Experiment commands use the `experiment:` prefix. See [workflow outputs](docs/pdf-extraction-workflow/01-design.md#3-local-output-and-replay) and the [fixture and experiment scripts](docs/pdf-extraction-workflow/01-design.md#4-directory-structure).
 
 ## Documentation
 

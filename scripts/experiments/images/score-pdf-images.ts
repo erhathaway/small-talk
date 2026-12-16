@@ -3,7 +3,7 @@
  * µ and μ can look identical on the page but are different characters. Count
  * those cases separately so we can see how often the text matched exactly.
  *
- *   bun run fixtures:score-pdf-images labcorp 322000 <image-run> <layout-run>
+ *   bun run experiment:score-pdf-images labcorp 322000 <image-run> <layout-run>
  *
  * Replace the placeholders with the image timestamp first and the layout
  * timestamp second. Add --auto if the layout audit chose the questions for
@@ -37,7 +37,7 @@ if (
   extra.length
 )
   throw Error(
-    "Usage: fixtures:score-pdf-images labcorp <id|--all> <image-run> <layout-run> [--auto]",
+    "Usage: experiment:score-pdf-images labcorp <id|--all> <image-run> <layout-run> [--auto]",
   );
 const root = join(import.meta.dir, "../../../outputs");
 const totals = { pages: 0, fields: 0, exact: 0, microSymbol: 0, unresolved: 0 };

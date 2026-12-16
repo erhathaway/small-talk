@@ -3,7 +3,7 @@
  * questions about one page in a single paid request. We can repeat a fixed
  * list of questions or use the problems found in a previous run.
  *
- *   bun run fixtures:review-pdf-images labcorp 322000
+ *   bun run experiment:review-pdf-images labcorp 322000
  *
  * This uses the fixed set of questions. Append the timestamp of a fully
  * scored layout run to choose questions from its coverage.json instead. A
@@ -11,7 +11,7 @@
  *
  * Each selected page gets a PNG and a matching JSON answer under
  * outputs/review-pdf-images/. Keep the printed image run ID and the original
- * layout run ID together for fixtures:score-pdf-images.
+ * layout run ID together for experiment:score-pdf-images.
  */
 
 import { reviewPages } from "./review-pages";
@@ -27,7 +27,7 @@ const selected = samples.filter(
 );
 if (set !== "labcorp" || !selected.length || extra.length)
   throw Error(
-    "Usage: fixtures:review-pdf-images labcorp <id|--all> [layout-run]",
+    "Usage: experiment:review-pdf-images labcorp <id|--all> [layout-run]",
   );
 if (!process.env.AI_GATEWAY_API_KEY)
   throw Error("Set AI_GATEWAY_API_KEY in .env.local");

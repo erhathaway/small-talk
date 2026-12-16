@@ -7,16 +7,16 @@
 Run `bun install` at the repository root. For fresh paid requests set `AI_GATEWAY_API_KEY` in the root `.env.local`. Slot 1 defaults to `openai/gpt-6-luna`. Use an OpenAI model supporting high reasoning, PDF and image inputs and structured output for this experiment.
 
 ```sh
-bun run fixtures:compare-pdf-inputs labcorp 322000 2
-bun run fixtures:compare-pdf-inputs labcorp 322000 1
-bun run fixtures:compare-pdf-inputs labcorp 005009 1
-bun run fixtures:compare-pdf-inputs labcorp 123638 9
-bun run fixtures:compare-pdf-inputs labcorp 123638 9 hybrid-repeat
+bun run experiment:compare-pdf-inputs labcorp 322000 2
+bun run experiment:compare-pdf-inputs labcorp 322000 1
+bun run experiment:compare-pdf-inputs labcorp 005009 1
+bun run experiment:compare-pdf-inputs labcorp 123638 9
+bun run experiment:compare-pdf-inputs labcorp 123638 9 hybrid-repeat
 ```
 
 Each command makes three fresh concurrent calls. Append `pdf`, `fragments` or `hybrid` to a page number to run just one. The `hybrid-repeat` option runs the same image and index through three independent slots. Set `AI_MODEL_EXTRACTION_1`, `AI_MODEL_EXTRACTION_2` and `AI_MODEL_EXTRACTION_3` to override the models. Unset slots inherit slot 1.
 
-Each run prints its directory under `outputs/compare-pdf-inputs/labcorp/<id>/<run-id>/`. Run `bun run fixtures:score-pdf-inputs labcorp 322000 <run-id>` with the corresponding ID and directory name to write `scores.json` offline. The scorer checks the source and index fingerprints. It reports missing or duplicate expected names, exact strings, cell IDs, unused and invalid IDs, and history spans. A page without reviewed rows has zero scored rows.
+Each run prints its directory under `outputs/compare-pdf-inputs/labcorp/<id>/<run-id>/`. Run `bun run experiment:score-pdf-inputs labcorp 322000 <run-id>` with the corresponding ID and directory name to write `scores.json` offline. The scorer checks the source and index fingerprints. It reports missing or duplicate expected names, exact strings, cell IDs, unused and invalid IDs, and history spans. A page without reviewed rows has zero scored rows.
 
 ## Measurements
 

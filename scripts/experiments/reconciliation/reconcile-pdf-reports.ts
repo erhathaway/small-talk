@@ -4,7 +4,7 @@
  * results held for review so we can tell an unassigned page from a missed
  * result.
  *
- *   bun run fixtures:reconcile-pdf-reports labcorp 322000 <run-id>
+ *   bun run experiment:reconcile-pdf-reports labcorp 322000 <run-id>
  *
  * First score every page with --consensus. Replace <run-id> with the
  * timestamp from the completeness experiment. This command reads its combined
@@ -32,7 +32,7 @@ if (
   extra.length
 )
   throw Error(
-    "Usage: fixtures:reconcile-pdf-reports labcorp <id|--all> <consensus-run>",
+    "Usage: experiment:reconcile-pdf-reports labcorp <id|--all> <consensus-run>",
   );
 const root = join(import.meta.dir, "../../..");
 for (const sample of selected) {

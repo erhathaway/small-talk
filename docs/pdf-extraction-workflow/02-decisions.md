@@ -48,4 +48,4 @@ Group disputed fields by physical page for [one visual review](ideas/09-visual-r
 
 Use the same extraction functions in the direct Bun runner and durable workflow. Keep local run outputs under the [scoped output directory](01-design.md#3-local-output-and-replay). Single-model runs are drafts. Replay existing responses without contacting a model.
 
-Use the [standalone SDK runner](01-design.md#5-workflow-sdk) for local durable execution. Require explicit live or offline mode. Limit each PDF to two concurrent pages, with one or three independent extraction slots per page. Require all selected slots before assembly. Keep optional image review failures visible in developer review.
+Use the [standalone SDK runner](01-design.md#5-workflow-sdk) for local durable execution. Require explicit live or offline mode. Default to four concurrent PDFs and four concurrent pages per PDF. Set the limits independently with `--concurrency` and `--page-concurrency`, with one or three independent extraction slots per page. Require all selected slots before assembly. Keep optional image review failures visible in developer review.

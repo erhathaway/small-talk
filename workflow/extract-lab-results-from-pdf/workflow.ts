@@ -17,11 +17,11 @@
  * --replay starts a new run using answers saved by an earlier one.
  *
  * To follow one example, imagine a six-page PDF. The local runner starts one
- * workflow for the whole file. We work on pages 1 and 2 together, then 3 and
- * 4, then 5 and 6. Each page can finish its own checks while the other page
- * in the pair is still being read.
+ * workflow for the whole file. By default pages 1 through 4 start together. Once their
+ * readings and any image checks finish, pages 5 and 6 start together. Each
+ * reader still sees just one page per request.
  *
- * Those pairs only control how much work we start at once. A report can begin
+ * These groups only control how much work we start at once. A report can begin
  * on page 2 and continue through page 5. Once all six pages are ready,
  * assembleDocument in steps.ts puts them back in order and asks reconcile.ts
  * to find the report boundaries.
@@ -42,14 +42,18 @@ export async function extractLabResultsFromPdf(job: PdfJob) {
   // on each page. We can then read pages in parallel without assuming that
   // they all belong to the same person.
   const count = await indexPdf(job);
-  // Read two pages at a time. With three readings per page, that keeps us to
-  // six simultaneous requests even for a long PDF.
+  // Use the limit saved with this job so SDK replay schedules the same
+  // groups even if the runner's defaults change. With four pages and three
+  // readers, a single PDF can start up to twelve calls.
+  const pagesAtOnce = job.pageConcurrency;
   const reviews: number[] = [];
-  for (let first = 1; first <= count; first += 2) {
-    const pages = first < count ? [first, first + 1] : [first];
-    // The outer Promise.all waits for both pages before starting the next
-    // pair. Within a pair, page 1 can go on to image review while page 2 is
-    // still waiting for its first answers.
+  for (let first = 1; first <= count; first += pagesAtOnce) {
+    // A short final group stops at the last physical page. Promise.all
+    // returns answers in page order even if a later page finishes first.
+    const pages = Array.from(
+      { length: Math.min(pagesAtOnce, count - first + 1) },
+      (_, offset) => first + offset,
+    );
     const selected = await Promise.all(
       pages.map(async (page) => {
         // A slot is one numbered place for an independent answer on this

@@ -50,16 +50,16 @@ The checks establish coverage within this inventory. The two runs disagreed on t
 Each of these paid commands makes 32 calls using `AI_GATEWAY_API_KEY` and slot 1 in the root `.env.local`. The default mode is `primary`. Use a single fixture ID and optional physical pages for a smaller trial.
 
 ```sh
-bun run fixtures:check-pdf-completeness labcorp --all primary
-bun run fixtures:check-pdf-completeness labcorp --all overlap
-bun run fixtures:check-pdf-completeness labcorp 123638 overlap 2 7 8
+bun run experiment:check-pdf-completeness labcorp --all primary
+bun run experiment:check-pdf-completeness labcorp --all overlap
+bun run experiment:check-pdf-completeness labcorp 123638 overlap 2 7 8
 ```
 
 Use the printed run ID and the same scope to score offline. Missing pages fail the command. Inspect the raw responses and coverage JSON under `outputs/check-pdf-completeness/labcorp/<id>/<run-id>/`.
 
 ```sh
-bun run fixtures:score-pdf-completeness labcorp --all <run-id>
-bun run fixtures:score-pdf-completeness labcorp 123638 <run-id> 2 7 8
+bun run experiment:score-pdf-completeness labcorp --all <run-id>
+bun run experiment:score-pdf-completeness labcorp 123638 <run-id> 2 7 8
 ```
 
 The exploratory modes `alone`, `previous` and `both` use the initial prompt and a single PDF window containing the primary page alone, with its predecessor or with both neighbors. Keep them for reproducing failure cases.

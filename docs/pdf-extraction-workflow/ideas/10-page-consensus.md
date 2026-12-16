@@ -41,16 +41,16 @@ Scoring each of the 72 reviewed PDF passages inside each response separately fou
 Set the Gateway key in the root `.env.local`. Each of `AI_MODEL_EXTRACTION_1`, `AI_MODEL_EXTRACTION_2` and `AI_MODEL_EXTRACTION_3` defaults to `openai/gpt-6-luna`. The first command below makes 96 paid calls. For a three-call trial, substitute `labcorp 322000 consensus 2`.
 
 ```sh
-bun run fixtures:check-pdf-completeness labcorp --all consensus
+bun run experiment:check-pdf-completeness labcorp --all consensus
 ```
 
 Use the printed run ID to score offline. The measured run used `2026-12-16T05-47-27.785Z`. With a single fixture, append the same physical page numbers after the scoring option.
 
 ```sh
-bun run fixtures:score-pdf-completeness labcorp --all <run-id> --slot=1
-bun run fixtures:score-pdf-completeness labcorp --all <run-id> --slot=2
-bun run fixtures:score-pdf-completeness labcorp --all <run-id> --slot=3
-bun run fixtures:score-pdf-completeness labcorp --all <run-id> --consensus
+bun run experiment:score-pdf-completeness labcorp --all <run-id> --slot=1
+bun run experiment:score-pdf-completeness labcorp --all <run-id> --slot=2
+bun run experiment:score-pdf-completeness labcorp --all <run-id> --slot=3
+bun run experiment:score-pdf-completeness labcorp --all <run-id> --consensus
 ```
 
 The strict scorer exits nonzero for the unresolved visual fields and any missing passages. Inspect `outputs/check-pdf-completeness/labcorp/<id>/<run-id>/`. Each slot has its own files under `slots/<n>/`. Consensus writes page JSON and the coverage report in the run directory. Use the consensus run ID as the layout ID for [automatic image review](09-visual-review.md#reproduce). A visual response never counts as a fourth vote.

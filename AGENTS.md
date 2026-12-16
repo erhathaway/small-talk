@@ -41,7 +41,7 @@ Use the [architecture](docs/01-architecture.md) for directory responsibilities a
 ## Lab evidence and chat
 
 - Use `bun run fixtures:download-labcorp-samples` for reviewed public Labcorp samples. Follow the [fixture conventions](fixtures/AGENTS.md). Keep uploaded PDFs private. Notify providers of duplicates and continue processing.
-- Keep the [PDF extraction workflow](docs/pdf-extraction-workflow/01-design.md) independent of the issuing laboratory. Name each workflow for its action and input. Use the same name for `workflow/<name>/`, `scripts/fixtures/<name>.ts`, and `fixtures:<name>`. Scope local fixture runs under `outputs/<name>/<fixture-set>/<fixture-id>/<run-id>/`.
+- Keep the [PDF extraction workflow](docs/pdf-extraction-workflow/01-design.md) independent of the issuing laboratory. Name each workflow for its action and input. Use the same name for `workflow/<name>/`, `scripts/fixtures/<name>.ts`, and `fixtures:<name>`. Use `debug:<name>` for fixture diagnostics and `experiment:<name>` for scripts in `scripts/experiments/`. Scope local fixture runs under `outputs/<name>/<fixture-set>/<fixture-id>/<run-id>/`.
 - Run three independently configured model slots concurrently per extraction window. Reconcile fields by original PDF page, then join related evidence across pages. Make retries idempotent and create a new version for provider-requested reprocessing.
 - Preserve exact text, comparators, units, and each observation’s reference range. Mark missing, unreadable, or ambiguous fields explicitly. Never guess a value or substitute a generic range.
 - Require 100% exact source-resolved fields and citations on reviewed fixture rows. Report unscored content separately. Never infer general accuracy from a passing sample.

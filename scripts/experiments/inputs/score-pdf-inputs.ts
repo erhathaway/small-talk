@@ -3,9 +3,9 @@
  * come from the wrong row. In strict mode, both the answer and the spot it
  * came from must match the answer key.
  *
- *   bun run fixtures:score-pdf-inputs labcorp 322000 <run-id>
+ *   bun run experiment:score-pdf-inputs labcorp 322000 <run-id>
  *
- * Replace <run-id> with the timestamp from fixtures:compare-pdf-inputs. This
+ * Replace <run-id> with the timestamp from experiment:compare-pdf-inputs. This
  * runs offline and writes scores.json beside the original answers. A
  * pdf-repeat run also produces consensus.json to show where its three readers
  * agreed.
@@ -36,7 +36,7 @@ if (
   extra.length
 )
   throw Error(
-    "Usage: fixtures:score-pdf-inputs labcorp <id> <run-id> [--strict]",
+    "Usage: experiment:score-pdf-inputs labcorp <id> <run-id> [--strict]",
   );
 const filename = sample.id + "-" + sample.name + ".pdf";
 const directory = join(

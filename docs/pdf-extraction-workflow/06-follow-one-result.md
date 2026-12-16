@@ -78,7 +78,7 @@ A specimen ID is the lab’s number for a sample. Page 5 repeats the preceding s
 From the repository root, after [local setup](../../README.md#local-setup), run the following command.
 
 ```sh
-bun run fixtures:inspect-pdf-evidence labcorp 322000
+bun run debug:inspect-pdf-evidence labcorp 322000
 ```
 
 Open `pages/001.png` in the folder printed by the command. Find the glucose row and compare the positions of the result and the range. This command only examines the PDF.

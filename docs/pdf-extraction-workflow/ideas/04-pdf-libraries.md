@@ -4,7 +4,7 @@ Use [PDF.js](../02-decisions.md#pdf-engine) for both local trials on the committ
 
 ## Local results
 
-Run `bun run fixtures:inspect-pdf-evidence labcorp 322000` or replace the ID with `--all`. The runner verifies the source checksum and writes to `outputs/inspect-pdf-evidence/labcorp/<id>/<run-id>/`. No model calls or credentials are required.
+Run `bun run debug:inspect-pdf-evidence labcorp 322000` or replace the ID with `--all`. The runner verifies the source checksum and writes to `outputs/inspect-pdf-evidence/labcorp/<id>/<run-id>/`. No model calls or credentials are required.
 
 - `pages/002.png` outlines native text in blue and highlights matched reference fields in green. The adjacent JSON records nonblank text items, transforms, viewport bounds and matches. IDs combine the original physical page number and zero-based PDF.js item index. Rebuild the index if the PDF or parser changes.
 - `windows/003.pdf` contains original pages 2–4 when available. Page 3 is primary. Each window includes at most one neighbor on each side.

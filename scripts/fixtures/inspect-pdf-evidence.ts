@@ -3,7 +3,7 @@
  * appearance. The highlighted images help us see which words the code chose
  * for a result. This runs without asking the AI anything.
  *
- *   bun run fixtures:inspect-pdf-evidence labcorp 322000
+ *   bun run debug:inspect-pdf-evidence labcorp 322000
  *
  * Open pages/001.png in the folder the command prints. Green boxes show text
  * matched to the reviewed cells. Blue outlines show other pieces of text we
@@ -210,9 +210,7 @@ async function inspect(sample: (typeof samples)[number]) {
 const [set, id, ...extra] = Bun.argv.slice(2);
 const selected = samples.filter((s) => id === "--all" || id === s.id);
 if (set !== "labcorp" || !selected.length || extra.length) {
-  console.error(
-    "Usage: bun run fixtures:inspect-pdf-evidence labcorp <id|--all>",
-  );
+  console.error("Usage: bun run debug:inspect-pdf-evidence labcorp <id|--all>");
   process.exitCode = 1;
 } else
   for (const sample of selected) {
