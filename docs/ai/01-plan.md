@@ -17,8 +17,10 @@ Build three demonstrable iterations in order. Each adds one capability to the sa
 | 1c. Recovery | Disconnect during a reply, resume the same child and repeat the send with the same ID. Verify one answer. Replace a stopped coordinator and continue from saved history. |
 | 2a. One researcher | Verify a successful native search event and its sources through Gateway. Get a receipt, continue chatting, then see one sourced result and summary after reopening the thread. Confirm the coordinator receives the outcome. |
 | 2b. Parallel research | Reverse completion order, replay a completion and fail one sibling. Verify each outcome appears once and the main agent uses the available evidence. |
-| 3a. Client scope | Identify the current client and list their labs. Try a reference from another client and verify access is denied. |
-| 3b. Exact evidence | Read one field and open its original PDF row. Repeat with an uncertain field and a newer extraction. |
+| 3a–3b. Client overview | Load profile, full notes and the lab inventory at every main agent turn. Refresh them after an edit and reject another client’s references. |
+| 3c–3d. Exact evidence | Retrieve a report and an observation. Open the cited PDF row and repeat with an uncertain field and a newer extraction. |
+| 3e. Comparisons | Compare collections across reports, check arithmetic and inspect each source. |
+| 3f. Visual inspection | Review a disputed reading against the original image without changing the extraction. |
 
 ### 1. Chat with GPT-6.3 Astra
 
@@ -42,13 +44,9 @@ Build three demonstrable iterations in order. Each adds one capability to the sa
 
 **Failure check.** Simulate one failed investigation and one success. The successful finding remains usable. The agent identifies which evidence is missing. Reopen the thread after both jobs finish and verify the outcomes and notices survive.
 
-### 3. Minimal client and lab tools
+### 3. Client and lab tools
 
-**Deliverable.** Give the main agent read-only tools to identify the current client, list their uploaded labs and retrieve extracted data. Resolve “current client” from the authorized thread. The agent has no need to inspect the browser or choose a client ID.
-
-- Start with `aiGetCurrentClient`, `aiListLabs`, `aiGetReport` and `aiGetObservation` from the [tool contract](#proposed-agent-tools). Use the existing client and report operations. Keep web researchers independent of client records.
-- Distinguish uploads, extraction versions, reports and collection dates. Fetch the relevant extraction on demand. Ask for clarification if several reports match.
-- Render exact fields and interactive citations from verified evidence. Keep corrections and interpretation separate. Add cross-report history after this basic lookup works.
+**Deliverable.** Follow the [Step 3 plan](06-step-3-plan.md) for automatic client context, refresh tools, historical comparisons and PDF evidence. The authorized thread selects the client. The selected report supplies focus within the full inventory. Load individual readings on demand.
 
 **Demo check.** Ask “Which client am I reviewing?”, “What labs do they have?” and “What was the glucose result and the lab’s reference interval on this report?” Open the cited PDF row, then ask for an interpretation. Repeat with two dates, an ambiguous value and a report ID from another client. Check that the agent asks when necessary and never returns another client’s data.
 
@@ -85,7 +83,7 @@ The [decision record](../04-decisions.md#chat) sets the scope and model choices.
 | SQL tables | `ai_conversations`, `ai_messages`, `ai_research_jobs` |
 | SQL objects | `ai_audit_message_change` for a dedicated function, `ai_messages_audit` for a trigger and `ai_messages_one_generating_per_thread` for a partial unique index |
 | Domain functions | `aiConversations`, `aiResearch`, `aiMarkResearchSeen` |
-| Agent tools and workflows | `aiGetObservation`, `aiDispatchResearch`, `aiResearchWorkflow` |
+| Agent tools and workflows | `aiGetObservations`, `aiDispatchResearch`, `aiResearchWorkflow` |
 | HTTP resources | `/clients/:client/ai-conversations` and `/ai-research` |
 
 Use the prefix once per route. Keep nested segments such as `messages` and `seen` short. Reuse shared domain functions and audit infrastructure under their existing names.
@@ -208,17 +206,16 @@ The compatibility baseline is `ai@7.1.7` and `workflow@5.12.0`. Matching package
 
 | Tool | Model supplies | Server returns |
 |---|---|---|
-| `aiGetCurrentClient` | No arguments | The authorized client’s display name and relevant saved profile context. |
-| `aiListLabs` | No arguments | Upload names, extraction references, version numbers, processing status and upload times. |
-| `aiGetReport` | A report reference from the thread, or the starting report by default | Available reports, collections and observation references within the authorized extraction. |
-| `aiGetObservation` | An extraction and observation reference | Reported fields, uncertainty, verified evidence references and separately identified corrections. |
-| `aiGetHistory` | A biomarker identifier | Matching observations from the client’s reports, each with its collection date, version, units and interval. |
+| [Overview and refresh tools](06-step-3-plan.md#3b-refresh-and-tool-inventory) | No client ID. A note reference for an individual note. | Profile, custom context, notes and uploaded labs with retrieval time. |
+| [Report and evidence tools](06-step-3-plan.md#3c-and-3d-from-report-to-exact-answer) | Report, observation or source references | Exact fields, uncertainty, original evidence and separately identified corrections. |
+| [Comparison tools](06-step-3-plan.md#3e-historical-comparisons) | Biomarkers, dates or report references | Cited series, comparability and deterministic calculations. |
+| [Visual inspection](06-step-3-plan.md#3f-visual-pdf-inspection) | Version, page, sources and view | Authorized PDF region or page. |
 | `aiDispatchResearch` | A focused public research question and objective | A receipt for an independent investigation. This action creates research work and cannot change the lab record. |
 | `aiGetResearch` | An investigation reference from this thread | Current status or validated findings, sources and limitations. |
 
 Resolve the client with `getClient` in [domain/access.ts](../../domain/access.ts). Use `clientReports.list` for upload and version summaries. Omit internal execution IDs and storage details. Read collection dates from the report itself, since upload time can differ from collection time. Use `clientReports.find` for a particular extraction, `overview` for the latest completed reading per upload and `history` for corrections to a version. The existing `history` operation returns edits. Implement biomarker comparison by matching observations across reports. Preserve the original version when a thread refers to an older result.
 
-For an exact claim, the tool supplies a short evidence key mapped on the server to the extraction, observation, field and verified source IDs. The assistant selects a key. Resolve it against the evidence returned for this turn before displaying a citation. Render the exact value, comparator, unit and interval from those records in a structured result part. Never stream an unverified numeric assertion first and try to correct it after the provider sees it. If resolution fails, show the uncertainty and omit the unsupported claim.
+For an exact claim, the assistant selects observations through the scoped tools. Build the evidence card from the extraction, observation, field and verified source IDs returned this turn. Render the exact value, comparator, unit and interval from those records in a structured result part. Never stream an unverified numeric assertion first and try to correct it after the provider sees it. If resolution fails, show the uncertainty and omit the unsupported claim.
 
 Treat report text, provider notes and web pages as evidence or context. They cannot change the tool set or client scope. Keep interpretation in its own message part so the provider can distinguish the report, the assistant’s explanation and external research.
 
@@ -279,7 +276,7 @@ For a subsequent provider question, include the relevant job references in threa
 
 Use [GPT-6.3 Astra](https://vercel.com/ai-gateway/models/openai/gpt-6.3-astra) (`openai/gpt-6.3-astra`) through Vercel AI Gateway for every research subagent, whether the conversation waits for the answer or the investigation runs independently. Give each researcher [native OpenAI web search](https://vercel.com/docs/ai-gateway/models-and-providers/web-search) through the Gateway. The main chat agent also uses Astra. PDF extraction retains its own model settings.
 
-The assistant gives each researcher one question and the evidence it should look for. For example, one researcher can look for primary studies on ferritin, hemoglobin and transferrin saturation while another checks how professional guidelines discuss those markers together. The assistant retrieves the client’s historical results through the existing read-only domain tools. Keep web queries general and omit client identifiers, report text and individual results.
+The assistant gives each researcher one question and the evidence it should look for. For example, one researcher can look for primary studies on ferritin, hemoglobin and transferrin saturation while another checks how professional guidelines discuss those markers together. The assistant retrieves the client’s historical results through the existing read-only domain tools. Use only [generalized research context](06-step-3-plan.md#context-for-public-research). Omit identifiers, report text and individual results.
 
 Each researcher can refine searches, inspect available source material, follow references, compare findings and look for contradictory evidence. Prefer original studies and issuing organizations. Distinguish an abstract or search snippet from a full paper. If a source is inaccessible or the search fails, report that limitation.
 
@@ -305,7 +302,7 @@ Use one typed [hook](https://workflow-sdk.dev/docs/api-reference/workflow/define
 
 [Reserve the hook at startup](https://workflow-sdk.dev/docs/api-reference/workflow-api/start#prevent-duplicate-starts) to admit early deliveries. Deduplicate each event separately. After committing an outcome, the researcher signals the coordinator through a durable step. The coordinator verifies the terminal status against the originating question and records its first acknowledgment. A successful hook send alone cannot confirm processing. On thread recovery, redeliver terminal jobs with no coordinator acknowledgment, including jobs the provider has already seen. Read committed findings directly for subsequent turns even if delivery is delayed. Preserve the saved outcome and retry delivery independently if the hook is unavailable. The restricted summary stays in the research workflow. An event never starts a second copy of the summary or injects text into an active reply.
 
-The [message queueing guide](https://workflow-sdk.dev/docs/ai/message-queueing) describes updating context between model steps. Keep the current answer's snapshot stable for the demo.
+The [message queueing guide](https://workflow-sdk.dev/docs/ai/message-queueing) describes updating context between model steps. Keep incoming events separate from the current answer. Explicit refresh tools may retrieve newer client data between steps.
 
 A dedicated provider notification stream is an option if polling proves too slow for live updates.
 
@@ -339,3 +336,4 @@ The agent and provider could share an interactive workspace. A provider could se
 - [02 · Perception and browser tools](ideas/02-perception.md) explores how `aiGetCurrentPage` could describe visible content and selections, and how `aiShowOnPage` could act on them.
 - [03 · Visual annotation](ideas/03-annotation.md) explores temporary highlights, outlines, notes and pointers.
 - [04 · Navigation](ideas/04-navigation.md) explores changing tabs, revealing a result and opening evidence within the same client.
+- [05 · Comparison views](ideas/05-comparison-views.md) explores interactive tables and trend charts linked to the original PDF.

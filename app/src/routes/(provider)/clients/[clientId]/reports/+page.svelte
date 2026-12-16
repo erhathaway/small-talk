@@ -109,6 +109,7 @@
   {#if chat}
     {#key client.id + page.url.searchParams.get("conversation")}<Chat
         clientId={client.id}
+        extractionId={current?.id}
         initial={page.url.searchParams.get("conversation") ?? undefined}
         enabled={data.chatEnabled}
         admin={data.chatAdmin}

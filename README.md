@@ -266,4 +266,4 @@ bun run fixtures:extract-lab-results-from-pdf labcorp 322000 --live --slots 3
 
 ## Documentation
 
-See the [design system](docs/sveltekit/05-design-system.md), [authentication design](docs/auth/01-design.md), [AI chat plan](docs/ai/01-plan.md) and [demo milestones](docs/06-hot-paths.md). See the [architecture](docs/01-architecture.md), [domain model](docs/02-domain-model.md), [limitations](docs/03-limitations.md), [decisions](docs/04-decisions.md), and [open questions](docs/05-open-questions.md).
+See the [design system](docs/sveltekit/05-design-system.md), [authentication design](docs/auth/01-design.md), [AI chat plan](docs/ai/01-plan.md), [client and lab tools](docs/ai/06-step-3-plan.md) and [demo milestones](docs/06-hot-paths.md). See the [architecture](docs/01-architecture.md), [domain model](docs/02-domain-model.md), [limitations](docs/03-limitations.md), [decisions](docs/04-decisions.md), and [open questions](docs/05-open-questions.md).

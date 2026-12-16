@@ -52,9 +52,6 @@ See [workflow decisions](pdf-extraction-workflow/02-decisions.md) for the proces
 
 See the [AI chat plan](ai/01-plan.md) for the interaction model and [coordinator tradeoffs](ai/05-alternatives.md).
 
-- [ ] How much report metadata should accompany the first question before the agent uses its read-only lab tools?
-- [ ] Can a thread compare multiple reports for the same client?
-- [ ] Should a conversation start with the selected report or the client’s full history?
 - [ ] Should the agent generate conversation titles automatically?
 - [ ] Should the agent remember information across separate conversations for the same client?
 - [ ] Can providers edit, regenerate, or delete messages?
@@ -62,7 +59,7 @@ See the [AI chat plan](ai/01-plan.md) for the interaction model and [coordinator
 - [ ] Can providers stop a response in progress?
 - [ ] How should we summarize long conversations?
 
-**Recommendation.** Start with the selected report, give the agent tools to retrieve the client’s broader history, and persist memory separately for each thread.
+The [Step 3 plan](ai/06-step-3-plan.md) defines the initial overview, on-demand refreshes and comparisons across the client’s reports.
 
 ## 5. Background analysis
 

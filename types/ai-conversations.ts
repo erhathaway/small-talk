@@ -1,5 +1,6 @@
 // The browser submits one question. The server reconstructs the rest of the
 // conversation and only passes a reserved attempt ID through the inbox.
+import { aiTextPart, aiEvidencePart } from "./ai-labs";
 import { aiResearchCard } from "./ai-research";
 import { z } from "zod";
 import type { aiMessages } from "../generated/schema";
@@ -7,6 +8,7 @@ import type { aiMessages } from "../generated/schema";
 export const aiQuestion = z.strictObject({
   messageId: z.uuid(),
   retryOf: z.uuid().optional(),
+  extractionId: z.uuid().optional(),
   text: z.string().trim().min(1),
 });
 export type AiQuestion = z.infer<typeof aiQuestion>;
@@ -23,7 +25,7 @@ export const aiEvent = z.discriminatedUnion("type", [
 export const aiMessage = z.object({
   id: z.uuid(),
   role: z.enum(["user", "assistant"]),
-  parts: z.array(z.object({ type: z.literal("text"), text: z.string() })),
+  parts: z.tuple([aiTextPart], aiEvidencePart),
 });
 export type AiMessage = z.infer<typeof aiMessage>;
 export type AiRow = typeof aiMessages.$inferSelect;

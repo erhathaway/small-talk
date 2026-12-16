@@ -8,6 +8,7 @@ import {
   aiResearchJobs as jobs,
 } from "../generated/schema";
 import { aiMessage, type AiFailure } from "../types/ai-conversations";
+import type { AiEvidence } from "../types/ai-labs";
 import { aiHistory } from "./ai-conversations";
 import { aiToolFailure } from "../types/ai-tools";
 import { aiFindings } from "../types/ai-research";
@@ -73,6 +74,7 @@ export async function aiClaimResearchReply(
     const history = await aiHistory(tx, receipt);
     return {
       question: aiMessage.parse(question).parts[0].text,
+      selected: aiMessage.parse(question).parts[0].extractionId,
       conversation: history,
       final: current.every((row) => row.completedAt),
       results: current.map((row) => ({
@@ -95,7 +97,7 @@ export async function aiFinishResearchReply(
   db: Database,
   thread: string,
   run: string,
-  outcome: { text: string } | { failure: AiFailure },
+  outcome: { text: string; evidence?: AiEvidence } | { failure: AiFailure },
 ) {
   return db.transaction(async (tx) => {
     // Reserve the next sequence only after inference. A provider can keep
@@ -150,7 +152,12 @@ export async function aiFinishResearchReply(
       status: "completed",
       attemptId: crypto.randomUUID(),
       runId: run,
-      parts: [{ type: "text", text: outcome.text }],
+      parts: [
+        { type: "text", text: outcome.text },
+        ...(outcome.evidence
+          ? [{ type: "data-aiLabs", data: outcome.evidence }]
+          : []),
+      ],
     });
     await tx
       .update(threads)

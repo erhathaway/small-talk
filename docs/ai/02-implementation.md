@@ -456,6 +456,8 @@ The helper runs inside the workflow. Implement its load and save functions as se
 
 ### Bind the current client
 
+Follow the [Step 3 plan](06-step-3-plan.md) for the complete proposed tool inventory. Resolve the timestamped overview in a durable step before each main agent turn, including research replies. Supply it as data alongside the thread history. Reuse the same authorized reads for explicit refreshes. Bypass the per-turn success cache for a fresh read.
+
 Build the tools in `workflow/ai-agent-turn/tools/` for each authorized turn. [Tool context](https://ai-sdk.dev/docs/agents/building-agents) separates server-supplied scope from model input. The following example adds one read-only tool. Compose the research and lab tools in the same agent factory as the iterations build on each other.
 
 ```ts
@@ -498,19 +500,19 @@ Supply a durable step function as `list`. Resolve the verified assignment again 
 
 | Proposed tool | Existing operation | Return to the model |
 |---|---|---|
-| `aiGetCurrentClient` | [getClient](../../domain/access.ts) | Display name and relevant provider-supplied context. |
-| `aiListLabs` | [clientReports.list](../../domain/reports.ts) | Map each extraction’s ID, file name, version, status and upload time. Omit storage paths and execution IDs. |
-| `aiGetReport` | `clientReports.find` | Validate the saved report tree and return collections, dates, panels and observation references for one version. |
-| `aiGetObservation` | `clientReports.find` and `clientReports.history` | Exact original fields and their source IDs. Return provider corrections separately. |
-| `aiGetHistory` | `clientReports.overview` with explicit version lookups when needed | Comparable observations across documents. The history method returns correction records. |
+| `aiGetClient` | [getClient](../../domain/access.ts) | Display name and relevant provider-supplied context. |
+| `aiListLabs` | [clientReports.list](../../domain/reports.ts) | Combine version summaries with the report metadata described in the overview. Omit storage paths and execution IDs. |
+| `aiGetLabReport` | `clientReports.find` | Validate the saved report tree and return collections, dates, panels and observation references for one version. |
+| `aiGetObservations` | `clientReports.find` and `clientReports.history` | Exact original fields and their source IDs. Return provider corrections separately. |
+| `aiCompareObservations` | `clientReports.overview` with explicit version lookups when needed | Comparable observations across documents. The history method returns correction records. |
 
 ### Evidence before display
 
-The text-only stream in iteration 1 is insufficient for an exact lab answer. Introduce an explicit evidence boundary before connecting the lab tools to the provider UI.
+The [answer projection](../../workflow/ai-agent-turn/evidence.ts) separates explanatory prose from exact lab values.
 
-1. Build a turn-local map from short evidence keys to extraction, report, collection, observation, field and verified source IDs. Different fields can have different source pages. Keep unknown states from the [lab contract](../../types/lab-report.ts).
-2. Have the model select keys in a structured answer. Validate each key against the map and recheck the requested field before emitting the result. Keep model prose containing possible exact claims buffered until verified. Reject an unsupported answer and offer a clarification when necessary.
-3. Assemble a typed `data-labResult` part from the verified domain fields. Use [custom UI message data](https://ai-sdk.dev/docs/ai-sdk-ui/streaming-data) for persisted evidence. For this path use the lower-level `createUIMessageStream` and `createUIMessageStreamResponse` to control what reaches the browser. Do not merge an unchecked raw text stream into the response. For this path persist and replay approved UI chunks under the reserved ID. Count UI chunks directly and bypass the raw model transform for this stream.
+1. Collect readings returned by the authorized tools. Key each reading by extraction and observation. Different fields can have different source pages. Keep unknown states from the [lab contract](../../types/lab-report.ts).
+2. Check reported text against its own verified source IDs. The [chat stream](../../app/src/lib/server/ai-chat.ts) replaces raw tool results with receipts and withholds text after the first numeric token or lab tool call. Replay the same transformation before skipping consumed chunks.
+3. Save the [typed](../../types/ai-labs.ts) `data-aiLabs` part alongside the completed reply. The chat reloads the authorized message after the worker commits it. The provider sees the original values and calculated changes separately from the assistant’s explanation. Store inspection metadata without the page image.
 4. Render the exact result and reference interval directly from the structured part. Link the underlying references to the [source drawer](../../app/src/lib/extractions/SourceDrawer.svelte). On reopening a citation, reauthorize the original version. Keep the message useful when the source is missing and never silently substitute the latest reading.
 5. Save the stable references with the message. Supply relevant evidence again on follow-up turns using a domain lookup. A UI-only data part is not automatically included in the model’s reasoning context. Preserve the distinction between reported facts, interpretation, calculations and corrections.
 

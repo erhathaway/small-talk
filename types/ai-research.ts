@@ -6,6 +6,22 @@ import { z } from "zod";
 export const aiObjective = z.strictObject({
   question: z.string().trim().min(1).max(500),
 });
+// Only generalized population details belong in a public objective.
+export const aiResearchRequest = aiObjective.extend({
+  context: z
+    .strictObject({
+      ageGroup: z.string().optional(),
+      sex: z.string().optional(),
+      genderIdentity: z.string().optional(),
+      lifeStage: z.string().optional(),
+      conditions: z.array(z.string()).optional(),
+      medications: z.array(z.string()).optional(),
+      dietaryPatterns: z.array(z.string()).optional(),
+      biomarkerPatterns: z.array(z.string()).optional(),
+    })
+    .optional(),
+});
+export type AiResearchRequest = z.infer<typeof aiResearchRequest>;
 export const aiFindings = z.object({
   text: z.string().trim().min(1),
   links: z

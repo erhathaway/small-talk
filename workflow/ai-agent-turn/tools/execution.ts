@@ -5,6 +5,7 @@ import { aiClassifyFailure } from "../../ai-shared/failure";
 
 export function aiRepeatableTool<Input, Output>(
   execute: (input: Input) => Promise<Output>,
+  refresh = false,
 ) {
   const calls = new Map<
     string,
@@ -22,11 +23,16 @@ export function aiRepeatableTool<Input, Output>(
     const call = {
       retries,
       retryable: false,
-      result: execute(input).catch((error) => {
-        const failure = aiToolFailure(aiClassifyFailure(error), retries);
-        call.retryable = failure.retryable;
-        return failure;
-      }),
+      result: execute(input)
+        .then((output) => {
+          if (refresh) calls.delete(key);
+          return output;
+        })
+        .catch((error) => {
+          const failure = aiToolFailure(aiClassifyFailure(error), retries);
+          call.retryable = failure.retryable;
+          return failure;
+        }),
     };
     calls.set(key, call);
     return call.result;

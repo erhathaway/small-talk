@@ -37,6 +37,8 @@ This record covers settled choices for the internal demo. The [architecture](01-
 
 - Scope the [initial AI work](ai/01-plan.md) to conversation, research and notifications. Perception, visual annotation and agent-directed navigation are exploratory ideas.
 - Follow the [AI development hot path](ai/01-plan.md#development-hot-path) in order. Start with client-scoped chat, add asynchronous research on public topics, then expose read-only client and lab tools to the main agent.
+- Load the [client overview](ai/06-step-3-plan.md) on every main agent turn, including research follow-ups. Include full notes, optional profile fields and all uploaded lab metadata. Allow explicit refreshes. Retrieve measurements on demand and limit web research to generalized context.
+- Compare reports within one client by collection date. Compute changes in TypeScript and attach verified field references to each reading. Keep visual PDF inspection read-only.
 - Support multiple resumable threads per client. Keep each thread’s messages, tool references, and interactive citations together so the provider can return to the same evidence.
 - Allow provider-added context. Preserve its origin so chat can distinguish it from PDF evidence.
 - Choose [a coordinator with child turns](ai/04-architecture.md) over the [other execution patterns](ai/05-alternatives.md) from the first exchange. Keep the inbox responsive to research while each reply has its own stream and cancellation boundary. Validate each end-to-end increment before extending it.

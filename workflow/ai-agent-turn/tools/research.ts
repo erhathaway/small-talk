@@ -11,7 +11,11 @@ import {
   aiGetResearch,
   aiClaimResearch,
 } from "../../../domain/ai-research";
-import { aiObjective } from "../../../types/ai-research";
+import {
+  aiResearchRequest,
+  aiObjective,
+  type AiResearchRequest,
+} from "../../../types/ai-research";
 import { aiRetryRequest } from "../../../types/ai-tools";
 import { aiResearchWorkflow } from "../../ai-research-question/workflow";
 import { aiRepeatableTool } from "./execution";
@@ -59,11 +63,25 @@ export function aiResearchTools(attempt: string) {
   return {
     aiDispatchResearch: tool({
       description:
-        "Start one independent web search only when explicitly asked. Write a general public question. Never send identifiers, client details, personal information or report values.",
-      inputSchema: aiObjective,
+        "Start one independent web search only when explicitly asked. Write a general public question. Include only necessary broad population details in optional context. Never send identifiers, client details, personal information or report values.",
+      inputSchema: aiResearchRequest,
       execute: aiRepeatableTool(
-        async ({ question }: z.infer<typeof aiObjective>) =>
-          launch(await reserve({ attempt, question })),
+        async ({ question, context }: AiResearchRequest) => {
+          const details = Object.entries(context ?? {})
+            .filter(([, v]) => v?.length)
+            .map(
+              ([key, value]) =>
+                key + " " + (Array.isArray(value) ? value.join(", ") : value),
+            );
+          const objective = aiObjective.safeParse({
+            question: [question, ...details].join("\n"),
+          });
+          if (!objective.success)
+            return { status: "unavailable", retryable: false };
+          return launch(
+            await reserve({ attempt, question: objective.data.question }),
+          );
+        },
       ),
     }),
     aiGetResearch: tool({

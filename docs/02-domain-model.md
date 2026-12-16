@@ -70,13 +70,14 @@ const job = await openExtractionJob(jobId);
 await job.recordExtraction(extraction);
 ```
 
-For chat, load the conversation within the provider’s scope and bind read-only tools to its client. For a history lookup, the model supplies only the biomarker identifier.
+For chat, load the conversation within the provider’s scope and bind read-only tools to its client. For a [historical comparison](ai/06-step-3-plan.md#3e-historical-comparisons), the model supplies biomarkers and optional filters. The thread fixes the provider and client. This example uses the proposed comparison operation.
 
 ```ts
 const threads = aiConversations(database(), locals.user, clientId);
-const conversation = await threads.get(conversationId);
+const conversation = await threads.load(conversationId);
+if (!conversation) throw new Error("Conversation unavailable");
 
-return aiGetHistory(conversation, biomarkerId);
+return aiCompareObservations(conversation, { biomarkers: [biomarkerId] });
 ```
 
 Switching clients must also switch chat history, tool context, and cached results. A delayed response for one client must never appear in another client’s thread.

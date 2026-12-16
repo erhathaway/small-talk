@@ -39,7 +39,7 @@ workflow/
 | 1a. First answer | Start with the coordinator loop in `ai-conversation/workflow.ts` and typed hook in `inbox.ts`. Put the answering workflow and its agent in `ai-agent-turn/workflow.ts` and `agent.ts`. Connect `app/src/lib/ai-chat/Chat.svelte`, the [HTTP endpoints](01-plan.md#proposed-http-contract), `domain/ai-conversations.ts`, `types/ai-conversations.ts` and the SQL migration. |
 | 1b–1c. Memory and recovery | Extract `context.ts` as history assembly grows. Keep short prompts and steps inline until a separate `instructions.ts` or `steps.ts` makes the operation easier to read. Split the UI into `Message.svelte`, `Composer.svelte` and `Conversations.svelte` as needed. |
 | 2. Research | Put dispatch and retrieval in the turn's `tools/research.ts`. Give the researcher its own agent, instructions and steps. Keep restricted synthesis in `summary.ts`. Add `domain/ai-research.ts`, `types/ai-research.ts`, `ResearchCard.svelte` and provider-wide `Notifications.svelte`. |
-| 3. Lab tools | Group related read-only tools in `tools/client.ts` and `tools/labs.ts`. Call the existing authorized domain operations from durable steps. A tool execution function can itself be a step. |
+| 3. Lab tools | Group related read-only tools in `tools/client.ts` and `tools/labs.ts`. Use durable steps for the [automatic overview and explicit reads](06-step-3-plan.md). A tool execution function can itself be a step. |
 
 ### When to introduce ai-shared
 
@@ -144,7 +144,7 @@ A follow-up uses the same path with a new message ID. One reply may be active pe
 
 The main assistant chooses when to share useful developments. It can report a result between tool calls, wait for a batch or acknowledge a retry. Preserve user-facing text across steps. A receipt confirms dispatch only. Wait for sourced findings before answering a research question.
 
-Use `aiRepeatableTool` for safe interactive operations. Within a turn, identical requests share a pending call or a successful result. A failed call returns a sanitized reason and remaining eligibility. The assistant decides whether trying again would help. Allow up to three retries after the first attempt. A cancellation, credentials issue, exhausted quota, unavailable model configuration or unclassified error ends the attempt chain.
+Use `aiRepeatableTool` for safe interactive operations. Within a turn, identical requests share a pending call or a successful result. An explicit client refresh requires a fresh read after the previous one completes. A failed call returns a sanitized reason and remaining eligibility. The assistant decides whether trying again would help. Allow up to three retries after the first attempt. A cancellation, credentials issue, exhausted quota, unavailable model configuration or unclassified error ends the attempt chain.
 
 Background tools persist each retry with the original input, a new job ID, the preceding job ID and an incremented retry count. Lock the failed job and check the thread, active reply claim and budget before starting a replacement. A unique predecessor prevents concurrent retries from forking. Only the latest attempt contributes to the batch, card and notices. Reevaluate progress after every result. Preserve successful siblings. When no work remains, synthesize the available evidence and identify gaps. These limits apply to assistant tool decisions independently of transport retries and PDF extraction policy.
 
@@ -164,7 +164,7 @@ sequenceDiagram
     UI->>C: Send next question through endpoint
     C->>B: Start new child
     par Independent answer
-        B-->>UI: Stream answer from fixed snapshot
+        B-->>UI: Stream answer independently of research events
     and Research outcome
         R->>DB: Save findings or failure
         R->>C: Signal terminal event by job ID

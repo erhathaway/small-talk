@@ -31,19 +31,35 @@ export async function aiScope({ locals, params }: RequestEvent) {
 // can skip already delivered chunks without losing model-to-UI state.
 export function aiTurnResponse(runId: string, replyId: string, cursor = 0) {
   if (!Number.isSafeInteger(cursor) || cursor < 0) error(400);
+  // Keep the cursor aligned on reconnect. Replace private tool outputs
+  // and hold numeric prose until the authorized saved answer is ready.
+  let index = 0;
+  let hold = false;
   const stream = getRun(runId)
     .getReadable<ModelCallStreamPart>({ startIndex: 0 })
-    .pipeThrough(createModelCallToUIChunkTransform({ uiStartIndex: cursor }))
+    .pipeThrough(createModelCallToUIChunkTransform())
     .pipeThrough(
       new TransformStream<UIMessageChunk, UIMessageChunk>({
         transform(chunk, controller) {
+          if (chunk.type === "text-delta" && /\d/.test(chunk.delta))
+            hold = true;
+          if (
+            chunk.type === "tool-input-start" &&
+            /Lab|Observations|Reports|Evidence|Pdf/.test(chunk.toolName)
+          )
+            hold = true;
+          if (index++ < cursor) return;
+          if (chunk.type === "text-delta" && hold)
+            return controller.enqueue({ ...chunk, delta: "" });
+          if (chunk.type === "tool-output-available")
+            return controller.enqueue({ ...chunk, output: { received: true } });
           if (
             chunk.type === "tool-output-error" ||
             chunk.type === "tool-input-error"
           ) {
             controller.enqueue({
               ...chunk,
-              errorText: "The research tool failed.",
+              errorText: "The tool failed.",
             });
           } else if (chunk.type === "error")
             controller.enqueue({

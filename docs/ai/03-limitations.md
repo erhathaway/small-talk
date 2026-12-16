@@ -24,4 +24,9 @@ See the [coordinator architecture](04-architecture.md) for state ownership and t
 
 ### Client and lab tools
 
-The active client comes from the authorized thread. Tools have read-only access to that client's reports. The assistant cannot inspect the visible page, navigate or annotate it. Those [workspace ideas](01-plan.md#9-workspace-ideas) remain separate. Validate citations against the original extraction version, including ambiguous fields, corrections and repeated biomarkers. The [internal demo limitations](../03-limitations.md) apply throughout.
+- The client profile stores one free-text provider note. It has no separate title or consultation timestamp. The assistant cannot infer an intervention date from when a note was saved.
+- Observation lookup uses printed name substrings. Comparison groups use the same printed name and check available laboratory, specimen and method information. Missing metadata limits how confidently a match can be established. Cross-lab aliases and assay-specific conversions require validated mappings. The built-in conversions cover selected mass concentrations.
+- PDF review uses the saved page image. When exact boundaries are unavailable, inspection can expand to an approximate row or the entire page. Visual inspection does not amend an extraction.
+- The public objective check rejects recognizable identifiers, copied context and common measurement formats. Free text can still reveal sensitive combinations of details. Use synthetic profiles, notes and reports only.
+
+The [Step 3 plan](06-step-3-plan.md) assumes full notes fit in the model context. Biomarker mapping and unit conversion choices constrain cross-report comparisons. The active client comes from the authorized thread. Tools have read-only access to that client's reports. The assistant cannot inspect the visible page, navigate or annotate it. Those [workspace ideas](01-plan.md#9-workspace-ideas) remain separate. Validate citations against the original extraction version, including ambiguous fields, corrections and repeated biomarkers. The [internal demo limitations](../03-limitations.md) apply throughout.

@@ -14,6 +14,7 @@ import {
   type AiThread,
 } from "../types/ai-conversations";
 import type { Identity } from "../types/auth";
+import type { AiEvidence } from "../types/ai-labs";
 import { aiResearchCards } from "./ai-research";
 import { aiFailureMessage } from "./ai-failures";
 import { getClient } from "./access";
@@ -170,7 +171,13 @@ export function aiConversations(
               sequence,
               role: "user",
               status: "completed",
-              parts: [{ type: "text", text: question.text }],
+              parts: [
+                {
+                  type: "text",
+                  text: question.text,
+                  extractionId: question.extractionId,
+                },
+              ],
             },
             {
               conversationId: id,
@@ -256,7 +263,27 @@ export async function aiHistory(db: Pick<Database, "select">, reply: AiRow) {
           rows[i + 1]?.status === "completed" ||
           rows[i + 1]?.id === reply.id),
     )
-    .map((row) => aiMessage.parse(row));
+    .map((row) => {
+      const message = aiMessage.parse(row);
+      // Previous citations locate the intended collection without feeding
+      // old measurements back as facts. Fetch the original fields again.
+      const refs = message.parts.flatMap((part) =>
+        part.type === "data-aiLabs"
+          ? part.data.readings.map(
+              ({ extractionId, reportId, observationId }) => ({
+                extractionId,
+                reportId,
+                observationId,
+              }),
+            )
+          : [],
+      );
+      const first = message.parts[0];
+      if (refs.length)
+        first.text += "\nPrevious lab references: " + JSON.stringify(refs);
+      message.parts.splice(1);
+      return message;
+    });
 }
 
 export async function aiFinish(
@@ -265,13 +292,20 @@ export async function aiFinish(
   runId: string,
   text?: string,
   failureCode: AiFailure = "workflow",
+  evidence?: AiEvidence,
 ) {
   return db.transaction(async (tx) => {
     const [reply] = await tx
       .update(messages)
       .set(
         text
-          ? { status: "completed", parts: [{ type: "text", text }] }
+          ? {
+              status: "completed",
+              parts: [
+                { type: "text", text },
+                ...(evidence ? [{ type: "data-aiLabs", data: evidence }] : []),
+              ],
+            }
           : { status: "interrupted", failureCode },
       )
       .where(

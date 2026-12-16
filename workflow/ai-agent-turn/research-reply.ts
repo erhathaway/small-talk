@@ -8,7 +8,9 @@ import {
 } from "../../domain/ai-research-replies";
 import type { AiFailure } from "../../types/ai-conversations";
 import { aiClassifyFailure } from "../ai-shared/failure";
-import { aiTurnText } from "./tools/execution";
+import { aiAnswer } from "./evidence";
+import { aiReadContext } from "./tools/client";
+import type { AiEvidence } from "../../types/ai-labs";
 import { aiAssistant } from "./agent";
 
 async function claim(thread: string, job: string, run: string) {
@@ -18,7 +20,7 @@ async function claim(thread: string, job: string, run: string) {
 async function finish(
   thread: string,
   run: string,
-  outcome: { text: string } | { failure: AiFailure },
+  outcome: { text: string; evidence?: AiEvidence } | { failure: AiFailure },
 ) {
   "use step";
   return aiFinishResearchReply(workerDatabase(), thread, run, outcome);
@@ -36,12 +38,18 @@ export async function aiResearchReply(
     context = await claim(thread, job, run);
   }
   if (!context) return;
-  let outcome: { text: string } | { failure: AiFailure };
+  let outcome: { text: string; evidence?: AiEvidence } | { failure: AiFailure };
   try {
-    const result = await aiAssistant({ thread, run }).generate({
-      prompt: JSON.stringify(context),
+    const { selected, ...batch } = context;
+    const overview = await aiReadContext(thread, "overview", selected);
+    const result = await aiAssistant(
+      { thread, run },
+      thread,
+      selected,
+    ).generate({
+      prompt: JSON.stringify({ ...batch, overview }),
     });
-    const text = aiTurnText(result.steps, true);
+    const { text, evidence } = aiAnswer(result.steps, true);
     const retryStarted = result.steps.some((step) =>
       step.toolResults.some(
         (tool) =>
@@ -58,7 +66,7 @@ export async function aiResearchReply(
       (context.final && !retryStarted && result.text.trim() === "SKIP")
     )
       outcome = { failure: "truncated" };
-    else outcome = { text };
+    else outcome = { text, evidence };
   } catch (error) {
     outcome = { failure: aiClassifyFailure(error) };
   }

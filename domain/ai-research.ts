@@ -5,6 +5,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { aiToolFailure } from "../types/ai-tools";
 import type { Database } from "../db/connection";
 import {
+  clients,
   aiMessages as messages,
   aiResearchJobs as jobs,
   aiConversations as threads,
@@ -16,6 +17,7 @@ import {
   type AiFindings,
 } from "../types/ai-research";
 import type { AiFailure } from "../types/ai-conversations";
+import { aiPublicQuestion } from "./ai-public-question";
 import { aiFailureMessage } from "./ai-failures";
 
 // Keep the full attempt chain for recovery while presenting one current
@@ -86,6 +88,18 @@ export async function aiReserveResearch(
       .for("update");
     if (!reply) return;
     const conversationId = reply.conversationId;
+    const [owner] = await tx
+      .select({ displayName: clients.displayName, context: clients.context })
+      .from(threads)
+      .innerJoin(
+        clients,
+        and(
+          eq(clients.id, threads.clientId),
+          eq(clients.providerId, threads.providerId),
+        ),
+      )
+      .where(eq(threads.id, conversationId));
+    if (!owner || !aiPublicQuestion(question, owner)) return;
     const [anchor] = await tx
       .select({ id: messages.id })
       .from(messages)

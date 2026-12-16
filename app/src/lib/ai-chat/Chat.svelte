@@ -11,17 +11,24 @@
     type AiThread,
     type AiThreadList,
   } from "../../../../types/ai-conversations";
+  import LabEvidence from "./LabEvidence.svelte";
   import ResearchCard from "./ResearchCard.svelte";
   import ArrowUp from "@lucide/svelte/icons/arrow-up";
   import Plus from "@lucide/svelte/icons/plus";
 
   let {
     clientId,
+    extractionId,
     enabled,
     admin,
     initial,
-  }: { clientId: string; enabled: boolean; admin: boolean; initial?: string } =
-    $props();
+  }: {
+    clientId: string;
+    extractionId?: string;
+    enabled: boolean;
+    admin: boolean;
+    initial?: string;
+  } = $props();
   const api = $derived(`/clients/${clientId}/ai-conversations`);
 
   let threads = $state<AiThreadList>([]);
@@ -150,6 +157,7 @@
             body: {
               messageId: last.id,
               text: part.text,
+              extractionId,
               retryOf: body?.retryOf,
             },
             headers: { "content-type": "application/json" },
@@ -279,7 +287,7 @@
   // Follow new content unless the provider has scrolled up to read history.
   $effect(() => {
     const last = chat?.messages.at(-1);
-    const part = last?.parts.at(-1);
+    const part = last?.parts.findLast((part) => part.type === "text");
     if (part?.type !== "text" || !part.text || !log) return;
     // Leave about three lines of scroll slack as a paragraph wraps.
     const follow = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
@@ -332,7 +340,7 @@
     {:else if !chat?.messages.length && !issue}
       <div class="empty">
         <h2>Start a conversation</h2>
-        <p>Ask a general question or share context for this client.</p>
+        <p>Ask about this client’s notes, lab results or changes over time.</p>
       </div>
     {/if}
     {#each chat?.messages ?? [] as message (message.id)}
@@ -340,7 +348,10 @@
         <strong>{message.role === "user" ? "You" : "Small Talk"}</strong>
         {#each message.parts as part, index (index)}{#if part.type === "text"}<p>
               {part.text}
-            </p>{/if}{/each}
+            </p>{:else if part.type === "data-aiLabs"}<LabEvidence
+              {clientId}
+              data={part.data}
+            />{/if}{/each}
       </article>
       {#each research.filter((job) => job.messageId === message.id) as job (job.id)}<ResearchCard
           {job}
@@ -372,7 +383,12 @@
     {#if !busy && research.some((job) => job.replyPending && (job.status === "completed" || job.status === "failed"))}
       <p role="status">Small Talk is reviewing the research…</p>
     {/if}
-    {#if chat?.status === "submitted"}<p role="status">Thinking…</p>{/if}
+    {#if chat?.status === "submitted"}<p role="status">Thinking…</p>
+    {:else if chat?.status === "streaming" && chat.messages
+        .at(-1)
+        ?.parts.some((part) => part.type.startsWith("tool-ai"))}
+      <p role="status">Checking sources…</p>
+    {/if}
   </div>
   {#if researchIssue}<p role="alert">{researchIssue}</p>{/if}
   {#if issue || (chat?.error && !confirming)}
@@ -408,7 +424,7 @@
   </form>
   <small>
     Ask for web research on public topics. Keep personal details out of search
-    requests. Chat can’t read lab reports.
+    requests. Select an underlined result to check the original PDF.
   </small>
 </section>
 
