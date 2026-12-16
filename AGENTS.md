@@ -32,7 +32,7 @@ Use the [architecture](docs/01-architecture.md) for directory responsibilities a
 
 ## Lab evidence and chat
 
-- Use synthetic Labcorp fixtures in `fixtures/`. Keep uploaded PDFs private. Notify providers of duplicates and continue processing.
+- Use `bun run fixtures:download-labcorp-samples` for reviewed public Labcorp samples. Follow the [fixture conventions](fixtures/AGENTS.md). Keep uploaded PDFs private. Notify providers of duplicates and continue processing.
 - Have three models independently extract the same predefined schema. Reconcile fields against PDF evidence across reports, collection dates, and pages. Make retries idempotent and create a new version for provider-requested reprocessing.
 - Preserve exact text, comparators, units, and each observation’s reference range. Mark missing, unreadable, or ambiguous fields explicitly. Never guess a value or substitute a generic range.
 - Keep unit conversions, app-calculated biomarkers, provider corrections, and interpretation distinct from reported facts. Let providers see original units. Use established biomarker sources. Never present interpretation as a diagnosis or treatment plan.

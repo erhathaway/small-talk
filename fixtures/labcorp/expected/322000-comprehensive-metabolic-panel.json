@@ -1,0 +1,36 @@
+{
+  "pdf": "322000-comprehensive-metabolic-panel.pdf",
+  "coverage": "selected rows",
+  "observations": [
+    {
+      "page": 1,
+      "name": "Glucose",
+      "value": "70",
+      "unit": "mg/dL",
+      "referenceRange": "70-99"
+    },
+    {
+      "page": 2,
+      "name": "Glucose",
+      "value": "88",
+      "unit": "mg/dL",
+      "referenceRange": "70-99"
+    },
+    {
+      "page": 2,
+      "name": "Creatinine",
+      "value": "1.50",
+      "flag": "High",
+      "unit": "mg/dL",
+      "referenceRange": "0.76-1.27"
+    },
+    {
+      "page": 2,
+      "name": "eGFR",
+      "value": "52",
+      "flag": "Low",
+      "unit": "mL/min/1.73",
+      "referenceRange": ">59"
+    }
+  ]
+}

@@ -16,6 +16,7 @@ build/
 dist/
 
 # Local workflow data and caches
+/fixtures/labcorp/reports/*.pdf
 .workflow/
 .cache/
 

@@ -1,6 +1,9 @@
 {
   "name": "small-talk",
   "private": true,
+  "scripts": {
+    "fixtures:download-labcorp-samples": "bun scripts/download-labcorp-samples.ts"
+  },
   "type": "module",
   "packageManager": "bun@1.4.3"
 }
