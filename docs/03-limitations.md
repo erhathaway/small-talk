@@ -1,0 +1,30 @@
+# Initial limitations
+
+These constraints apply to the internal demo. See the [domain model](02-domain-model.md) for the design and [open questions](05-open-questions.md) for decisions still pending.
+
+## Internal demo only
+
+The MVP is for internal showcases with synthetic data. It is not intended for real users or patient records. HIPAA compliance work and production privacy controls are deferred.
+
+The MVP omits Neon branch management, CI/CD, deploy previews, smoke tests, evaluation suites, dedicated error monitoring, and model evaluation or usage tracking. Functional nutrition knowledge sources remain undecided.
+
+## Provider access
+
+- **No multifactor authentication.** Only admin-invited providers can register. Sign-in uses email and password.
+- **One provider per client.** A provider can manage many clients. Two providers cannot share a client record or jointly manage its reports.
+- **No practices or organizations.** There are no shared practice workspaces, organization memberships, or practice-wide permissions.
+- **Provider-only workspace.** Clients cannot sign in to review results or chat. A white-label client portal is a future option.
+
+## Extraction review
+
+Only developers can inspect extractions, model disagreements, and potential issues in `/admin`. Providers cannot review the extraction issue queue. They can see when a field is uncertain, inspect the original PDF, correct a result, or request reprocessing.
+
+## Duplicate uploads
+
+Duplicate detection is advisory. The provider sees a notice when the same file has already been uploaded for this client. Both uploads remain available. The system does not block, merge, delete, or skip either upload. Repeated observations may appear in the client’s history.
+
+## Auditing and deletion
+
+PostgreSQL triggers record database changes. This leaves reads, PDF downloads, and external service activity outside the audit trail. Audit and correction history disappear with their owning records during cascading deletion.
+
+Original PDFs have no automatic expiration or formal retention policy. They remain until explicitly deleted or their owner is deleted. Database cascades cannot remove private Blob files. The application must delete those files separately. Backup and external service retention remain unresolved.

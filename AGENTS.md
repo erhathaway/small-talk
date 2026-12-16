@@ -1,0 +1,48 @@
+# Small Talk
+
+Small Talk is an internal demo for providers reviewing synthetic lab reports. Prioritize the [MVP hot paths](docs/06-hot-paths.md) in order. Open the selected client’s reports first and offer chat on demand. Keep the MVP to one SvelteKit deployment on Vercel and one Neon database.
+
+Use the [architecture](docs/01-architecture.md) for directory responsibilities and the [domain model](docs/02-domain-model.md) for behavior. Use [decisions](docs/04-decisions.md) for settled choices and [open questions](docs/05-open-questions.md) for unresolved ones. Respect the [MVP limitations](docs/03-limitations.md).
+
+## Readability
+
+**A new contributor should be able to follow an operation from authorization through the query to the return value in one focused file.**
+
+- Use plain objects and named functions. Split unrelated operations before a file becomes difficult to scan. Avoid wrappers that only forward calls.
+- Comment on intent, invariants, edge cases, and surprising external behavior. Let clear names explain routine steps.
+- Keep all dependencies and scripts in the single root `package.json`. Run Bun from the repository root. Use ordinary source directories without nested manifests, workspaces, or per-directory lockfiles. Write custom scripts in TypeScript under `scripts/`. Enable strict type checking.
+- Define runtime contracts with the latest stable Zod and derive TypeScript types with `z.infer`. Keep shared contracts and database type aliases in `types/`.
+- Use Prettier for formatting and TypeScript and `svelte-check` for static checks. Run the relevant checks defined in the root manifest.
+- Use `bun test` for all tests. Import test helpers from `bun:test`. Do not add Vitest.
+
+## Application boundaries
+
+- Keep routes, UI, and HTTP handling in `app/`. Use Svelte 5 runes, SvelteKit server loads, form actions, server endpoints, and vanilla CSS. Keep credentials and database access server-side.
+- Use the official Svelte MCP for Svelte development. Consult the installed SDK documentation and relevant Vercel and Neon MCP tools for framework and infrastructure work. Keep infrastructure tools out of the chat agent.
+- Put durable orchestration in `workflow/` and agent behavior in `chat/`. Use the Vercel Workflow SDK for ingestion and background analysis, and the Vercel AI SDK for streaming chat.
+- Route all model calls through `ai/` and Vercel AI Gateway. Use the root `.env.local` for local secrets and Vercel OIDC on deployment. Keep `.env.example` free of credentials.
+
+## Domain and storage
+
+- Require an admin invitation for provider registration. Use Better Auth with email and password. Resolve the provider from the verified session and check the provider profile before opening a client.
+- Use a client-scoped functional API in `domain/`. A provider manages many clients. Each client has one provider and an independent ID. Clients need no login.
+- Write Drizzle queries inside domain operations. Keep connections and transaction infrastructure in `db/`. Better Auth and database maintenance tools may access the database directly.
+- Handwrite SQL in `migrations/`. Apply migrations manually, then introspect Neon with `drizzle-kit pull`. Commit the resulting schema in `generated/` alongside the SQL. Never hand-edit generated definitions or use Drizzle to generate, push, or apply migrations.
+- Use PostgreSQL triggers for write auditing and immutable provider correction history. Preserve original extractions. On account deletion, cascade owned rows, including audit and correction history, and remove private Blob files separately.
+
+## Lab evidence and chat
+
+- Use synthetic Labcorp fixtures in `fixtures/`. Keep uploaded PDFs private. Notify providers of duplicates and continue processing.
+- Have three models independently extract the same predefined schema. Reconcile fields against PDF evidence across reports, collection dates, and pages. Make retries idempotent and create a new version for provider-requested reprocessing.
+- Preserve exact text, comparators, units, and each observation’s reference range. Mark missing, unreadable, or ambiguous fields explicitly. Never guess a value or substitute a generic range.
+- Keep unit conversions, app-calculated biomarkers, provider corrections, and interpretation distinct from reported facts. Let providers see original units. Use established biomarker sources. Never present interpretation as a diagnosis or treatment plan.
+- Restrict extraction diagnostics and `/admin` to developers. Providers can see uncertainty, correct results, and request reprocessing.
+- Bind each resumable thread and its read-only tools to one authorized provider and client. Restore memory per thread. Render interactive citations for exact answers from verified PDF evidence, down to the page and row whenever possible.
+
+## Repository documentation
+
+- Keep exactly one `README.md` at the repository root. Put shared conventions in the root `AGENTS.md` and directory-specific guidance in each top-level project directory’s `AGENTS.md`.
+- Keep the README short. Lead with a brief overview and local setup from a fresh clone. Link to `docs/` for design details.
+- Update setup instructions in the same change as any change to prerequisites, environment variables, dependency installation, database setup, or startup. Keep `.env.example` in sync. Document only working commands, in execution order, and the local URL. Verify the steps from a clean checkout when they change.
+- Treat the README and all `AGENTS.md` files as canonical references. Update the affected files in the same change whenever behavior, commands, structure, or conventions evolve.
+- Describe how the project works and how to work in it. Never include meta commentary, conversation history, handoff notes, or implementation status. Omit descriptions of what is planned, in progress, or complete.
