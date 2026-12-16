@@ -76,7 +76,7 @@ The [decision record](../04-decisions.md#chat) sets the scope and model choices.
 | Dispatch child turns through one coordinator. | The inbox stays responsive and each reply has a separate stream. | Measure dispatch overhead and recovery during the first exchange. |
 | Give each background investigation its own run. | An investigation can outlive the request and fail independently of other investigations. | Several researchers must produce one coordinated deliverable. |
 | Derive a notice from a saved outcome. | Each investigation has one recipient and one final outcome. Saving the finding also makes it discoverable. | Multiple recipients or repeated delivery attempts need their own records. |
-| Return completed findings to the main agent through the originating thread. | A separate research summary can appear without changing an answer already streaming. | A follow-up requires several results to be coordinated automatically. |
+| Return completed findings to the main agent through the originating thread. | A card can update immediately. The assistant posts its synthesis after any active reply. | A provider requests finer control over update frequency. |
 
 ### Naming conventions
 
@@ -100,10 +100,10 @@ Follow the existing [report route](../../app/src/routes/%28provider%29/clients/%
 | SvelteKit `+server.ts` handlers | Resolve the session, validate input, invoke scoped operations and return JSON or a response stream. |
 | `domain/ai-conversations.ts` | List and open threads, accept a provider message, claim the reply and finish or interrupt it. |
 | `domain/ai-research.ts` | Reserve investigations, bind runs, save outcomes and read or acknowledge provider notices. |
-| `ai/` | Configure the conversational agent, assemble context, define lab tools and the research dispatch action, and resolve citation references. |
 | `workflow/ai-conversation/` | Receive thread events, dispatch child turns and reconcile research outcomes. |
-| `workflow/ai-agent-turn/` | Load the authorized turn, invoke the chat agent, stream output and commit the reply independently of the HTTP reader. |
+| `workflow/ai-agent-turn/` | Assemble authorized context, configure the agent, define lab and research tools, resolve citations, stream output and commit the reply. |
 | `workflow/ai-research-question/` | Coordinate a single investigation. Keep the researcher prompt, Astra selection, web search and durable steps together. |
+| `workflow/ai-shared/` | Extract common AI behavior once multiple workflows need it. See the [incremental file layout](04-architecture.md#workflow-file-layout). |
 | `types/ai-conversations.ts` and `types/ai-research.ts` | Define Zod schemas for requests, message parts, evidence references, research output and notices. Derive TypeScript types with `z.infer`. |
 
 While idle, the coordinator suspends on its inbox. It needs no active model call or dedicated server process.
@@ -132,7 +132,7 @@ A transport carries messages. A queue holds work until something can process it.
 
 ### Proposed HTTP contract
 
-Use the existing provider session on every request. Here `:client`, `:thread` and `:job` stand for application IDs. The server verifies the full ownership chain, including when an admin opens a client. The transport receives an opaque run ID for reconnection. The ID never grants access by itself.
+Use the existing [provider authentication](../sveltekit/03-authentication.md) on every request. Apply the same provider and client checks with local Better Auth, the seeded loopback shortcut and hosted Neon Auth. Here `:client`, `:thread` and `:job` stand for application IDs. The server verifies the full ownership chain, including when an admin opens a client. The transport receives an opaque run ID for reconnection. The ID never grants access by itself.
 
 | Request | Result |
 |---|---|
@@ -166,7 +166,7 @@ Build inference context with `convertToModelMessages`. Include recent messages, 
 
 ### Proposed storage and invariants
 
-Handwrite numbered SQL migrations such as `0006_ai-chat.sql`, apply locally, then introspect the database for Drizzle. Reuse the composite owner key in [the client reports migration](../../migrations/0002_client_reports.sql). Apply the existing audit triggers and cascade owned records on account or client deletion.
+Handwrite numbered SQL migrations such as `0009_ai-chat.sql`, apply locally, then introspect the database for Drizzle. Reuse the composite owner key in [the client reports migration](../../migrations/0002_client_reports.sql). Apply the existing audit triggers and cascade owned records on account or client deletion.
 
 | Record | Fields and constraints |
 |---|---|
@@ -183,7 +183,7 @@ Keep ordered message parts and structured findings in JSONB. Store identity, own
 3. Deliver the reserved attempt ID to the coordinator. It verifies the pending attempt, dispatches the child and binds its run ID. The endpoint attaches to that child.
 4. In the child, load completed exchanges, the relevant report reference, provider context and the new question once. Exclude incomplete replies. Take a snapshot of applicable research at the start of the turn. The current question and authorized sources take precedence over older assistant prose.
 5. Stream text and structured parts with the reserved assistant ID. On successful completion, save the validated UI message and update thread activity together. Only the active attempt can finish that reply.
-6. If generation fails, mark the reply interrupted. On reopening, reconcile the bound run. A lost browser connection leaves a running turn intact. Offer an explicit retry for the same question. Reclaim the interrupted reply with a new attempt ID and run only if it is still the latest exchange. Check for previously dispatched jobs before issuing more paid work. Discard late writes from superseded attempts.
+6. If generation fails, mark the reply interrupted. Persist only an allowlisted failure category. Render a general error for providers and a category-specific diagnostic for an authorized admin. Explicit retries include the previous attempt ID as `retryOf`. On reopening, reconcile the bound run. A lost browser connection leaves a running turn intact. Offer an explicit retry for the same question. Reclaim the interrupted reply with a new attempt ID and run only if it is still the latest exchange. Check for previously dispatched jobs before issuing more paid work. Discard late writes from superseded attempts.
 
 A refresh loads committed history and current job status. A partial answer cannot silently become a completed answer. Reconnect to the [active stream](#reconnecting-a-response) for pending output.
 
@@ -195,7 +195,7 @@ A citation opens the existing source drawer on the version used in the answer, d
 
 ## 5. Agent execution
 
-Use the [Svelte Chat class](https://ai-sdk.dev/docs/getting-started/svelte) in the provider workspace. Keep the agent, instructions, model choice, tool definitions and citation formatting under `ai/`. Keep HTTP handling and browser behavior in `app/`, data access in `domain/` and durable orchestration in `workflow/`. Route model calls through Vercel AI Gateway.
+Use the [Svelte Chat class](https://ai-sdk.dev/docs/getting-started/svelte) in the provider workspace. Keep the agent, instructions, model choice, tool definitions and citation formatting under `workflow/ai-agent-turn/`. Keep HTTP handling and browser behavior in `app/`, data access in `domain/` and durable orchestration in `workflow/`. Route model calls through Vercel AI Gateway.
 
 The compatibility baseline is `ai@7.1.7` and `workflow@5.12.0`. Matching packages are `@ai-sdk/svelte@5.0.197` and, for durable agents, `@ai-sdk/workflow@2.0.129`. Check the resolved AI SDK version when updating these packages together. Keep dependencies in the root manifest.
 
@@ -271,9 +271,9 @@ A provider asks about three named iron markers. The assistant can acknowledge th
 
 **Proposed delivery.** Save each validated result against its job and originating question. A workflow helper invokes the main agent with that question, the public findings and their sources. Give this invocation a single task of summarizing the result. Prevent it from dispatching more research. Store the summary on the job and display it in a research card beside the original question. While a summary is pending, keep polling for that job. Refresh the originating thread’s card through its authorized thread endpoint even when another answer is streaming.
 
-Keep the summary separate from the live reply. A retry updates the same card by job ID. If synthesis fails, preserve the findings and retry only the summary. An investigation that fails returns a failure notice. A completed job never depends on the browser remaining open.
+Keep the summary separate from the live reply. A retry replaces the card for the same objective with a new attempt. If synthesis fails, preserve the findings and retry only the summary. An investigation that fails returns a failure notice. A completed job never depends on the browser remaining open.
 
-For a subsequent provider question, include the relevant job references in thread context. The main agent can call `aiGetResearch` for each job and synthesize across the results. If one is pending, say which one. For the parallel demo, let the provider ask for the comparison. Whether to send an automatic combined reply is an [open question](../05-open-questions.md#4-chat-and-memory).
+For a subsequent provider question, include the relevant job references in thread context. The main agent can call `aiGetResearch` for each job and synthesize across the results. If one is pending, say which one. The assistant may share useful interim findings. Once all sibling jobs settle, it answers the original request automatically, citing available sources and explaining any gaps.
 
 ### Research subagents
 
@@ -325,7 +325,7 @@ Use synthetic reports and [the same provider journey](../06-hot-paths.md) throug
 
 ### Choices to settle before implementation
 
-The [open questions](../05-open-questions.md#4-chat-and-memory) cover automatic combined research responses and sharing findings across threads. The proposed defaults are one result card per investigation and thread-local findings. Set a budget before the first live search. Enforce the job cap while reserving work in the database. Check which provider-side limits are enforceable separately from model step counts before increasing concurrency.
+The [open questions](../05-open-questions.md#4-chat-and-memory) cover sharing findings across threads. The proposed defaults are one result card per investigation and thread-local findings. The demo caps each question at two objectives, each objective at an initial attempt and three discretionary retries, and each researcher at three model steps. These limits do not cap provider-side queries or spending. Enforce the job cap while reserving work in the database. Check which provider-side limits are enforceable separately from model step counts before increasing concurrency.
 
 ## 9. Workspace ideas
 

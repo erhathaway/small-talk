@@ -6,6 +6,7 @@
   import inter from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
   import oswald from "@fontsource-variable/oswald/files/oswald-latin-wght-normal.woff2?url";
   import anton from "@fontsource/anton/files/anton-latin-400-normal.woff2?url";
+  import Notifications from "../lib/ai-chat/Notifications.svelte";
   import Users from "@lucide/svelte/icons/users";
   import User from "@lucide/svelte/icons/user";
   import Database from "@lucide/svelte/icons/database";
@@ -63,6 +64,7 @@
           <ContactRound /><span>Clients</span>
         </a>
       {/if}
+      {#if data.provider}<Notifications />{/if}
       {#if data.admin}
         <section aria-labelledby="admin-heading">
           <h2 id="admin-heading">Admin</h2>

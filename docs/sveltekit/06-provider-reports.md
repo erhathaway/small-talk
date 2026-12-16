@@ -3,11 +3,23 @@
 ## Run the provider workspace
 
 1. Complete [database setup](03-authentication.md#database-setup). On an existing checkout, run `bun run db:setup` before opening the provider workspace.
-2. For live extraction set `AI_GATEWAY_API_KEY` in the root `.env.local`. Run `bun run dev` and open [Clients](http://localhost:5173/clients) as the default admin.
+2. For live extraction and chat set `AI_GATEWAY_API_KEY` in the root `.env.local`. Run `bun run dev` and open [Clients](http://localhost:5173/clients) as the default admin.
 3. Choose **New client** or open an existing synthetic client. **Edit client** saves optional details, notes and additional text fields. Clear both entries to remove a custom field.
 4. Use **Choose a PDF** for the first upload or **Upload PDF** above existing reports. Choose **Upload PDF** to select or drop one synthetic PDF up to 4 MB, or **Labcorp sample** to pick a reviewed report by name and test number. Confirm the client before submitting. Use a synthetic test client for fixtures, which can contain unrelated sample cases. Never use real patient data.
 5. **Upload and process** starts a paid [three-reader workflow](../pdf-extraction-workflow/01-design.md#5-workflow-sdk). Watch the selected version move through Prepare, Read, Check and Save. You can leave and return without starting another run. Open a version from **Lab history → Reports**, then select an underlined field for its PDF evidence. **PDF** opens the original file.
 6. **Correct** records a replacement value in the original unit with a reason. Select the edited value to inspect prior changes. **Reprocess** pays for a new extraction of the same PDF. Earlier results and their corrections remain on the earlier versions.
+
+## Client chat
+
+Open **Chat** from a client's reports and send a synthetic example with Enter. Use Shift+Enter for a line break. The first send creates a conversation. Choose **New chat** for an independent conversation or use the conversation menu to reopen a saved one. Reopening the tab loads the most recently active conversation.
+
+Each reply uses GPT-6.3 Astra through AI Gateway and incurs model charges. The assistant receives this thread’s messages and can retrieve its saved research. It cannot read client records or reports. Leaving the tab detaches the reader while the reply finishes on the server.
+
+**Recovery.** Reopen Chat to resume a running reply. An interrupted question keeps its error beside it. **Retry reply** starts a fresh paid attempt for the latest failed exchange without duplicating the question. Admins see categorized diagnostics such as a Gateway budget limit, authentication failure or unavailable model. Other providers see a general error. Never paste a key into a message.
+
+**Web research.** Use public topics and synthetic data only. Ask for one or two independent web searches. Each researcher uses Astra and native web search through AI Gateway. The assistant summarizes each successful search in a separate call. Searches and summaries incur additional charges. Open **Findings and sources** to inspect the research and follow its links. Ask for a comparison to use both results.
+
+An investigation can finish while another question streams or after you leave. A workspace notice links back to its originating thread. Opening the destination marks the outcome seen. Findings stay with that client and conversation.
 
 ## Client navigation
 

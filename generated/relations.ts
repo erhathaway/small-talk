@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { providers, administrators, userInNeonAuth, developmentIdentities, clients, accessAudit, labDocuments, labExtractions, resultCorrections, labAudit, providerInvitations } from "./schema";
+import { providers, administrators, userInNeonAuth, aiResearchJobs, aiMessages, providerInvitations, developmentIdentities, accessAudit, clients, labDocuments, labExtractions, resultCorrections, labAudit, aiConversations } from "./schema";
 
 export const administratorsRelations = relations(administrators, ({one}) => ({
 	provider: one(providers, {
@@ -14,14 +14,14 @@ export const providersRelations = relations(providers, ({one, many}) => ({
 		fields: [providers.id],
 		references: [userInNeonAuth.id]
 	}),
-	clients: many(clients),
-	resultCorrections: many(resultCorrections),
 	providerInvitations_acceptedBy: many(providerInvitations, {
 		relationName: "providerInvitations_acceptedBy_providers_id"
 	}),
 	providerInvitations_invitedBy: many(providerInvitations, {
 		relationName: "providerInvitations_invitedBy_providers_id"
 	}),
+	clients: many(clients),
+	resultCorrections: many(resultCorrections),
 }));
 
 export const userInNeonAuthRelations = relations(userInNeonAuth, ({many}) => ({
@@ -30,9 +30,52 @@ export const userInNeonAuthRelations = relations(userInNeonAuth, ({many}) => ({
 	accessAudits: many(accessAudit),
 }));
 
+export const aiResearchJobsRelations = relations(aiResearchJobs, ({one, many}) => ({
+	aiResearchJob: one(aiResearchJobs, {
+		fields: [aiResearchJobs.retryOf],
+		references: [aiResearchJobs.id],
+		relationName: "aiResearchJobs_retryOf_aiResearchJobs_id"
+	}),
+	aiResearchJobs: many(aiResearchJobs, {
+		relationName: "aiResearchJobs_retryOf_aiResearchJobs_id"
+	}),
+	aiMessage: one(aiMessages, {
+		fields: [aiResearchJobs.conversationId],
+		references: [aiMessages.conversationId]
+	}),
+}));
+
+export const aiMessagesRelations = relations(aiMessages, ({one, many}) => ({
+	aiResearchJobs: many(aiResearchJobs),
+	aiConversation: one(aiConversations, {
+		fields: [aiMessages.conversationId],
+		references: [aiConversations.id]
+	}),
+}));
+
+export const providerInvitationsRelations = relations(providerInvitations, ({one}) => ({
+	provider_acceptedBy: one(providers, {
+		fields: [providerInvitations.acceptedBy],
+		references: [providers.id],
+		relationName: "providerInvitations_acceptedBy_providers_id"
+	}),
+	provider_invitedBy: one(providers, {
+		fields: [providerInvitations.invitedBy],
+		references: [providers.id],
+		relationName: "providerInvitations_invitedBy_providers_id"
+	}),
+}));
+
 export const developmentIdentitiesRelations = relations(developmentIdentities, ({one}) => ({
 	userInNeonAuth: one(userInNeonAuth, {
 		fields: [developmentIdentities.userId],
+		references: [userInNeonAuth.id]
+	}),
+}));
+
+export const accessAuditRelations = relations(accessAudit, ({one}) => ({
+	userInNeonAuth: one(userInNeonAuth, {
+		fields: [accessAudit.ownerId],
 		references: [userInNeonAuth.id]
 	}),
 }));
@@ -44,13 +87,7 @@ export const clientsRelations = relations(clients, ({one, many}) => ({
 	}),
 	labAudits: many(labAudit),
 	labDocuments: many(labDocuments),
-}));
-
-export const accessAuditRelations = relations(accessAudit, ({one}) => ({
-	userInNeonAuth: one(userInNeonAuth, {
-		fields: [accessAudit.ownerId],
-		references: [userInNeonAuth.id]
-	}),
+	aiConversations: many(aiConversations),
 }));
 
 export const labExtractionsRelations = relations(labExtractions, ({one, many}) => ({
@@ -92,15 +129,10 @@ export const labAuditRelations = relations(labAudit, ({one}) => ({
 	}),
 }));
 
-export const providerInvitationsRelations = relations(providerInvitations, ({one}) => ({
-	provider_acceptedBy: one(providers, {
-		fields: [providerInvitations.acceptedBy],
-		references: [providers.id],
-		relationName: "providerInvitations_acceptedBy_providers_id"
+export const aiConversationsRelations = relations(aiConversations, ({one, many}) => ({
+	client: one(clients, {
+		fields: [aiConversations.providerId],
+		references: [clients.id]
 	}),
-	provider_invitedBy: one(providers, {
-		fields: [providerInvitations.invitedBy],
-		references: [providers.id],
-		relationName: "providerInvitations_invitedBy_providers_id"
-	}),
+	aiMessages: many(aiMessages),
 }));

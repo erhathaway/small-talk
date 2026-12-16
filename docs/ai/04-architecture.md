@@ -4,6 +4,51 @@ A provider opens one thread for one client. Postgres preserves that thread. A co
 
 Start with the [development hot path](01-plan.md#development-hot-path). The [implementation guide](02-implementation.md) shows SDK calls, [limitations](03-limitations.md) lists failure cases and [alternatives](05-alternatives.md) explains the decision.
 
+## Workflow file layout
+
+Use the existing singular `workflow/` directory. **Three AI workflow definitions** cover the provider experience. Each investigation uses a new run of the same research definition. PDF extraction stays independent and already defines two workflows in one directory, in `workflow.ts` and `batch.ts`. The following tree shows how the code can grow as the [hot path](01-plan.md#development-hot-path) expands.
+
+```text
+workflow/
+├── ai-conversation/
+│   ├── workflow.ts
+│   ├── inbox.ts
+│   └── steps.ts
+├── ai-agent-turn/
+│   ├── workflow.ts
+│   ├── agent.ts
+│   ├── instructions.ts
+│   ├── context.ts
+│   ├── steps.ts
+│   └── tools/
+│       ├── research.ts
+│       ├── client.ts
+│       └── labs.ts
+├── ai-research-question/
+│   ├── workflow.ts
+│   ├── agent.ts
+│   ├── instructions.ts
+│   ├── summary.ts
+│   └── steps.ts
+├── ai-shared/
+└── extract-lab-results-from-pdf/
+```
+
+| Increment | Files to introduce |
+|---|---|
+| 1a. First answer | Start with the coordinator loop in `ai-conversation/workflow.ts` and typed hook in `inbox.ts`. Put the answering workflow and its agent in `ai-agent-turn/workflow.ts` and `agent.ts`. Connect `app/src/lib/ai-chat/Chat.svelte`, the [HTTP endpoints](01-plan.md#proposed-http-contract), `domain/ai-conversations.ts`, `types/ai-conversations.ts` and the SQL migration. |
+| 1b–1c. Memory and recovery | Extract `context.ts` as history assembly grows. Keep short prompts and steps inline until a separate `instructions.ts` or `steps.ts` makes the operation easier to read. Split the UI into `Message.svelte`, `Composer.svelte` and `Conversations.svelte` as needed. |
+| 2. Research | Put dispatch and retrieval in the turn's `tools/research.ts`. Give the researcher its own agent, instructions and steps. Keep restricted synthesis in `summary.ts`. Add `domain/ai-research.ts`, `types/ai-research.ts`, `ResearchCard.svelte` and provider-wide `Notifications.svelte`. |
+| 3. Lab tools | Group related read-only tools in `tools/client.ts` and `tools/labs.ts`. Call the existing authorized domain operations from durable steps. A tool execution function can itself be a step. |
+
+### When to introduce ai-shared
+
+Create `workflow/ai-shared/` with the first helper used by two workflows. For example, if the conversational agent and restricted research summary need the same assistant instructions, extract the common wording into `ai-shared/instructions.ts`. Keep web search guidance with the researcher and lab tool instructions with the turn. Shared model settings can follow the same rule when they must change together.
+
+Import each helper directly. Shared code must not import workflow entry points. Keep the coordinator's hook in `ai-conversation/inbox.ts` even though multiple callers deliver events to it. The coordinator owns that contract. Keep shared runtime schemas in `types/`, authorized queries in `domain/` and HTTP handling in `app/`.
+
+Keep `ai-shared/` free of workflow entry points. A summary, notification, citation or helper stays within its owning operation until it needs an independent lifetime, recovery boundary or cancellation target.
+
 ## Components and state ownership
 
 ```mermaid
@@ -95,6 +140,14 @@ The child can reach its first step before the parent binds it. Either may bind t
 
 A follow-up uses the same path with a new message ID. One reply may be active per thread. Keep another question as a draft while it streams. If two tabs race, the thread lock and unique constraint protect the reservation. Other threads remain available.
 
+## Tool progress and retries
+
+The main assistant chooses when to share useful developments. It can report a result between tool calls, wait for a batch or acknowledge a retry. Preserve user-facing text across steps. A receipt confirms dispatch only. Wait for sourced findings before answering a research question.
+
+Use `aiRepeatableTool` for safe interactive operations. Within a turn, identical requests share a pending call or a successful result. A failed call returns a sanitized reason and remaining eligibility. The assistant decides whether trying again would help. Allow up to three retries after the first attempt. A cancellation, credentials issue, exhausted quota, unavailable model configuration or unclassified error ends the attempt chain.
+
+Background tools persist each retry with the original input, a new job ID, the preceding job ID and an incremented retry count. Lock the failed job and check the thread, active reply claim and budget before starting a replacement. A unique predecessor prevents concurrent retries from forking. Only the latest attempt contributes to the batch, card and notices. Reevaluate progress after every result. Preserve successful siblings. When no work remains, synthesize the available evidence and identify gaps. These limits apply to assistant tool decisions independently of transport retries and PDF extraction policy.
+
 ## Research during another answer
 
 ```mermaid
@@ -115,7 +168,8 @@ sequenceDiagram
     and Research outcome
         R->>DB: Save findings or failure
         R->>C: Signal terminal event by job ID
-        C->>DB: Reconcile originating job
+        C->>B: Start independent research reply turn
+        C->>DB: Acknowledge originating job
         opt Successful research
             R->>DB: Save restricted main-agent summary
         end
@@ -128,7 +182,9 @@ The tool waits only for admission. A researcher can outlive its initiating turn.
 
 The coordinator records receipt on the job after verifying its outcome. A successful hook send, a coordinator acknowledgment and a provider opening the card are three separate events. On recovery, replay unacknowledged outcomes even if the provider has seen them.
 
-The coordinator never waits for a child's final return value. The main agent can retrieve both saved jobs on a later comparison question. Automatic combined replies remain an [open product choice](../05-open-questions.md#4-chat-and-memory).
+The coordinator never waits for a child's final return value. Each completion starts a child turn that locks the original question briefly to claim newly returned jobs. Simultaneous outcomes share a single claim. While an earlier update is pending, the next child waits outside the transaction. The assistant sees the original request, the intervening messages and all sibling outcomes. It can skip a low-value interim update. A final turn answers the request even when only part of the research succeeded. A follow-up can retry a failed objective from its own claim. It cannot introduce another objective.
+
+Commit the assistant message and close its claimed jobs together. Wait for any streaming answer to finish and discard an interim update if newer findings arrived during generation. Refresh the authorized thread until the cards and replies settle. A replay cannot append a second reply for the same claim.
 
 ## Reconnection and interruption
 

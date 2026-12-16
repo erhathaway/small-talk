@@ -40,7 +40,7 @@ Give the agent two fixed browser tools. `aiGetCurrentPage` describes what the pr
 
 Keep the existing [provider and client scope](../../02-domain-model.md#providers-and-clients). The session identifies the provider and the thread identifies the client. Browser tools change presentation only. Read-only lab tools retrieve evidence through the domain. Neither browser tool edits a result, uploads a file or changes clients.
 
-These are proposed wire examples using synthetic identifiers. Define shared Zod schemas in `types/` and derive the TypeScript types with `z.infer`. Keep the tool definitions in `ai/` and browser execution in `app/`.
+These are proposed wire examples using synthetic identifiers. Define shared Zod schemas in `types/` and derive the TypeScript types with `z.infer`. Keep the tool definitions in `workflow/ai-agent-turn/tools/` and browser execution in `app/`.
 
 ### aiGetCurrentPage
 

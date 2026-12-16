@@ -10,7 +10,7 @@ Follow the [three development iterations](01-plan.md#development-hot-path) in or
 
 ### Reading the examples
 
-Each block illustrates one module. The `declare function` signatures identify application code to supply. Replace those declarations with imports when implementing the examples. Relative imports use adjacent example filenames for clarity. Use the [proposed code boundaries](01-plan.md#proposed-code-boundaries) in the repository and keep server imports out of Svelte components. The examples omit styling, logging and the actual Drizzle queries.
+Each block illustrates one module. The `declare function` signatures identify application code to supply. Replace those declarations with imports when implementing the examples. Relative imports use adjacent example filenames for clarity. Use the [workflow file layout](04-architecture.md#workflow-file-layout) in the repository and keep server imports out of Svelte components. The examples omit styling, logging and the actual Drizzle queries.
 
 ### Packages and credentials
 
@@ -32,7 +32,7 @@ Use [the coordinator pattern](04-architecture.md#first-answer-and-follow-up) fro
 
 ### Browser and transport
 
-Mount a [Svelte Chat](https://ai-sdk.dev/docs/getting-started/svelte) instance under `app/src/lib/ai-chat/Thread.svelte` once the authorized thread has loaded. Key it in the parent by client and thread. Initialize it from a snapshot of saved messages. Keep the instance alive through ordinary status refreshes so an incoming notification cannot overwrite a draft or a streaming answer.
+Mount a [Svelte Chat](https://ai-sdk.dev/docs/getting-started/svelte) instance under `app/src/lib/ai-chat/Chat.svelte` once the authorized thread has loaded. Key it in the parent by client and thread. Initialize it from a snapshot of saved messages. Keep the instance alive through ordinary status refreshes so an incoming notification cannot overwrite a draft or a streaming answer.
 
 The [WorkflowChatTransport](https://ai-sdk.dev/docs/reference/ai-sdk-workflow/workflow-chat-transport) sends a POST and reads the SDK’s UI stream. Override the body to send only the new text and its stable UUID. The server supplies the rest of the conversation. This first iteration supports text questions. The report selected at thread creation is stored with the thread.
 
@@ -100,7 +100,7 @@ On a full reload, the thread GET returns committed UI history and the active run
 
 ### Durable turn workflow
 
-Put orchestration in `workflow/ai-agent-turn/workflow.ts` and the reusable assistant definition and instructions in `ai/`. The inline agent below shows the iteration 1 settings. The declared operations are database steps marked `"use step"`. Pass only the attempt ID across the start boundary.
+Put orchestration in `workflow/ai-agent-turn/workflow.ts` and the assistant definition and short instructions in the adjacent `agent.ts`. The inline agent below shows the iteration 1 settings. The declared operations are database steps marked `"use step"`. Pass only the attempt ID across the start boundary.
 
 ```ts
 // The workflow owns completion even if no browser is listening.
@@ -151,7 +151,7 @@ This example saves a text-only reply. When tools arrive, increase the step budge
 
 ### Conversation coordinator
 
-Put the loop in `workflow/ai-conversation/workflow.ts`. Use [a typed hook](https://workflow-sdk.dev/docs/api-reference/workflow/define-hook) with the same token reserved by the endpoint. This first increment accepts only an authorized message attempt. The durable steps check the coordinator owner and the pending reply before dispatch and bind the child afterward. Keep the shared schema in `types/ai-conversations.ts` when wiring the modules.
+Put the loop in `workflow/ai-conversation/workflow.ts`. Define the hook in the adjacent `inbox.ts` so the endpoint and researcher can signal the coordinator without importing its loop. Use [a typed hook](https://workflow-sdk.dev/docs/api-reference/workflow/define-hook) with the same token reserved by the endpoint. This first increment accepts only an authorized message attempt. The durable steps check the coordinator owner and the pending reply before dispatch and bind the child afterward. Keep the shared schema in `types/ai-conversations.ts` when wiring the modules.
 
 ```ts
 // One inbox orders dispatches. Each reply has a separate stream.
@@ -291,7 +291,7 @@ export function aiDispatchResearch(
 
 Call the operations in `domain/ai-research.ts` from durable steps for `reserve` and `bind`. Construct the tool inside the turn workflow using the attempt ID. Keep the call to `start` in workflow context. Reserve by originating message and stable investigation key. Normalize the public question and reuse its reservation for repeat calls within that message. Track the SDK tool-call ID for presentation. A regenerated model call may have a different ID, so that ID alone cannot deduplicate paid work.
 
-Put the launcher in server-only code such as `workflow/ai-research-question/dispatch.ts`. A [start hook](https://workflow-sdk.dev/docs/api-reference/workflow-api/start#prevent-duplicate-starts) prevents concurrent owners for the same token. The database preserves the outcome after the token is released.
+Keep this launcher beside the dispatch tool in `workflow/ai-agent-turn/tools/research.ts`. The example shows it separately to isolate admission from job reservation. A [start hook](https://workflow-sdk.dev/docs/api-reference/workflow-api/start#prevent-duplicate-starts) prevents concurrent owners for the same token. The database preserves the outcome after the token is released.
 
 ```ts
 // Start the reserved investigation without waiting for the researcher.
@@ -410,7 +410,9 @@ The compact schema checks the shape of a source list. Verify search execution fr
 
 ### Return to the main agent
 
-Use a separate workflow helper in `workflow/ai-research-question/summary.ts`. Reuse the main model and conversational guidance in a restricted summary invocation. The summary has no tools and cannot dispatch more research. Render the saved source links alongside it. The provider can continue another conversation during this step.
+The coordinator starts a [research reply turn](04-architecture.md#research-during-another-answer) for each saved outcome. The assistant posts useful progress and a final synthesis to the thread.
+
+Separately, prepare each card in `workflow/ai-research-question/workflow.ts`. Reuse the main model and conversational guidance in a restricted summary invocation. The summary has no tools and cannot dispatch more research. Render the saved source links alongside it. The provider can continue another conversation during this step.
 
 ```ts
 // Summarize saved findings once per job, with no dispatch or search tools.
@@ -445,7 +447,7 @@ The helper runs inside the workflow. Implement its load and save functions as se
 ### Delivery and recovery
 
 - The provider workspace polls `GET /ai-research/notifications` on entry, focus and while any known investigation or summary is pending. Keep polling pending summaries even after their findings have been seen.
-- Return job ID, originating destination, outcome, summary state and seen state. Keep findings out of the provider-wide response. Refresh the authorized conversation’s job cards by ID. Preserve the active Chat instance, current answer and draft.
+- Return job ID, originating destination, outcome, summary state and seen state. Keep findings out of the provider-wide response. Refresh the authorized conversation’s job cards and appended messages until the assistant finishes. Preserve the active Chat instance, current answer and draft.
 - Acknowledge a terminal notice with `POST /ai-research/:job/seen` after the destination loads. Set the first seen timestamp once. Acknowledgment must not start an inference call.
 - On a later question, `aiGetResearch` resolves job IDs only inside this thread. Return the saved evidence and sources, including any gaps. Compare completed jobs without paying for another search. A failed summary is recoverable independently of the researcher.
 - If a workflow dies before recording its outcome, reconcile the bound run against the Workflow runtime. A status lookup error leaves the outcome unknown. A confirmed terminal failure releases the pending state. Never overwrite committed findings. If the researcher ended after saving findings but before finishing the summary, reconcile that pending summary separately. Claim a summary retry once and reuse the saved findings without running search again.
@@ -454,7 +456,7 @@ The helper runs inside the workflow. Implement its load and save functions as se
 
 ### Bind the current client
 
-Build the tools in `ai/` for each authorized turn. [Tool context](https://ai-sdk.dev/docs/agents/building-agents) separates server-supplied scope from model input. The following example adds one read-only tool. Compose the research and lab tools in the same agent factory as the iterations build on each other.
+Build the tools in `workflow/ai-agent-turn/tools/` for each authorized turn. [Tool context](https://ai-sdk.dev/docs/agents/building-agents) separates server-supplied scope from model input. The following example adds one read-only tool. Compose the research and lab tools in the same agent factory as the iterations build on each other.
 
 ```ts
 // The model supplies no owner IDs. The route binds an authorized scope.
@@ -518,6 +520,6 @@ Use `bun test` with `bun:test` for the contracts and domain operations. Run `bun
 
 | Iteration | Offline checks | Integration check |
 |---|---|---|
-| Conversation | Use an SDK mock model to emit a normal stop and a truncated response. Consume the entire response body. Assert the reserved ID is committed once for the normal response and the truncated attempt is interrupted. Exercise concurrent submissions and stale attempt IDs. | Stream the blue bicycle exchange, disconnect during generation, reopen the thread and verify the same run and reply ID resume. Confirm the provider isolation boundary. |
-| Research | Stub the launcher and search responses. Exercise duplicate dispatch, races between claim and bind, reversed completions, links without a successful search, source-free results, lost save acknowledgments, coordinator failure after delivery, failed synthesis and repeated acknowledgments. Verify a seen job with a pending summary remains discoverable without returning summary text. | Dispatch both landmark questions through Gateway. Continue chatting, close the tab and reopen it. Verify two independent runs and a sourced comparison from saved findings. |
+| Conversation | Use checkout-local Postgres to verify ID reservations and conditional completion. Check failure categories and role-specific messages. Exercise concurrent submissions and stale attempt IDs. | Stream the blue bicycle exchange, disconnect during generation, reopen the thread and verify the same run and reply ID resume. Confirm the provider isolation boundary. |
+| Research | Check reservation limits, duplicate dispatch, claim ownership, isolation and repeated acknowledgments against local Postgres. Verify a seen job with a pending summary remains discoverable without returning summary text. | Use live Gateway responses for model checks. Dispatch both landmark questions through Gateway. Continue chatting, close the tab and reopen it. Verify two independent runs and a sourced comparison from saved findings. |
 | Client tools | Test wrong-client IDs, repeated observations across versions, multiple source pages, comparators, corrections and uncertain fields. Confirm unsupported exact claims never enter the UI stream. | Use a synthetic report to open the exact cited row, then reprocess the PDF and follow the old citation again. |

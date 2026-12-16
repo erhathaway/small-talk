@@ -52,7 +52,6 @@ See [workflow decisions](pdf-extraction-workflow/02-decisions.md) for the proces
 
 See the [AI chat plan](ai/01-plan.md) for the interaction model and [coordinator tradeoffs](ai/05-alternatives.md).
 
-- [ ] Should the main agent automatically combine parallel findings into a new reply or wait for a comparison question?
 - [ ] How much report metadata should accompany the first question before the agent uses its read-only lab tools?
 - [ ] Can a thread compare multiple reports for the same client?
 - [ ] Should a conversation start with the selected report or the client’s full history?

@@ -83,7 +83,7 @@ bun install
 bun run db:setup
 ```
 
-**Before starting the server**, open the newly created or existing `.env.local` and set `AI_GATEWAY_API_KEY` to a key from the [Vercel AI Gateway API Keys page](https://vercel.com/d?title=AI+Gateway+API+Keys&to=%2F%5Bteam%5D%2F~%2Fai-gateway%2Fapi-keys) for live PDF extraction. You can skip this step to explore the seeded workspace without making paid calls.
+**Before starting the server**, open the newly created or existing `.env.local` and set `AI_GATEWAY_API_KEY` to a key from the [Vercel AI Gateway API Keys page](https://vercel.com/d?title=AI+Gateway+API+Keys&to=%2F%5Bteam%5D%2F~%2Fai-gateway%2Fapi-keys) for live PDF extraction, chat and web research. You can skip this step to explore the seeded workspace without making paid calls.
 
 ```dotenv
 AI_GATEWAY_API_KEY=...
@@ -148,7 +148,7 @@ Each checkout has its own private database in `.postgres/`. The app and workflow
 
 ### Live PDF extraction
 
-If you add or change `AI_GATEWAY_API_KEY` while the server is running, restart it. Upload a synthetic PDF from [Clients](http://localhost:5173/clients) or run a fixture from [Playground](http://localhost:5173/admin/playground). **Live runs incur AI Gateway charges.**
+If you add or change `AI_GATEWAY_API_KEY` while the server is running, restart it. Open a synthetic client’s **Chat** tab and send a message, upload a synthetic PDF from [Clients](http://localhost:5173/clients) or run a fixture from [Playground](http://localhost:5173/admin/playground). **Live runs incur AI Gateway charges**, including [background searches and summaries](docs/sveltekit/06-provider-reports.md#client-chat).
 
 Hosted uploads require private Blob storage. See [provider reports](docs/sveltekit/06-provider-reports.md), [account deletion](docs/sveltekit/03-authentication.md#account-deletion) and [admin run history](docs/admin-extractions/01-design.md).
 

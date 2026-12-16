@@ -40,7 +40,10 @@ This record covers settled choices for the internal demo. The [architecture](01-
 - Support multiple resumable threads per client. Keep each thread’s messages, tool references, and interactive citations together so the provider can return to the same evidence.
 - Allow provider-added context. Preserve its origin so chat can distinguish it from PDF evidence.
 - Choose [a coordinator with child turns](ai/04-architecture.md) over the [other execution patterns](ai/05-alternatives.md) from the first exchange. Keep the inbox responsive to research while each reply has its own stream and cancellation boundary. Validate each end-to-end increment before extending it.
+- [Organize AI code by workflow](ai/04-architecture.md#workflow-file-layout). Introduce `workflow/ai-shared/` for behavior reused across workflows. Add a workflow only when an operation needs an independent lifetime, recovery or cancellation.
 - Use `WorkflowAgent` from the first interactive reply and for independent research. Keep conversation identity and history in Postgres across workflow runs. Both use the same client authorization boundary.
+- Apply the same progress and recovery policy to chat tools and background work. The assistant can retry a transient failure up to three times per objective when another attempt is likely to help. Keep the original input, reuse successes and report unresolved gaps.
+- Let the main assistant acknowledge useful findings as they arrive. When every search for a question has succeeded or failed, post a single sourced answer explaining any gaps. Keep card summaries separate from the conversation.
 - Use GPT-6.3 Astra through Vercel AI Gateway for interactive chat and enable web search for [research subagents](ai/01-plan.md#research-subagents). Keep published evidence distinct from the client’s reported results.
 
 ## Engineering

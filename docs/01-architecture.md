@@ -30,13 +30,8 @@ small-talk/
 │   ├── ai-conversation/
 │   ├── ai-agent-turn/
 │   ├── ai-research-question/
+│   ├── ai-shared/
 │   ├── extract-lab-results-from-pdf/
-│   └── AGENTS.md
-├── ai/
-│   ├── src/
-│   │   ├── tools/
-│   │   ├── prompts/
-│   │   └── agent.ts
 │   └── AGENTS.md
 │
 ├── domain/
@@ -68,6 +63,9 @@ small-talk/
 │   ├── ai/
 │   │   ├── 01-plan.md
 │   │   ├── 02-implementation.md
+│   │   ├── 03-limitations.md
+│   │   ├── 04-architecture.md
+│   │   ├── 05-alternatives.md
 │   │   └── ideas/
 │   ├── pdf-extraction-workflow/
 │   │   └── 01-design.md
@@ -87,7 +85,12 @@ small-talk/
 │   ├── 0003_private_storage.sql
 │   ├── 0004_protect_extraction_deletion.sql
 │   ├── 0005_administrators_are_providers.sql
-│   ├── 0006_ai-chat.sql
+│   ├── 0006_provider_onboarding.sql
+│   ├── 0007_user_management.sql
+│   ├── 0008_invitation_issuer_and_file_owners.sql
+│   ├── 0009_ai-chat.sql
+│   ├── 0010_ai-chat-failures.sql
+│   ├── 0011_ai-research.sql
 │   └── AGENTS.md
 │
 ├── types/
@@ -135,10 +138,14 @@ small-talk/
 flowchart TB
     Provider[Provider] --> App[SvelteKit]
 
-    App --> Auth[Neon Auth]
+    App --> Auth[Local Better Auth or hosted Neon Auth]
     App --> Storage[Private Blob Storage]
     App --> Workflow[Ingestion Workflow]
-    App --> Chat[Chat Agent]
+    App --> Coordinator[Conversation coordinator]
+    Coordinator --> Chat[Agent turn]
+    Chat --> Research[Research question]
+    Research -->|Outcome| Coordinator
+    Research --> Gateway
 
     Workflow --> Storage
     Workflow --> Parser[Lab Parser]
@@ -150,6 +157,9 @@ flowchart TB
 
     Auth --> DB[(Neon Postgres)]
     App --> Domain[Domain operations]
+    Coordinator --> Domain
+    Research --> Domain
+    Chat --> Domain
     Workflow --> Domain
     Tools --> Domain
     Domain --> DB
@@ -158,8 +168,7 @@ flowchart TB
 | Directory | Responsibility |
 |---|---|
 | `app/` | SvelteKit routes, HTTP requests, sessions, and report and chat UI |
-| `workflow/` | Durable ingestion, extraction consensus, and background analysis |
-| `ai/` | Chat agent, prompts, model selection, conversation behavior, read-only lab tools, and citations |
+| `workflow/` | PDF extraction, conversation coordination, chat turns and independent research. Keep agents, prompts and tools with their workflows. See the [AI file layout](ai/04-architecture.md#workflow-file-layout). |
 | `domain/` | Client-scoped authorization, business rules, Drizzle queries, and result mapping |
 | `db/` | Database connections and transaction infrastructure |
 | `generated/` | Introspected Drizzle schema and relations |
@@ -193,7 +202,7 @@ Keep authorization, query, and mapping together in a focused operation. See the 
 
 Follow [database setup](sveltekit/03-authentication.md#database-setup) for local PostgreSQL and explicit hosted maintenance. SvelteKit and Bun scripts share a gitignored root `.env.local`. The [root environment template](../.env.example) lists service-specific keys. The sample route reads only fixture metadata and requires no credentials. Validate required settings with Zod at each server entry point. Keep secrets server-side.
 
-Use a development API key locally and Vercel OIDC for the internal deployment. The [AI Gateway credentials](https://vercel.com/docs/ai-gateway/authentication-and-byok) cover both chat and extraction. Each extraction slot selects its model independently. The optional `AI_MODEL_VISUAL_REVIEW` selects a separate image reader and defaults to `openai/gpt-6.3-astra`. Keep extraction prompts and Gateway calls in `workflow/extract-lab-results-from-pdf/` and chat prompts and tools in `ai/`.
+Use a development API key locally and Vercel OIDC for the internal deployment. The [AI Gateway credentials](https://vercel.com/docs/ai-gateway/authentication-and-byok) cover both chat and extraction. Each extraction slot selects its model independently. The optional `AI_MODEL_VISUAL_REVIEW` selects a separate image reader and defaults to `openai/gpt-6.3-astra`. Keep extraction prompts and Gateway calls in `workflow/extract-lab-results-from-pdf/` and chat prompts and tools in `workflow/ai-agent-turn/`. Put research prompts and web search in `workflow/ai-research-question/`.
 
 ## Database changes
 

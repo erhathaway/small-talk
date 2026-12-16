@@ -6,6 +6,7 @@
   import ArrowLeft from "@lucide/svelte/icons/arrow-left";
   import Upload from "@lucide/svelte/icons/upload";
   import FileText from "@lucide/svelte/icons/file-text";
+  import Chat from "../../../../../lib/ai-chat/Chat.svelte";
   import Overview from "./Overview.svelte";
   import RunResults from "../../../../../lib/extractions/RunResults.svelte";
   import ReportProgress from "./ReportProgress.svelte";
@@ -18,6 +19,7 @@
   let current = $derived(data.versions.find((v) => v.id === data.selected));
   // Keep the version in the tab links so Back and reload return to the same report.
   let overview = $derived(page.url.searchParams.get("tab") === "overview");
+  let chat = $derived(page.url.searchParams.get("tab") === "chat");
   let details = $derived(page.url.searchParams.get("tab") === "details");
   let version = $derived(current ? "version=" + current.id : "");
   let upload = $state<UploadDialog>();
@@ -52,11 +54,13 @@
 
 <svelte:head>
   <title
-    >{name} · {overview
-      ? "Overview"
-      : details
-        ? "Client details"
-        : "Lab history"} · Small Talk</title
+    >{name} · {chat
+      ? "Chat"
+      : overview
+        ? "Overview"
+        : details
+          ? "Client details"
+          : "Lab history"} · Small Talk</title
   >
 </svelte:head>
 <div class="workspace">
@@ -84,7 +88,7 @@
     </a>
     <a
       href={version ? "?" + version : page.url.pathname}
-      aria-current={!details && !overview ? "page" : undefined}
+      aria-current={!details && !overview && !chat ? "page" : undefined}
     >
       Lab history
     </a>
@@ -94,10 +98,22 @@
     >
       Client details
     </a>
-    <button disabled title="Chat is unavailable">Chat</button>
+    <a
+      href={"?tab=chat" + (version ? "&" + version : "")}
+      aria-current={chat ? "page" : undefined}
+    >
+      Chat
+    </a>
   </nav>
   {#if form?.message}<p role="alert">{form.message}</p>{/if}
-  {#if overview && current}
+  {#if chat}
+    {#key client.id + page.url.searchParams.get("conversation")}<Chat
+        clientId={client.id}
+        initial={page.url.searchParams.get("conversation") ?? undefined}
+        enabled={data.chatEnabled}
+        admin={data.chatAdmin}
+      />{/key}
+  {:else if overview && current}
     {#key client.id}<Overview {data} />{/key}
   {:else if details}
     <section class="profile" aria-label="Client details">
@@ -436,8 +452,7 @@
     font-weight: 490;
     color: var(--muted);
   }
-  .tabs a,
-  .tabs button {
+  .tabs a {
     position: relative;
     padding: 0.73rem 0.18rem;
     text-decoration: none;

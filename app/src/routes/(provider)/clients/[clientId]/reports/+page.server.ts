@@ -136,6 +136,10 @@ export const load: PageServerLoad = async (event) => {
     versions,
     original,
     selected: id,
+    chatAdmin: event.locals.user?.admin === true,
+    chatEnabled:
+      !dev ||
+      Boolean(process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN),
     document: table
       ? { reports: table.reports, uncertain: !!table.issues.length }
       : null,

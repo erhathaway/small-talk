@@ -17,7 +17,7 @@ See the [coordinator architecture](04-architecture.md) for state ownership and t
 
 ### Research and notifications
 
-- Each job has a separate card. The initial comparison is provider-initiated. A completion cannot change a generation already in progress. Automatic combined follow-ups still need an ordering policy.
+- Each job has a separate card. Automatic research replies appear as complete messages after any active answer finishes. A useful interim update can cost an additional model call even if a second result arrives before publication.
 - Results can arrive twice, out of order or after a client switch. Load by originating thread and job ID. Preserve successful findings when a sibling or summary fails. Keep private client details out of public search objectives.
 - Polling on entry, focus and while work is pending can delay notices from another device. A closed browser sees them on return. No push or email delivery is required. A socket cannot replace stored outcomes.
 - Bound parallelism, steps, search spending and elapsed time before live fan-out. A web link alone does not verify a claim. Check the source, disclose gaps and keep web findings distinct from the PDF.
