@@ -11,8 +11,10 @@ Small Talk is an internal demo for providers to review Labcorp results and discu
 
 ## Labcorp fixtures
 
-- Run `bun run fixtures:download-labcorp-samples` to verify the pinned PDFs in `fixtures/labcorp/reports/` offline and download any missing files. Append IDs such as `322000 005009` to select a subset.
-- To extend the set, inspect an authorized [Labcorp sample report](https://www.labcorp.com/tests/322000/metabolic-panel-14-comprehensive), run `shasum -a 256 path/to/sample.pdf`, and add its six-digit ID, descriptive name, and hash to [samples.ts](fixtures/labcorp/samples.ts). Rerun the command with the new ID.
+Eight reviewed sample PDFs are committed in [reports](fixtures/labcorp/reports/) for reproducible, offline parser runs. A normal clone includes them.
+
+- Run `bun run fixtures:download-labcorp-samples` to verify checksums and fetch missing files. Append IDs such as `322000 005009` to select a subset. Use `git restore -- fixtures/labcorp/reports/<file>.pdf` to restore a missing tracked copy offline.
+- To extend the set, review an authorized [Labcorp sample](https://www.labcorp.com/tests/322000/metabolic-panel-14-comprehensive), run `shasum -a 256 path/to/sample.pdf`, and add its six-digit ID, name, and hash to [samples.ts](fixtures/labcorp/samples.ts). Rerun the command with that ID, then use `git add -f -- fixtures/labcorp/reports/<file>.pdf` to commit only the reviewed PDF alongside the manifest.
 
 Run all tests from the repository root with `bun test`.
 

@@ -263,7 +263,7 @@ bun run fixtures:parse
 
 ### Fixtures
 
-Use the [download command](../README.md#labcorp-fixtures) to populate the ignored `fixtures/labcorp/reports/` directory. The [sample list](../fixtures/labcorp/samples.ts) pins the SHA-256 of each public Labcorp PDF. Test IDs correspond to the sample links on Labcorp’s test pages, such as the [comprehensive metabolic panel](https://www.labcorp.com/tests/322000/metabolic-panel-14-comprehensive).
+Git tracks reviewed PDFs in `fixtures/labcorp/reports/` for offline replay. The [sample list](../fixtures/labcorp/samples.ts) pins each PDF’s SHA-256. New PDFs are ignored until explicitly staged. See [fixture commands](../README.md#labcorp-fixtures) for verification, recovery, and extension. Test IDs correspond to the sample links on Labcorp’s test pages, such as the [comprehensive metabolic panel](https://www.labcorp.com/tests/322000/metabolic-panel-14-comprehensive).
 
 Some PDFs bundle separate sample cases. Use physical PDF page numbers even when printed page numbering restarts. The [metabolic panel checks](../fixtures/labcorp/expected/322000-comprehensive-metabolic-panel.json) cover selected rows only. Omitted fields and rows make no assertion about missing data.
 
