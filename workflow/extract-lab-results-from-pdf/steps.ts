@@ -44,7 +44,7 @@ import { visualReview, visualTarget } from "../../types/pdf-visual-review";
 import { inventoryPage } from "./extract-page";
 import { reviewPdfImage } from "./review-pdf-image";
 import {
-  getDocument,
+  openPdf,
   createCanvas,
   loadImage,
   inspectPage,
@@ -92,7 +92,7 @@ export async function indexPdf(job: PdfJob) {
   // trying this step. Reading the wrong PDF again cannot make it the right
   // one.
   if (hash(bytes) !== job.sha256) throw new FatalError("PDF checksum mismatch");
-  const task = getDocument({
+  const task = await openPdf({
     data: new Uint8Array(bytes),
     standardFontDataUrl: join(
       process.cwd(),

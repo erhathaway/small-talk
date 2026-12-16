@@ -135,4 +135,4 @@ Reports open first. Chat is available on demand.
 - [ ] Which AI providers, routes, and fallbacks are permitted?
 - [ ] Which events need auditing beyond database writes?
 - [ ] How should we keep sensitive content out of logs, workflow history, and traces?
-- [ ] How should development storage, database branches, deployments, CI/CD, monitoring, and evaluation be isolated and managed?
+- [ ] Should [production migrations](sveltekit/07-deployment.md#production-migrations) and promotion be automated together? What monitoring and evaluation should accompany releases?
