@@ -86,8 +86,6 @@ All profile fields are optional. Providers can add fields beyond the initial set
 
 Only admins can invite providers. Only developers can inspect extraction diagnostics.
 
-- [ ] How do we establish the initial admin account?
-- [ ] Is an admin also a provider?
 - [ ] Are admin and developer separate roles?
 - [ ] How should we finalize [provider registration](sveltekit/03-authentication.md#invitation-and-registration) if Neon creates the account but the application transaction fails?
 - [ ] Can admins revoke provider access?

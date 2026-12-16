@@ -12,6 +12,8 @@ The internal MVP opens reports first and offers chat on demand. Provider registr
 | `providerId` | The professional managing the client record | Verify that a provider profile exists for the signed-in user. |
 | `clientId` | The person whose labs are under review | Load the selected client within the provider’s authorized records. |
 
+An account can hold independent administrator and provider roles. The same managed user ID can appear in both `administrators` and `providers`. Only the provider profile and client assignment authorize access to lab reports.
+
 Each client record has one managing provider through `clients.provider_id`. A provider can manage many clients. A client can have a full lab history without a login.
 
 A report belongs to a client. Record who uploaded it separately. A conversation belongs to the provider and concerns exactly one client. Enforce valid provider and client pairs in the database, for example with a composite foreign key from conversations to `clients(provider_id, id)`. Check that any attached report also belongs to that client.

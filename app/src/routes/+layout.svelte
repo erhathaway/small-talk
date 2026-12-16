@@ -36,7 +36,9 @@
   </button>
 </aside>
 <main>
-  {#if workspace}{@render children()}{:else}<div class="page">
+  {#if workspace}{@render children()}{:else}<div
+      class={["page", { admin: page.route.id?.startsWith("/(admin)/") }]}
+    >
       {@render children()}
     </div>{/if}
 </main>
@@ -94,6 +96,9 @@
     max-width: 46rem;
     margin: auto;
     padding: clamp(2rem, 8vh, 5rem) var(--pad);
+  }
+  .page.admin {
+    max-width: 54rem;
   }
   .page :global(p) {
     margin-block: 1rem;

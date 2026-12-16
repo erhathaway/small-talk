@@ -10,7 +10,7 @@ These limits apply to the [authentication design](03-authentication.md) for the 
 
 ## Invitations and sign-in
 
-- **Local administration.** The seeded admin has no password. Approve invitations locally until a separate administrator with sign-in credentials is provisioned.
+- **Manual administrator grants.** The seeded admin has no password. A database operator must grant [hosted administrator access](03-authentication.md#hosted-administrator-access) to an individual account.
 - **An approved address is unverified.** Anyone who knows a pending address can register first. Require verified ownership for new and existing accounts before granting external access.
 - **No email delivery or MFA.** Providers need the registration URL and approved address from the admin. They sign in with a password and cannot request a reset by email.
 - **Registration depends on the deployed webhook.** If Neon cannot reach the approval endpoint or the app cannot validate the request, registration stops. This also applies when testing real registration locally. Local edits to the webhook handler do not affect that test until deployed.
