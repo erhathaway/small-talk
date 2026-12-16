@@ -28,6 +28,7 @@
  */
 
 import { finishProgress } from "./progress";
+import type { Usage } from "../../types/extraction-run";
 import type { PdfJob } from "../../types/pdf-workflow";
 import {
   indexPdf,
@@ -49,6 +50,7 @@ export async function extractLabResultsFromPdf(job: PdfJob) {
     // readers, a single PDF can start up to twelve calls.
     const pagesAtOnce = job.pageConcurrency;
     const reviews: number[] = [];
+    const readings: Usage[][] = [];
     for (let first = 1; first <= count; first += pagesAtOnce) {
       // A short final group stops at the last physical page. Promise.all
       // returns answers in page order even if a later page finishes first.
@@ -62,26 +64,30 @@ export async function extractLabResultsFromPdf(job: PdfJob) {
           // page. With three slots, start all three readings together and wait
           // for all of them. A retry fills the same place and never gets an
           // extra vote.
-          await Promise.all(
+          const usage = await Promise.all(
             job.models.map((_, i) => extractSlot(job, page, i + 1)),
           );
           // Only pages with a specific question about a chart unit or symbol
           // get an extra image reading. We can still have unanswered questions
           // on other pages.
-          if (await verifyPage(job, page)) {
-            await reviewImage(job, page);
-            return page;
+          const review = await verifyPage(job, page);
+          if (review) {
+            const image = await reviewImage(job, page);
+            if (image) usage.push(image);
           }
+          return { page, review, usage };
         }),
       );
-      // A page number here means we asked for a closer look. It does not mean
-      // the image settled the question. The outcome is in the page’s review
-      // file.
-      for (const page of selected) if (page) reviews.push(page);
+      // Keep usage in physical page order. A failed image review has a
+      // diagnostic file but no successful reading to add to its page.
+      for (const item of selected) {
+        readings.push(item.usage);
+        if (item.review) reviews.push(item.page);
+      }
     }
     // A page may finish before the page that explains its headings. Wait for
     // the whole stack before deciding which answers go together.
-    return await assembleDocument(job, count, reviews);
+    return await assembleDocument(job, count, reviews, readings);
   } finally {
     if (job.streamProgress) await finishProgress();
   }

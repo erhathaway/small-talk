@@ -3,6 +3,11 @@
  * experiments have their own layouts. Never accept a path or SDK execution
  * ID from a browser, even on an authenticated route.
  */
+import { z } from "zod";
+import {
+  readingUsage,
+  summarizeUsage,
+} from "../../../../workflow/extract-lab-results-from-pdf/usage";
 import { join } from "node:path";
 import { error } from "@sveltejs/kit";
 import { dev } from "$app/env";
@@ -39,6 +44,52 @@ export async function record(id: string) {
   return extractionRun.parse(await read(path));
 }
 
+// Older completed runs have no usage summary. Reconstruct it from the
+// saved responses once per server process. Never replay the models or
+// keep their full responses in memory between visits.
+const previousUsage = new Map<string, ReturnType<typeof summarizeUsage>>();
+const savedReview = z.object({
+  groups: z.array(
+    z.object({
+      reportId: z.string(),
+      pages: z.array(z.int().positive()),
+      reason: z.string().optional(),
+    }),
+  ),
+  visual: z.array(
+    z.object({ page: z.int().positive(), error: z.string().optional() }),
+  ),
+});
+
+async function recoverUsage(dir: string, count: number, slots: number) {
+  const cached = previousUsage.get(dir);
+  if (cached) return cached;
+  try {
+    const { groups, visual } = savedReview.parse(
+      await read(join(dir, "review.json")),
+    );
+    const pages = [];
+    for (let page = 1; page <= count; page++) {
+      const files = Array.from({ length: slots }, (_, i) =>
+        join(dir, "slots", String(i + 1), page + ".json"),
+      );
+      if (visual.some((v) => v.page === page && !v.error))
+        files.push(join(dir, "images", page + ".json"));
+      pages.push(
+        await Promise.all(
+          files.map(async (file) => readingUsage(await read(file))),
+        ),
+      );
+    }
+    const usage = summarizeUsage(pages, groups);
+    previousUsage.set(dir, usage);
+    return usage;
+  } catch {
+    // Missing historical responses should not hide a saved report.
+    return undefined;
+  }
+}
+
 export async function history() {
   const names = await recordNames(index);
   const runs = await Promise.all(
@@ -53,6 +104,12 @@ export async function history() {
         const summary = (await exists(join(dir, "completed.json")))
           ? completion.parse(await read(join(dir, "completed.json")))
           : null;
+        if (summary && !summary.usage)
+          summary.usage = await recoverUsage(
+            dir,
+            summary.pages,
+            item.models.length,
+          );
         // The saved result outlives the SDK's execution history. Query only
         // unfinished jobs, including queued children of a batch.
         let status = "completed";

@@ -94,6 +94,12 @@ On reconnect, resume from the last consumed stream position or rebuild the selec
 | Issues | Reader disagreements, missing evidence, ambiguous boundaries, unassigned pages and fields held for review |
 | Raw output | Links to the final document, review diagnostics, page candidates, individual answers, consensus and image review |
 
+The pills beside a report show total tokens and Gateway cost in USD for its assigned pages. The run heading and history show totals for the entire PDF, including unassigned pages. In fixture `322000`, the sixth page counts toward the run even when it belongs to neither displayed report.
+
+Count each saved reader response and successful image review once. Sum before rounding the cost to five decimal places. If a response lacks a price or token count, show that figure as unavailable for the affected report and run. These figures describe saved readings and can exclude charges for failed attempts.
+
+The workflow saves these totals in `completed.json`. For older runs, the server reconstructs totals from saved responses and page assignments once per server process without calling the models.
+
 Select an underlined biomarker, value, unit, range or flag to open the source drawer on the right. For example, in fixture `322000`, select the glucose result `70` and then its range `70-99`. Each selection points to its own place on the page. Use the source selector when the same field has several citations. Zoom in for small print or choose **Open PDF** to read the entire report.
 
 The drawer uses the private page image saved by the workflow. A solid outline marks the saved area. When a citation has only a text fragment, the drawer reads that page’s index on demand and shades the approximate row with a dashed outline. If neither location is available, show the cited page without a highlight.

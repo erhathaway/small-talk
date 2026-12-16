@@ -51,10 +51,18 @@ export const execution = z.object({
   id: z.string().min(1),
   started: z.int().positive(),
 });
+const usage = z.object({
+  tokens: z.int().nonnegative().nullable(),
+  cost: z.number().nonnegative().nullable(),
+});
+export type Usage = z.infer<typeof usage>;
 export const completion = z.object({
   finished: z.int().positive(),
   pages: z.int().positive(),
   reports: z.int().nonnegative(),
+  usage: z
+    .object({ total: usage, reports: z.record(z.string(), usage) })
+    .optional(),
 });
 
 // Keep only the review fields that are used in the overview. Reader

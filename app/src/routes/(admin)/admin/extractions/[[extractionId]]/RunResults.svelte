@@ -1,10 +1,17 @@
 <script lang="ts">
+  import UsagePills from "./UsagePills.svelte";
+  import type { Usage } from "../../../../../../../types/extraction-run";
   import SourceDrawer from "./SourceDrawer.svelte";
   import type { PageData } from "./$types";
   let {
     document,
     source,
-  }: { document: NonNullable<PageData["document"]>; source: string } = $props();
+    usage,
+  }: {
+    document: NonNullable<PageData["document"]>;
+    source: string;
+    usage?: Record<string, Usage>;
+  } = $props();
   type Row =
     (typeof document.reports)[number]["collections"][number]["panels"][number]["observations"][number];
   type Field = keyof Row["citations"];
@@ -48,7 +55,13 @@
 
 {#each document.reports as report, i (report.id)}
   <section>
-    <h3>Report {i + 1} {report.laboratory ? " · " + report.laboratory : ""}</h3>
+    <div class="report-heading">
+      <h3>
+        Report {i + 1}
+        {report.laboratory ? " · " + report.laboratory : ""}
+      </h3>
+      <UsagePills usage={usage?.[report.id]} scope="Report" />
+    </div>
     {#each report.collections as collection (collection.id)}
       <div class="date">Collected {collection.collected}</div>
       {#each collection.panels as panel (panel.id)}
@@ -114,6 +127,12 @@
     margin-top: 1.8rem;
     padding-top: 1.4rem;
     border-top: 1px solid var(--line);
+  }
+  .report-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
   }
   h3 {
     font-size: 1.13rem;

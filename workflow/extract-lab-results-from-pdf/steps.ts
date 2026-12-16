@@ -24,6 +24,8 @@
  * test but could not connect it to a particular sample.
  */
 
+import { readingUsage, summarizeUsage } from "./usage";
+import type { Usage } from "../../types/extraction-run";
 import { publish } from "./progress";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
@@ -150,14 +152,16 @@ export async function extractSlot(job: PdfJob, page: number, slot: number) {
   )
     throw new FatalError("Invalid response for " + key);
   await save(path, raw);
+  const usage = readingUsage(raw);
   await publish(job, {
     stage: "read",
     page,
     slot,
     elapsedMs: Date.now() - started,
-    tokens: raw.usage?.totalTokens,
-    cost: raw.costUsd == null ? undefined : Number(raw.costUsd),
+    tokens: usage.tokens ?? undefined,
+    cost: usage.cost ?? undefined,
   });
+  return usage;
 }
 // The SDK counts retries after the first attempt. A limit of 1 gives this
 // slot up to two attempts. The AI request inside it has its own retries
@@ -278,13 +282,15 @@ export async function reviewImage(job: PdfJob, page: number) {
     page,
     readings: targets.map((t) => compareReading(t, output, layout)),
   });
+  const usage = readingUsage(raw);
   await publish(job, {
     stage: "reviewed",
     page,
     elapsedMs: Date.now() - started,
-    tokens: raw.usage?.totalTokens,
-    cost: raw.costUsd == null ? undefined : Number(raw.costUsd),
+    tokens: usage.tokens ?? undefined,
+    cost: usage.cost ?? undefined,
   });
+  return usage;
 }
 // Zero still allows the first attempt. We record a failed live image request
 // for review instead of paying for another look. Missing or mismatched replay
@@ -298,6 +304,7 @@ export async function assembleDocument(
   job: PdfJob,
   count: number,
   reviews: number[],
+  readings: Usage[][],
 ) {
   "use step";
   await publish(job, { stage: "assembling" });
@@ -329,6 +336,7 @@ export async function assembleDocument(
   if (job.streamProgress)
     await save(join(job.dir, "completed.json"), {
       finished: Date.now(),
+      usage: summarizeUsage(readings, groups),
       pages: count,
       reports: document.reports.length,
       issues:

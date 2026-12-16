@@ -5,6 +5,7 @@
   import FlaskConical from "@lucide/svelte/icons/flask-conical";
   import RunDialog from "./RunDialog.svelte";
   import RunProgress from "./RunProgress.svelte";
+  import UsagePills from "./UsagePills.svelte";
   import RunResults from "./RunResults.svelte";
   import type { PageProps } from "./$types";
 
@@ -86,6 +87,10 @@
                 (run.summary.reports === 1 ? " report" : " reports")
               : run.status[0].toUpperCase() + run.status.slice(1)}
           </small>
+          {#if run.summary}<UsagePills
+              usage={run.summary.usage?.total}
+              compact
+            />{/if}
         </a>
       {/each}
     </nav>
@@ -99,7 +104,12 @@
               ? "Draft"
               : "Consensus"}
           </small>
-          <h2>{selected.name}</h2>
+          <div class="run-heading">
+            <h2>{selected.name}</h2>
+            {#if selected.summary}<UsagePills
+                usage={selected.summary.usage?.total}
+              />{/if}
+          </div>
           <small>
             {selected.summary
               ? selected.summary.pages +
@@ -145,6 +155,7 @@
           {#key base}
             <RunResults
               document={data.document}
+              usage={selected.summary?.usage?.reports}
               source={base + "/file"}
             />{/key}
         {:else if current === "Issues"}
@@ -334,6 +345,13 @@
   .content {
     padding: 1.3rem;
   }
+  .run-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem 0.65rem;
+    flex-wrap: wrap;
+    margin: 0.25rem 0;
+  }
   .top h2 {
     margin: 0.2rem 0;
     font-size: 1.35rem;
@@ -376,6 +394,20 @@
   }
   summary {
     cursor: pointer;
+  }
+  /* Once history stacks above the report, let it scroll out of the way. */
+  @media (width > 900px) {
+    nav {
+      position: sticky;
+      top: 1.2rem;
+      scroll-padding-top: 3.4rem;
+    }
+    nav h2 {
+      position: sticky;
+      top: 0;
+      background: var(--surface);
+      box-shadow: 0 1px var(--line);
+    }
   }
   @media (max-width: 900px) {
     .workspace {
