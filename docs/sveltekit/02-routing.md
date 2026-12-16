@@ -34,14 +34,18 @@ app/src/routes/
 │   ├── login/
 │   └── register/
 ├── (provider)/
+│   ├── ai-research/
+│   │   ├── notifications/
+│   │   └── [jobId]/seen/
 │   ├── clients/
 │   │   └── [clientId]/
 │   │       ├── reports/
 │   │       │   └── [reportId]/
 │   │       ├── biomarkers/
 │   │       │   └── [biomarkerId]/
-│   │       ├── conversations/
+│   │       ├── ai-conversations/
 │   │       │   └── [conversationId]/
+│   │       │       └── messages/
 │   │       └── notes/
 │   └── settings/
 │       ├── profile/
@@ -58,6 +62,8 @@ app/src/routes/
         └── workflows/[...path]/
 ```
 
+See the [AI HTTP contract](../ai/01-plan.md#proposed-http-contract) for conversation and research endpoints.
+
 ## Report links
 
 Paths identify resources. Query parameters restore the view within a report. Use stable, opaque IDs and keep names, lab values, notes, and message text out of URLs.
@@ -68,7 +74,7 @@ Paths identify resources. Query parameters restore the view within a report. Use
 | `/clients/cl_8k2m/reports/rp_3n7x?panel=source&page=2` | Page 2 of the original PDF, counting from 1 |
 | `/clients/cl_8k2m/reports/rp_3n7x?result=rs_4n2p` | A selected observation in this report |
 | `/clients/cl_8k2m/reports/rp_3n7x?panel=chat&conversation=cv_9p4b` | A thread beside the current report |
-| `/clients/cl_8k2m/conversations/cv_9p4b` | The same thread as a standalone destination |
+| `/clients/cl_8k2m/ai-conversations/cv_9p4b` | The same thread as a standalone destination |
 
 Opening a citation should preserve the thread so Back returns to the conversation. Refreshing a link should restore the selected client, report, and panel. Resolve the cited page and row from verified evidence. A page number in a URL cannot establish the source of a result.
 

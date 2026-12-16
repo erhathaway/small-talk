@@ -4,4 +4,6 @@ Add numbered SQL files in lexical order. Never edit an applied migration. The ru
 
 Keep the last-admin guard effective for direct removals and cascading account deletions. Reference invitation issuers independently of current admin access. Keep administrative audit records free of passwords and session tokens.
 
+Prefix chat and research tables, SQL functions, triggers, indexes and named constraints with `ai_`. Keep common columns such as `id`, `provider_id` and `client_id` consistent with the existing schema.
+
 Preserve document and client cascades, terminal extraction immutability and correction history. Queue private storage cleanup in the same transaction that removes an upload. Do not retain deleted client content in account-wide audit rows.

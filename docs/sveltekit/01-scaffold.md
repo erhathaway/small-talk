@@ -77,12 +77,12 @@ Add directories as their screens and integrations become useful. Keep the single
 ```text
 app/src/
 ├── lib/
+│   ├── ai-chat/
 │   ├── components/
 │   │   ├── ui/
 │   │   ├── clients/
 │   │   ├── reports/
-│   │   ├── pdf/
-│   │   └── chat/
+│   │   └── pdf/
 │   ├── server/
 │   └── styles/
 ├── routes/

@@ -13,6 +13,8 @@ Use the [architecture](docs/01-architecture.md) for directory responsibilities a
 
 **A new contributor should be able to follow an operation from authorization through the query to the return value in one focused file.**
 
+- Prefix chat and research files, tests and feature directories in shared locations with `ai-`. Omit the extra prefix inside `ai/` or an `ai-` feature directory. Keep framework filenames intact and put the prefix after the sequence number in SQL migrations.
+- Prefix AI-specific SQL objects with `ai_`, exported TypeScript functions and tool names with `ai` in camelCase, and endpoint resource names with `ai-`. Apply the route prefix once per path, after the client ID for client-scoped endpoints. Preserve shared APIs and framework-defined names.
 - Use plain objects and named functions. Split unrelated operations before a file becomes difficult to scan. Avoid wrappers that only forward calls.
 - Start source files with a short header explaining their role and how the next part of the operation uses their output. Introduce major sections with the decision they make and why it matters.
 - Write comments in plain language for someone new to the subject. Explain unfamiliar terms where they first appear. Use a short example from a lab report when it makes a rule or edge case easier to understand. Let clear names explain routine steps.

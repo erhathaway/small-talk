@@ -35,9 +35,12 @@ This record covers settled choices for the internal demo. The [architecture](01-
 
 ## Chat
 
+- Scope the [initial AI work](ai/01-plan.md) to conversation, research and notifications. Perception, visual annotation and agent-directed navigation are exploratory ideas.
+- Follow the [AI development hot path](ai/01-plan.md#development-hot-path) in order. Start with client-scoped chat, add asynchronous research on public topics, then expose read-only client and lab tools to the main agent.
 - Support multiple resumable threads per client. Keep each thread’s messages, tool references, and interactive citations together so the provider can return to the same evidence.
 - Allow provider-added context. Preserve its origin so chat can distinguish it from PDF evidence.
 - Use the AI SDK for interactive chat and the Workflow SDK for background analysis. Both use the same client authorization boundary.
+- Use GPT-6.3 Astra through Vercel AI Gateway for interactive chat and enable web search for [research subagents](ai/01-plan.md#research-subagents). Keep published evidence distinct from the client’s reported results.
 
 ## Engineering
 

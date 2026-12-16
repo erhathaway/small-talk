@@ -15,6 +15,7 @@ small-talk/
 ├── app/
 │   ├── src/
 │   │   ├── lib/
+│   │   │   ├── ai-chat/
 │   │   │   ├── components/
 │   │   │   ├── server/
 │   │   │   └── styles/
@@ -26,6 +27,7 @@ small-talk/
 │   └── AGENTS.md
 │
 ├── workflow/
+│   ├── ai-research-question/
 │   ├── extract-lab-results-from-pdf/
 │   └── AGENTS.md
 ├── ai/
@@ -36,15 +38,15 @@ small-talk/
 │   └── AGENTS.md
 │
 ├── domain/
+│   ├── ai-conversations.ts
+│   ├── ai-research.ts
 │   ├── src/
 │   │   ├── providers/
 │   │   ├── clients/
 │   │   ├── lab-reports/
 │   │   ├── lab-results/
 │   │   ├── biomarkers/
-│   │   ├── documents/
-│   │   ├── conversations/
-│   │   └── messages/
+│   │   └── documents/
 │   └── AGENTS.md
 │
 ├── db/
@@ -61,6 +63,8 @@ small-talk/
 │   ├── 06-hot-paths.md
 │   ├── admin-extractions/
 │   │   └── 01-design.md
+│   ├── ai/
+│   │   └── 01-plan.md
 │   ├── pdf-extraction-workflow/
 │   │   └── 01-design.md
 │   ├── sveltekit/
@@ -75,11 +79,17 @@ small-talk/
 │
 ├── migrations/
 │   ├── 0001_providers.sql
-│   ├── 0002_labs.sql
-│   ├── 0003_chat.sql
+│   ├── 0002_client_reports.sql
+│   ├── 0003_private_storage.sql
+│   ├── 0004_protect_extraction_deletion.sql
+│   ├── 0005_administrators_are_providers.sql
+│   ├── 0006_ai-chat.sql
 │   └── AGENTS.md
 │
 ├── types/
+│   ├── ai-conversations.ts
+│   ├── ai-research.ts
+│   └── AGENTS.md
 ├── scripts/
 │   ├── fixtures/
 │   │   ├── download-labcorp-samples.ts
@@ -161,6 +171,8 @@ Use private Vercel Blob for hosted PDFs. The admin runner stores both run record
 
 ### Workflows and chat
 
+See the [AI chat plan](ai/01-plan.md) for conversation memory, streaming, independent research and notifications.
+
 See the [PDF extraction design](pdf-extraction-workflow/01-design.md) for the directory layout, local runner, and consensus examples.
 
 Use the [Workflow SDK integration for SvelteKit](https://workflow-sdk.dev/docs/getting-started/sveltekit). Put orchestration in `"use workflow"` functions and external operations in `"use step"` functions. Pass opaque job and version IDs between steps where practical. Make writes idempotent within each [extraction version](02-domain-model.md#extraction-lifecycle).
@@ -220,8 +232,9 @@ For runtime inputs, define schemas with the latest stable Zod and derive TypeScr
 | `biomarkers` | References to established sources, with source identifiers |
 | `biomarker_aliases` | Laboratory-specific names mapped to external identifiers |
 | `calculated_biomarkers` | App-derived results with formula version and input references |
-| `conversations` | Provider-private chats about one client |
-| `messages` | Conversation history |
+| `ai_conversations` | Provider-private chats about one client |
+| `ai_messages` | Conversation history |
+| `ai_research_jobs` | Investigations, findings and notification state |
 | `audit_events` | Database changes recorded by PostgreSQL triggers |
 
 See [deletion and audit history](02-domain-model.md#deletion-and-audit-history) for cascade behavior.

@@ -7,6 +7,7 @@
 - Keep proposals and unresolved choices in [open questions](05-open-questions.md). Move settled choices and their rationale to [decisions](04-decisions.md) and update affected references and examples.
 - Keep workflow-specific decisions, limitations, and open questions in the workflow’s documentation directory. Put testable proposals in its `ideas/` subdirectory and link to them from the design.
 - Keep the developer fixture runner, streaming progress, run history and related decisions in `admin-extractions/`. Link to the PDF workflow for extraction behavior.
+- Keep conversation, research and notifications in [the AI chat plan](ai/01-plan.md). Put exploratory workspace designs in `ai/ideas/` and link to them from the plan. Link to the domain model for client scope and evidence rules.
 - Label proposed interfaces and commands clearly. Keep examples consistent with their schemas.
 - Use synthetic examples for lab reports and conversations.
 - Keep the project's only README at the repository root.
