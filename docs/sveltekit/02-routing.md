@@ -2,7 +2,7 @@
 
 Client URLs start with `/clients/[clientId]`. The server resolves the provider from the session and verifies access to the client. Provider and organization identifiers stay out of the path. A client’s links can remain stable if practice membership changes later.
 
-The route map below is the proposed application structure. The [sample list](01-scaffold.md#1-runnable-scaffold) at `/sample` contains only public fixture metadata.
+The route map below is the proposed application structure. The [sample report](05-design-system.md) at `/sample` contains synthetic data only.
 
 ## Entry points
 

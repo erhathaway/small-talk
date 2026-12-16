@@ -1,67 +1,201 @@
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/oswald";
+@import "@fontsource/anton/400.css";
+
 :root {
-  --line: #dadbd6;
-  --muted: #575955;
-  background: #fafaf8;
-  color: #232421;
+  --ink: #12110f;
+  --muted: #57534e;
+  --paper: #f9f5ef;
+  --canvas: #efeae3;
+  --surface: #fff;
+  --lemon: #fff1b4;
+  --selected: #fff7c8;
+  --gold: #edc345;
+  --line: #d2ccc4;
+  --edge: #b5aea5;
+  --radius: 0.6rem;
+  --rail: 8rem;
+  --pad: 1.45rem;
+  --display: "Anton", Impact, sans-serif;
+  --narrow: "Oswald Variable", sans-serif;
   font:
-    100%/1.5 system-ui,
+    clamp(15px, 1.2755vw, 21px)/1.4 "Inter Variable",
+    system-ui,
     sans-serif;
+  letter-spacing: -0.014em;
+  color: var(--ink);
+  background: var(--canvas);
 }
-
-body {
-  max-width: 58rem;
-  margin: 0 auto;
-  padding-inline: clamp(1.25rem, 5vw, 3rem);
+* {
+  box-sizing: border-box;
 }
-
-h1 {
+body,
+h1,
+h2,
+h3,
+p {
   margin: 0;
-  font-size: clamp(2rem, 5vw, 3rem);
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.045em;
 }
-
-:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 4px;
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
 }
-
+button,
 a {
-  color: #235749;
+  touch-action: manipulation;
+}
+button {
+  cursor: pointer;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+button:disabled {
+  cursor: default;
+}
+a {
+  color: inherit;
   text-underline-offset: 0.2em;
 }
-nav {
-  display: flex;
-  gap: 1rem;
+svg {
+  display: block;
+  flex: none;
+  width: 1.2em;
+  height: 1.2em;
+  stroke-width: 1.8;
+}
+button,
+a,
+input,
+textarea {
+  transition:
+    background-color 0.14s,
+    border-color 0.14s;
+}
+:focus-visible {
+  outline: 3px solid #785600;
+  outline-offset: 3px;
+}
+h1 {
+  font-size: 1.78rem;
+  font-weight: 620;
+  letter-spacing: -0.045em;
+  line-height: 1.2;
+}
+h2 {
+  font-size: 1.22rem;
+  letter-spacing: -0.03em;
+}
+.icon,
+.inline,
+.action {
+  display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: var(--radius);
+  text-decoration: none;
+}
+.icon {
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+}
+.icon:hover,
+.inline:hover {
+  background: rgb(45 34 0 / 0.065);
+}
+.inline {
+  padding: 0.45rem 0.6rem;
+}
+.action {
+  padding: 0.65rem 1rem;
+  background: var(--lemon);
+  font-weight: 550;
+  border: 1px solid #e3ce75;
+}
+.action:hover {
+  background: #ffe78a;
 }
 .fields {
   display: grid;
   gap: 1rem;
   max-width: 24rem;
-  margin-block: 2rem;
+  margin-block: 1.7rem;
+}
+.fields button {
+  background: var(--ink);
+  color: white;
+  padding: 0.75rem;
+  border-radius: var(--radius);
+  font-weight: 550;
+}
+.fields button:hover {
+  background: #38352e;
 }
 label {
   display: grid;
   gap: 0.4rem;
 }
-button,
-input {
-  font: inherit;
-  border-radius: 0.45rem;
-  padding: 0.65rem 1rem;
+input,
+textarea {
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  background: white;
+  border-radius: var(--radius);
   border: 1px solid var(--line);
 }
-button {
-  background: #235749;
-  color: white;
-  cursor: pointer;
-}
-button:hover {
-  background: #143e34;
-}
 [role="alert"] {
-  color: #933429;
+  color: #953c29;
+}
+dialog {
+  width: min(32rem, 94vw);
+  padding: 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--paper);
+  color: inherit;
+}
+dialog::backdrop {
+  background: rgb(34 30 23 / 0.28);
+}
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+dialog p {
+  margin: 1rem 0;
+}
+@media (max-width: 1050px) {
+  :root {
+    --rail: 4.5rem;
+    --pad: 1.15rem;
+  }
+}
+@media (max-width: 700px) {
+  :root {
+    --rail: 0px;
+    --pad: 1rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+.surface {
+  display: grid;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 0.65rem 1rem;
+  text-align: left;
+}
+.surface:hover {
+  border-color: var(--ink);
 }

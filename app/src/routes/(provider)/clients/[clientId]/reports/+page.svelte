@@ -1,12 +1,22 @@
 <script lang="ts">
+  import Report from "../../../../../lib/report/Report.svelte";
   import type { PageProps } from "./$types";
   let { data }: PageProps = $props();
 </script>
 
-<svelte:head><title>{data.name} · Small Talk</title></svelte:head>
-<p>{data.name}</p>
-<h1>Lab reports</h1>
-{#if data.sample}<p>
-    <a href="/sample">Sample · Comprehensive metabolic panel</a>
-  </p>
-{:else}<p>No reports yet.</p>{/if}
+<svelte:head><title>{data.name} · Lab reports · Small Talk</title></svelte:head>
+
+{#if data.sample}
+  <Report name={data.name} />
+{:else}
+  <div class="empty">
+    <h1>{data.name}</h1>
+    <p>No reports yet.</p>
+  </div>
+{/if}
+
+<style>
+  .empty {
+    padding: var(--pad);
+  }
+</style>
