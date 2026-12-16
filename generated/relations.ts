@@ -1,22 +1,16 @@
 import { relations } from "drizzle-orm/relations";
-import { userInNeonAuth, administrators, providers, providerInvitations, clients, developmentIdentities, accessAudit, labDocuments, labExtractions, resultCorrections, labAudit } from "./schema";
+import { providers, administrators, userInNeonAuth, providerInvitations, clients, developmentIdentities, accessAudit, labDocuments, labExtractions, resultCorrections, labAudit } from "./schema";
 
 export const administratorsRelations = relations(administrators, ({one, many}) => ({
-	userInNeonAuth: one(userInNeonAuth, {
+	provider: one(providers, {
 		fields: [administrators.id],
-		references: [userInNeonAuth.id]
+		references: [providers.id]
 	}),
 	providerInvitations: many(providerInvitations),
 }));
 
-export const userInNeonAuthRelations = relations(userInNeonAuth, ({many}) => ({
-	administrators: many(administrators),
-	providers: many(providers),
-	developmentIdentities: many(developmentIdentities),
-	accessAudits: many(accessAudit),
-}));
-
 export const providersRelations = relations(providers, ({one, many}) => ({
+	administrators: many(administrators),
 	userInNeonAuth: one(userInNeonAuth, {
 		fields: [providers.id],
 		references: [userInNeonAuth.id]
@@ -24,6 +18,12 @@ export const providersRelations = relations(providers, ({one, many}) => ({
 	providerInvitations: many(providerInvitations),
 	clients: many(clients),
 	resultCorrections: many(resultCorrections),
+}));
+
+export const userInNeonAuthRelations = relations(userInNeonAuth, ({many}) => ({
+	providers: many(providers),
+	developmentIdentities: many(developmentIdentities),
+	accessAudits: many(accessAudit),
 }));
 
 export const providerInvitationsRelations = relations(providerInvitations, ({one}) => ({

@@ -24,5 +24,5 @@
 
 ## Database maintenance
 
-- Run database maintenance against the direct Neon connection. Keep seeding idempotent and reject mismatched synthetic account IDs. Copy only introspected TypeScript files into `generated/`.
+- Keep `db:setup` repeatable. Run `env:setup` to create `.env.local` only if absent. Never overwrite existing settings. Start the private cluster, migrate and seed both local profiles. Use the local target by default for migrations, seeding and introspection. Require `--hosted` for the direct Neon connection. Seed the admin as a provider and optionally create a separate hosted provider-only test profile. Keep seeding idempotent and reject mismatched synthetic account IDs. Copy only introspected TypeScript files into `generated/`.
 - Run `bun run db:remove-deleted-report-files` with an explicit `--local` or `--blob` storage choice. Remove only folders queued by database triggers. Leave failed entries for retry.

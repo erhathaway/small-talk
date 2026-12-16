@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { generateKeyPairSync, sign } from "node:crypto";
+import { identity, developmentAccount } from "../../../../types/auth";
 import { allowDevelopment } from "./development";
 import { verifyWebhook } from "./webhook";
 
@@ -15,6 +16,20 @@ test("development identities require explicit opt-in and a direct local connecti
   expect(
     allowDevelopment("true", undefined, "127.0.0.1", "demo.example.com"),
   ).toBe(false);
+});
+
+test("admin adds provider permissions and is the local bypass default", () => {
+  const id = crypto.randomUUID();
+  expect(developmentAccount.parse(undefined)).toBe("admin");
+  expect(developmentAccount.parse("provider")).toBe("provider");
+  expect(developmentAccount.safeParse("unknown").success).toBe(false);
+  expect(identity.safeParse({ id, admin: true, provider: false }).success).toBe(
+    false,
+  );
+  for (const admin of [true, false])
+    expect(identity.safeParse({ id, admin, provider: true }).success).toBe(
+      true,
+    );
 });
 
 test("Neon signatures bind the raw event and timestamp", async () => {

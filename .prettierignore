@@ -1,4 +1,5 @@
 .playwright-mcp/
+.postgres/
 generated/
 
 # Preserve hand-aligned Markdown tables and diagrams.

@@ -84,7 +84,8 @@
         {#if copyStatus === "copied"}<Check />Copied{:else}<Copy />Copy link{/if}
       </button>
     {:else}
-      Set APP_URL to the hosted HTTPS address to share the registration link.
+      Local approvals stay on this computer. Use the hosted Users page to invite
+      a provider.
     {/if}
   </div>
   {#if copyStatus === "failed"}<small role="alert">

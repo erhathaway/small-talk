@@ -1,5 +1,4 @@
-import { existsSync } from "node:fs";
-if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+import { localUrl } from "./db/local";
 import { defineConfig } from "drizzle-kit";
 import { z } from "zod";
 
@@ -22,5 +21,7 @@ export default defineConfig({
     "user",
   ],
   out: "./.cache/introspection",
-  dbCredentials: { url: z.url().parse(process.env.DATABASE_URL_UNPOOLED) },
+  dbCredentials: {
+    url: z.url().parse(process.env.SMALL_TALK_PULL_URL || localUrl),
+  },
 });

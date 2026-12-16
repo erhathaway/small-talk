@@ -1,3 +1,4 @@
+import { localUrl } from "./db/local.ts";
 import adapter from "@sveltejs/adapter-vercel";
 import { sveltekit } from "@sveltejs/kit/vite";
 import { defineConfig, loadEnv } from "vite";
@@ -13,12 +14,14 @@ const workflowOptions = {
 
 export default defineConfig({
   server: {
+    watch: { ignored: ["**/.postgres/**"] },
     fs: {
       deny: [
         ".env",
         ".env.*",
         "*.{crt,pem}",
         "**/.git/**",
+        "**/.postgres/**",
         "**/outputs/**",
         "**/.workflow-data/**",
         "**/fixtures/**/*.pdf",
@@ -28,25 +31,28 @@ export default defineConfig({
   ssr: { noExternal: ["@lucide/svelte"] },
   plugins: [
     {
-      name: "local-auth",
+      name: "local-development",
+      enforce: "pre",
+      config(_, env) {
+        if (env.command !== "serve" || env.isPreview) return;
+        // Set these before SvelteKit resolves its private environment.
+        // Workflow steps read process.env directly in the same dev server.
+        process.env.DATABASE_URL = localUrl;
+        process.env.NEON_AUTH_BASE_URL = "";
+        const settings = loadEnv(env.mode, process.cwd(), "DEV_AUTH_");
+        process.env.DEV_AUTH_BYPASS = settings.DEV_AUTH_BYPASS ?? "true";
+      },
       configResolved(config) {
         // The SDK runs steps outside SvelteKit's virtual environment modules.
         if (config.command === "serve") {
-          const serverEnv = loadEnv(config.mode, config.envDir, [
-            "AI_",
-            "DATABASE_URL",
-            "NEON_AUTH_DELETE_KEY",
-            "NEON_PROJECT_ID",
-            "NEON_BRANCH_ID",
-          ]);
+          const serverEnv = loadEnv(config.mode, config.envDir, "AI_");
           for (const [name, value] of Object.entries(serverEnv))
             process.env[name] ??= value;
         }
         const host = config.server.host;
         if (
           config.command === "serve" &&
-          loadEnv(config.mode, config.envDir, "DEV_AUTH_").DEV_AUTH_BYPASS ===
-            "true" &&
+          process.env.DEV_AUTH_BYPASS === "true" &&
           host !== undefined &&
           host !== false &&
           !["localhost", "127.0.0.1", "::1"].includes(String(host))

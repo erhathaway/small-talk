@@ -9,12 +9,10 @@ import type { Actions, PageServerLoad } from "./$types";
 export const load: PageServerLoad = async ({ locals, url }) => {
   if (!locals.user?.admin) error(403);
   const origin = z.url({ protocol: /^https$/ }).safeParse(APP_URL);
-  // A local bypass would mask registration, so never share its origin.
-  const registrationUrl = origin.success
-    ? new URL("/register", origin.data).href
-    : locals.development
-      ? null
-      : new URL("/register", url.origin).href;
+  // Local approvals exist only in the checkout's database.
+  const registrationUrl = locals.development
+    ? null
+    : new URL("/register", origin.success ? origin.data : url.origin).href;
   return {
     registrationUrl,
     invitations: await listInvitations(database(), locals.user),

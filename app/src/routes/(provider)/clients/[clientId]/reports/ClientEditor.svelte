@@ -1,6 +1,7 @@
 <script lang="ts">
   // Custom fields are ordinary name/value pairs. New rows stay local until
   // Save. Both Escape and Cancel discard the draft and any typed confirmation.
+  import { page } from "$app/state";
   import type { PageData } from "./$types";
   let { client, version }: { client: PageData["client"]; version?: string } =
     $props();
@@ -27,6 +28,11 @@
        reset can clear fields populated during client-side navigation. -->
   {#key revision}
     <form method="POST" action="?/edit">
+      <input
+        type="hidden"
+        name="tab"
+        value={page.url.searchParams.get("tab") ?? ""}
+      />
       {#if version}<input type="hidden" name="version" value={version} />{/if}
       <label>
         Display name<input name="name" value={client.name} maxlength="120" />

@@ -1,6 +1,6 @@
 # Architecture
 
-Small Talk uses one Bun project, one SvelteKit deployment on Vercel, and one Neon database. Providers open a client’s lab reports first and use chat on demand. The [decision record](04-decisions.md) explains the product choices. See [limitations](03-limitations.md) for the internal demo’s boundaries.
+Small Talk uses one Bun project, one SvelteKit deployment on Vercel, and one hosted Neon database. Development uses a separate PostgreSQL cluster per checkout. Providers open a client’s lab reports first and use chat on demand. The [decision record](04-decisions.md) explains the product choices. See [limitations](03-limitations.md) for the internal demo’s boundaries.
 
 ## Repository layout
 
@@ -155,7 +155,7 @@ flowchart TB
 
 Use Svelte 5 runes, component-scoped vanilla CSS, and global CSS custom properties. Use server load functions for initial data, form actions for mutations, and `+server.ts` endpoints for streaming and HTTP APIs. Keep server-only application code in server routes or `app/src/lib/server/`. SvelteKit 3 reads its settings from the Vite plugin in the [root configuration](../vite.config.ts). See the [application plan](sveltekit/01-scaffold.md) for the proposed UI phases.
 
-Resolve [request identities](sveltekit/03-authentication.md) in `hooks.server.ts` and populate request locals explicitly. Verify permissions on the server. Only developers may access extraction diagnostics at `/admin`, including its actions and endpoints. See the [admin extraction design](admin-extractions/01-design.md) for starting and inspecting individual runs.
+Resolve [request identities](sveltekit/03-authentication.md) in `hooks.server.ts` and populate request locals explicitly. Verify permissions on the server. Only admins may access extraction diagnostics at `/admin`, including its actions and endpoints. See the [admin extraction design](admin-extractions/01-design.md) for starting and inspecting individual runs.
 
 Use private Vercel Blob for hosted PDFs. The admin runner stores both run records and files in the private store using `BLOB_READ_WRITE_TOKEN`. In development, admin runs use `outputs/admin-extractions/` on the local filesystem. Authorize downloads and citation links through the [provider and client scope](02-domain-model.md#providers-and-clients).
 
@@ -175,7 +175,7 @@ Keep authorization, query, and mapping together in a focused operation. See the 
 
 ## Environment configuration
 
-SvelteKit and Bun scripts share a gitignored root `.env.local`. The [root environment template](../.env.example) lists service-specific keys. The sample route reads only fixture metadata and requires no credentials. Validate required settings with Zod at each server entry point. Keep secrets server-side.
+Follow [database setup](sveltekit/03-authentication.md#database-setup) for local PostgreSQL and explicit hosted maintenance. SvelteKit and Bun scripts share a gitignored root `.env.local`. The [root environment template](../.env.example) lists service-specific keys. The sample route reads only fixture metadata and requires no credentials. Validate required settings with Zod at each server entry point. Keep secrets server-side.
 
 Use a development API key locally and Vercel OIDC for the internal deployment. The [AI Gateway credentials](https://vercel.com/docs/ai-gateway/authentication-and-byok) cover both chat and extraction. Each extraction slot selects its model independently. The optional `AI_MODEL_VISUAL_REVIEW` selects a separate image reader and defaults to `openai/gpt-6.3-astra`. Keep extraction prompts and Gateway calls in `workflow/extract-lab-results-from-pdf/` and chat prompts and tools in `ai/`.
 
@@ -184,7 +184,7 @@ Use a development API key locally and Vercel OIDC for the internal deployment. T
 Handwritten SQL defines application tables, triggers, and constraints in `public`. Keep migrations and audit triggers scoped to the application schema. Include the managed user table in read-only introspection to resolve foreign keys. Neon Auth owns users, sessions, accounts, and verifications in `neon_auth`.
 
 1. Write a numbered SQL migration in `migrations/`.
-2. Run the TypeScript migration runner manually against the intended Neon database. Track migration checksums and application times and prevent concurrent runs.
+2. Run the TypeScript migration runner manually against the local database. Use `--hosted` only for an explicit Neon operation. Track migration checksums and application times and prevent concurrent runs.
 3. Use [Drizzle introspection](https://orm.drizzle.team/docs/drizzle-kit-pull) to refresh `generated/`. Do not use Drizzle to generate, push, or apply migrations.
 4. Check inferred types and commit the migration and regenerated definitions together.
 
@@ -203,6 +203,7 @@ For runtime inputs, define schemas with the latest stable Zod and derive TypeScr
 | Table | Purpose |
 |---|---|
 | `provider_invitations` | Admin-issued invitations required for provider registration |
+| `administrators` | Additional administrative access for an existing provider |
 | `providers` | Professional profiles keyed by the provider’s Better Auth user ID |
 | `clients` | Client records managed by a provider, independent of login accounts |
 | `client_context` | Optional typed client fields, provider-defined additions, and provenance |
@@ -239,17 +240,16 @@ Run `bun test` from the repository root. Use TypeScript test files and import he
 
 Use the [local setup instructions](../README.md#local-setup) for startup, checks, and production preview. The root `prepare` script generates route types on install. Run `bun run format` to apply Prettier to source and configuration files. Markdown and generated definitions are excluded.
 
-### Proposed database and parser scripts
+### Local database commands
 
 ```bash
-bun run db:migrate
+bun run db:setup
 bun run db:pull
-bun run db:seed
 ```
 
 ### Fixtures
 
-Git tracks reviewed PDFs in `fixtures/labcorp/reports/` for offline replay. The [sample list](../fixtures/labcorp/samples.ts) pins each PDF’s SHA-256. New PDFs are ignored until explicitly staged. See [fixture commands](../README.md#labcorp-fixtures) for verification, recovery, and extension. Test IDs correspond to the sample links on Labcorp’s test pages, such as the [comprehensive metabolic panel](https://www.labcorp.com/tests/322000/metabolic-panel-14-comprehensive).
+Git tracks reviewed PDFs in `fixtures/labcorp/reports/` for offline replay. The [sample list](../fixtures/labcorp/samples.ts) pins each PDF’s SHA-256. New PDFs are ignored until explicitly staged. See [fixture commands](../README.md#managing-labcorp-fixtures) for verification, recovery, and extension. Test IDs correspond to the sample links on Labcorp’s test pages, such as the [comprehensive metabolic panel](https://www.labcorp.com/tests/322000/metabolic-panel-14-comprehensive).
 
 Some PDFs bundle separate sample cases. Use physical PDF page numbers even when printed page numbering restarts. The [metabolic panel checks](../fixtures/labcorp/expected/322000-comprehensive-metabolic-panel.json) cover selected rows only. Omitted fields and rows make no assertion about missing data.
 

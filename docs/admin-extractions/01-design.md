@@ -6,7 +6,9 @@ The [PDF extraction workflow](../pdf-extraction-workflow/01-design.md) reads a l
 
 ## 1. Start a run
 
-Open `/admin/extractions` alongside provider invitations. Choose **Run extraction**, select a synthetic fixture by name or Labcorp test number and start the workflow. Open the new run immediately. The browser can leave the page while the workflow continues.
+**Admin → Workflows** opens the Workflow SDK dashboard in a new tab. Locally it reads the checkout’s runs on the same dev server. Production links directly to [Small Talk on Vercel Workflows](https://vercel.com/ethans-projects-22d3b674/small-talk/workflows?environment=production). Preview deployments select the preview environment. Both require Vercel project access.
+
+Open **Admin → Playground** for the Extractions Playground at `/admin/extractions`. Choose **Run extraction**, select a synthetic fixture by name or Labcorp test number and start the workflow. Open the new run immediately. The browser can leave the page while the workflow continues.
 
 Choose **Upload a synthetic PDF** for a local file up to 4 MB. **Run all** creates one entry for each reviewed fixture and schedules them in groups. **Run again** checks the saved source against its checksum before starting a new paid execution. Both entry points identify the exact source bytes by checksum. Running the same PDF again creates a separate entry with its own settings, activity and results. A fixture can contain unrelated cases and has no implied provider or client.
 
@@ -33,7 +35,7 @@ The example illustrates the two-pane layout. Each history entry needs enough det
 
 ### Settings and access
 
-Follow [database setup](../sveltekit/03-authentication.md#database-setup) and select the admin identity. Start the app with `bun run dev` and open [PDF extractions](http://localhost:5173/admin/extractions). The app uses `AI_GATEWAY_API_KEY` locally. All starts are live and incur charges. For an offline run, use [CLI replay](../pdf-extraction-workflow/01-design.md#3-local-output-and-replay).
+Follow [database setup](../sveltekit/03-authentication.md#database-setup) and select the admin identity. Start the app with `bun run dev` and open [Extractions Playground](http://localhost:5173/admin/extractions). The app uses `AI_GATEWAY_API_KEY` locally. All starts are live and incur charges. For an offline run, use [CLI replay](../pdf-extraction-workflow/01-design.md#3-local-output-and-replay).
 
 | Setting | Default | Effect |
 |---|---|---|

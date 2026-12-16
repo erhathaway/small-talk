@@ -23,6 +23,7 @@
         "@sveltejs/kit": "^3.5.3",
         "@sveltejs/vite-plugin-svelte": "^7.3.3",
         "@types/bun": "^1.4.5",
+        "@workflow/web": "5.6.7",
         "drizzle-kit": "^0.31.11",
         "prettier": "^3.10.3",
         "prettier-plugin-svelte": "^4.2.0",

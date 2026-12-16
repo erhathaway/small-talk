@@ -1,0 +1,86 @@
+/**
+ * bun run db:start | bun run db:stop
+ * Keep the local cluster under .postgres across server restarts. Only the
+ * checkout owner can reach the socket. No hosted credentials or paid calls.
+ */
+import { existsSync, mkdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import postgres from "postgres";
+import { directory, maintenanceUrl } from "../db/local";
+
+const data = join(directory, "data");
+const action = process.argv[2];
+if (action !== "start" && action !== "stop")
+  throw new Error("Choose start or stop.");
+if (!Bun.which("pg_ctl") || !Bun.which("initdb"))
+  throw new Error(
+    "Install PostgreSQL 18 and add its bin directory to PATH. See README.md.",
+  );
+
+function run(...cmd: string[]) {
+  const result = Bun.spawnSync(cmd, { stdout: "inherit", stderr: "inherit" });
+  if (!result.success)
+    throw new Error(cmd[0] + " failed. Check " + directory + "/server.log");
+}
+
+const initialized = existsSync(join(data, "PG_VERSION"));
+const running =
+  initialized && Bun.spawnSync(["pg_ctl", "-D", data, "status"]).success;
+if (action === "stop") {
+  if (running) run("pg_ctl", "-D", data, "stop", "-m", "fast", "-w");
+  process.exit(0);
+}
+
+// Socket paths are limited by the OS, including the .s.PGSQL.5432 suffix.
+if (Buffer.byteLength(directory + "/.s.PGSQL.5432") >= 104)
+  throw new Error(
+    "Move this checkout to a shorter path for the PostgreSQL socket.",
+  );
+mkdirSync(directory, { recursive: true, mode: 0o700 });
+if (statSync(directory).mode & 0o077)
+  throw new Error(
+    "The local database directory must be private. Run chmod 700 .postgres.",
+  );
+if (!initialized) {
+  run(
+    "initdb",
+    "-D",
+    data,
+    "-U",
+    "small_talk",
+    "--encoding=UTF8",
+    "--locale=C",
+    "--auth-local=trust",
+    "--auth-host=reject",
+    "--set=listen_addresses=",
+    "--set=port=5432",
+  );
+}
+if (!running) {
+  // pg_ctl passes -o through a shell. Quote paths including spaces and apostrophes.
+  const socket = "'" + directory.replaceAll("'", "'\\''") + "'";
+  run(
+    "pg_ctl",
+    "-D",
+    data,
+    "-l",
+    join(directory, "server.log"),
+    "-o",
+    "-k " + socket,
+    "start",
+    "-w",
+  );
+}
+
+// The maintenance database exists after initdb. A new application database
+// is created only once, so restarting the app never resets clients or runs.
+const sql = postgres(maintenanceUrl, {
+  max: 1,
+});
+try {
+  const [db] =
+    await sql`select 1 from pg_database where datname = 'small_talk'`;
+  if (!db) await sql`create database small_talk`;
+} finally {
+  await sql.end();
+}

@@ -4,7 +4,7 @@ Use the [design](01-design.md) for the user journey and the [open questions](04-
 
 ## Audience and scope
 
-- Start with a developer-only fixture runner at `/admin/extractions` alongside provider invitations. Use synthetic data only.
+- Start with a fixture runner for admins at `/admin/extractions` alongside provider invitations. Use synthetic data only.
 - Enforce access on the server for the list, start action, run detail, stream, source PDF and diagnostics. Knowing a run ID grants no access. Follow the [routing rules](../sveltekit/02-routing.md).
 - Start with the committed Labcorp samples. Introduce synthetic uploads through the same run experience. Keep client assignment, provider review and chat in the [provider journey](../06-hot-paths.md).
 

@@ -1,6 +1,6 @@
 # Small Talk
 
-Small Talk is an internal demo for providers reviewing synthetic lab reports. Prioritize the [MVP hot paths](docs/06-hot-paths.md) in order. Open the selected client’s reports first and offer chat on demand. Keep the MVP to one SvelteKit deployment on Vercel and one Neon database.
+Small Talk is an internal demo for providers reviewing synthetic lab reports. Prioritize the [MVP hot paths](docs/06-hot-paths.md) in order. Open the selected client’s reports first and offer chat on demand. Keep the MVP to one SvelteKit deployment on Vercel and one hosted Neon database.
 
 Use the [architecture](docs/01-architecture.md) for directory responsibilities and the [domain model](docs/02-domain-model.md) for behavior. Use [decisions](docs/04-decisions.md) for settled choices and [open questions](docs/05-open-questions.md) for unresolved ones. Respect the [MVP limitations](docs/03-limitations.md).
 
@@ -35,6 +35,7 @@ Use the [architecture](docs/01-architecture.md) for directory responsibilities a
 - Require admin approval of the registration email through [Neon Auth](docs/sveltekit/03-authentication.md), the managed Better Auth service. Require a verified session on every deployment. Check the provider profile and client assignment even with a local development identity.
 - Use a client-scoped functional API in `domain/`. A provider manages many clients. Each client has one provider and an independent ID. Clients need no login.
 - Write Drizzle queries inside domain operations. Keep connections and transaction infrastructure in `db/`. Keep application migrations and audit triggers out of the managed `neon_auth` schema. Database maintenance tools may access the database directly.
+- Use checkout-local PostgreSQL 18 for development. Run `bun install`, `bun run db:setup`, then `bun run dev`. Setup creates `.env.local` from `.env.example` only if missing. Preserve existing local settings. Keep the dev server, workflow steps and local database commands on the same private socket even when hosted credentials are present. Never use `--hosted` for development. Keep `.postgres/` private and out of version control.
 - Handwrite SQL in `migrations/`. Run `bun run db:migrate` manually, then `bun run db:pull` for Drizzle introspection. Commit the resulting schema in `generated/` alongside the SQL. Never hand-edit generated definitions or use Drizzle to generate, push, or apply migrations.
 - Use PostgreSQL triggers for write auditing and immutable provider correction history. Preserve original extractions. On account deletion, cascade owned rows, including audit and correction history, and remove private Blob files separately.
 
@@ -47,7 +48,7 @@ Use the [architecture](docs/01-architecture.md) for directory responsibilities a
 - Require 100% exact source-resolved fields and citations on reviewed fixture rows. Report unscored content separately. Never infer general accuracy from a passing sample.
 - Keep unit conversions, app-calculated biomarkers, provider corrections, and interpretation distinct from reported facts. Let providers see original units. Use established biomarker sources. Never present interpretation as a diagnosis or treatment plan.
 - Keep [admin extraction runs](docs/admin-extractions/01-design.md) separate from client records and standalone CLI runs. Use local files for development and private Vercel Blob in production.
-- Restrict extraction diagnostics and `/admin` to developers. Providers can see uncertainty, correct results, and request reprocessing.
+- Every active user is a provider. Admins also have access to `/admin` and developer extraction diagnostics. Always enforce client ownership for admins. Providers can see uncertainty, correct results, and request reprocessing.
 - Bind each resumable thread and its read-only tools to one authorized provider and client. Restore memory per thread. Render interactive citations for exact answers from verified PDF evidence, down to the page and row whenever possible.
 
 ## Repository documentation

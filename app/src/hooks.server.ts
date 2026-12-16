@@ -2,7 +2,7 @@ import type { Handle } from "@sveltejs/kit/hooks";
 import { dev } from "$app/env";
 import { DEV_AUTH_BYPASS, DEV_AUTH_ROLE, VERCEL } from "$app/env/private";
 import { error, redirect } from "@sveltejs/kit";
-import { developmentRole } from "../../types/auth";
+import { developmentAccount } from "../../types/auth";
 import { resolveUser } from "../../domain/access";
 import { database } from "./lib/server/database";
 import { currentUser } from "./lib/server/session";
@@ -23,10 +23,11 @@ export const handle: Handle = async ({ event, resolve }) => {
   // A local identity would mask the result of a real registration or sign-in.
   if (local && route.startsWith("/(auth)/")) redirect(303, "/");
   if (local) {
-    const role = developmentRole.safeParse(DEV_AUTH_ROLE);
+    const role = developmentAccount.safeParse(DEV_AUTH_ROLE);
     if (!role.success) error(503, "Select a development account.");
     const user = await resolveUser(database(), { role: role.data });
-    if (!user || !user[role.data])
+    // A provider-only preview must never silently inherit admin tools.
+    if (!user?.provider || user.admin !== (role.data === "admin"))
       error(503, "Development account unavailable.");
     event.locals.user = user;
   } else event.locals.user = await currentUser(event);

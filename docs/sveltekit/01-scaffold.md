@@ -117,7 +117,7 @@ The proposed desktop layout pairs the results table with the original PDF. Test 
 
 - Select a result to open its source page. Highlight a row only when verified coordinates exist. Support separate sources for a value, unit, and reference interval.
 - Let providers inspect the original value alongside an attributed correction. Save through the domain operation so the database records the amendment.
-- Expose provider-requested reprocessing as a new extraction version. Reserve model disagreements and extraction diagnostics for the developer-only admin view.
+- Expose provider-requested reprocessing as a new extraction version. Reserve model disagreements and extraction diagnostics for the admin view.
 
 ## 6. Chat and citations
 

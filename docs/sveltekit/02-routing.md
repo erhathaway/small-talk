@@ -8,16 +8,19 @@ The route map below is the proposed application structure. The [sample report](0
 
 | Path | Destination |
 |---|---|
-| `/` | Show the [public homepage](05-design-system.md#homepage) with links to `/login` and `/sample` for signed-out visitors. Redirect admins to `/admin` and other providers to `/clients`. Show a pending message for accounts without a profile. |
+| `/` | Show the [public homepage](05-design-system.md#homepage) with links to `/login` and `/sample` for signed-out visitors. Redirect all providers, including admins, to `/clients`. Show a pending message for accounts without a profile. |
 | `/clients` | Create, search or select a client |
-| `/clients/[clientId]/reports?version=<uuid>` | [Provider reports](06-provider-reports.md), client details and version selection |
+| `/clients/[clientId]/reports?version=<uuid>` | [Lab history](06-provider-reports.md) and report version selection |
+| `/clients/[clientId]/reports?tab=overview` | Reading cards and PDF citations across uploads. The optional `version` preserves the Lab history selection. |
+| `/clients/[clientId]/reports?tab=details` | Client profile and notes. The optional `version` keeps the selected report when returning to Lab history. |
 | `/clients/[clientId]/reports/[version]/file` | Authorized PDF, page preview or page geometry |
 | `/account` | Provider account deletion |
 | `/clients/[clientId]` | Redirect to `/clients/[clientId]/reports` |
 | `/settings` | Redirect to `/settings/profile` |
 | `/admin` | Global Small Talk administration, independent of the selected client |
-| `/admin/extractions` | Developer-only [extraction history and fixture runner](../admin-extractions/01-design.md) |
+| `/admin/extractions` | Admin-only [extraction history and fixture runner](../admin-extractions/01-design.md) |
 | `/admin/extractions/[extractionId]` | The selected run’s activity, results and issues |
+| `/admin/workflows` | Admin-only Workflow SDK dashboard in development. Hosted requests redirect to Vercel Workflows. |
 
 ## Route map
 
@@ -73,12 +76,12 @@ Opening a citation should preserve the thread so Back returns to the conversatio
 
 - Resolve the provider from the [server-side identity](03-authentication.md). Redirect signed-out visitors to `/login` for protected pages. Check the requested client through the [client-scoped domain API](../02-domain-model.md#domain-operations) before returning data.
 - Resolve reports, biomarker history, and conversations within that client. Verify that any selected result belongs to the requested report. Apply the same checks to direct links, form actions, downloads, and streaming endpoints.
-- Require an admin invitation for registration. Only admins may issue invitations. Restrict extraction listings, details, and issues to developers. Enforce permissions on the server for every protected operation, including requests made outside the UI.
-- Keep privileged routes closed when authorization is unavailable. The [relationship between admin and developer roles](../05-open-questions.md#7-admin-and-provider-permissions) remains open.
+- Require an admin invitation for registration. Only admins may issue invitations. Restrict extraction listings, details, and issues to admins. Enforce permissions on the server for every protected operation, including requests made outside the UI.
+- Admins are providers with invitation and diagnostic access. Admin privileges never bypass client ownership. Keep privileged routes closed when authorization is unavailable.
 
 ## Routing checks
 
 1. Open a client from the index and confirm the reports view is the default.
 2. Open a report, follow a citation, refresh, and use Back to return to the same thread.
 3. Change a URL to pair a client with another client’s report or conversation. Confirm the server returns no data from the other client.
-4. Open `/admin/extractions` as a provider. Confirm the server denies access without exposing diagnostics.
+4. Open `/admin/extractions` as a provider without admin privileges. Confirm the server denies access without exposing diagnostics.

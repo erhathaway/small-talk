@@ -18,7 +18,7 @@ These constraints supplement the [MVP limitations](../03-limitations.md) and [PD
 
 ## Access
 
-Use synthetic PDFs only. Follow the [admin permission questions](../05-open-questions.md#7-admin-and-provider-permissions) when separating developer access from invitation management. A provider must never receive raw diagnostics through the admin endpoints.
+Use synthetic PDFs only. Only admins can access diagnostic endpoints. The provider workspace shows uncertainty without exposing raw model replies, even to a provider who also has admin access.
 
 ## Admin runner
 

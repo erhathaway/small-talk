@@ -29,7 +29,7 @@ export const administrators = pgTable("administrators", {
 }, (table) => [
 	foreignKey({
 			columns: [table.id],
-			foreignColumns: [userInNeonAuth.id],
+			foreignColumns: [providers.id],
 			name: "administrators_id_fkey"
 		}).onDelete("cascade"),
 ]);
