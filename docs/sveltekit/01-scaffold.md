@@ -4,7 +4,7 @@ Build the provider experience in seven focused changes. The [demo milestones](..
 
 | Phase | Deliverable |
 |---|---|
-| 1 | Runnable SvelteKit scaffold and a server-rendered sample report list |
+| 1 | Runnable SvelteKit scaffold and a interactive synthetic report |
 | 2 | Design system and application shell |
 | 3 | Client selection, report list, and upload experience |
 | 4 | Structured results and original PDF viewer |
@@ -44,11 +44,11 @@ Use the [reviewed fixtures](../../fixtures/AGENTS.md) through a small server-onl
 | `app/src/app.html` | Document shell, language, and viewport |
 | `app/src/app.css` | Minimal vanilla CSS for readable text, spacing, and keyboard focus |
 | `app/src/routes/+layout.svelte` | Import shared styles and render the active page |
-| `app/src/routes/sample/+page.server.ts` | Load a synthetic client and reviewed sample metadata on the server |
-| `app/src/routes/sample/+page.svelte` | Show the client, report name, and a clear sample label at `/sample` |
+| `app/src/routes/sample/+page.server.ts` | Supply the synthetic client name |
+| `app/src/routes/sample/+page.svelte` | Render the interactive sample at `/sample` |
 | `app/src/routes/+error.svelte` | Display a readable error and a way back to the report list |
 
-Use the comprehensive metabolic panel entry in the [fixture manifest](../../fixtures/labcorp/samples.ts). Treat it as a demonstration of the report list. Keep PDF files outside public assets and keep unrelated cases separate. Avoid simulated uploads, fabricated extraction results, and inactive controls.
+Use the [design system](05-design-system.md) sample for layout and interaction checks. Keep the separately reviewed [fixture manifest](../../fixtures/labcorp/samples.ts) for PDF work.
 
 ### Verify from a clean checkout
 
@@ -57,20 +57,18 @@ Run the following commands from the repository root.
 | Command | Acceptance check |
 |---|---|
 | `bun install` | One install covers the app and existing scripts. |
-| `bun run dev` | The sample list loads at `http://localhost:5173/sample` without credentials. Reloading preserves the view. |
+| `bun run dev` | The sample report loads at `http://localhost:5173/sample` without credentials. Reloading preserves the view. |
 | `bun run check` | SvelteKit type generation and strict TypeScript and Svelte checks pass. |
 | `bun run lint` | Prettier checks formatting. `bun run format` applies the same rules. |
 | `bun test` | Existing offline tests pass with Bun’s test runner. |
 | `bun run build` | The Vercel adapter produces a production build locally. |
-| `bun run preview` | The built app serves the same sample list. |
+| `bun run preview` | The built app serves the same sample report. |
 
 Check the rendered page at desktop and mobile widths. Add `app/AGENTS.md` for local conventions and update the [root README](../../README.md) with verified setup commands and the local URL.
 
 ## 2. Design system and application shell
 
-Use Svelte 5 runes and vanilla CSS. Define shared typography, spacing, colors, focus styles, and tabular numerals with CSS custom properties. Keep component-specific styles with each component. Introduce reusable buttons, inputs, tabs, and icon controls as screens need them. Lucide Svelte is the proposed icon library.
-
-The proposed shell keeps the active client visible and gives providers quick access to client search, settings, and their account. Compare a collapsible client sidebar with a dedicated client list that leaves more space for reports. The visual identity and layout remain [open design choices](../05-open-questions.md#8-provider-workspace).
+Follow the [design system](05-design-system.md) for typography, shared controls, result cards and responsive chat. Keep the [provider workspace questions](../05-open-questions.md#8-provider-workspace) separate from the sample layout.
 
 ### Proposed application structure
 

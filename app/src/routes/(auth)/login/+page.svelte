@@ -21,4 +21,4 @@
   <button>Sign in</button>
 </form>
 <p>Invited provider? <a href="/register">Create an account</a></p>
-<a href="/sample">View a sample report list</a>
+<a href="/sample">View a sample report</a>

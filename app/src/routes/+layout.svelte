@@ -1,53 +1,141 @@
 <script lang="ts">
   import "../app.css";
+  import Users from "@lucide/svelte/icons/users";
+  import User from "@lucide/svelte/icons/user";
+  import Shield from "@lucide/svelte/icons/shield";
+  import { page } from "$app/state";
   import type { LayoutProps } from "./$types";
-
   let { children, data }: LayoutProps = $props();
+  let account: HTMLDialogElement;
+  let workspace = $derived(
+    page.route.id === "/sample" ||
+      page.route.id?.endsWith("/[clientId]/reports"),
+  );
 </script>
 
-<header>
+<aside aria-label="Workspace">
   <a href="/" class="brand">Small Talk</a>
   <nav>
-    {#if data.development}<span class="sample">
-        Local · {data.admin ? "Admin" : "Provider"}
-      </span>{/if}
-    {#if data.provider}<a href="/clients">Clients</a>{/if}
-    {#if data.admin}<a href="/admin">Admin</a>{/if}
-    {#if data.signedIn && !data.development}<form
-        method="POST"
-        action="/logout"
+    {#if data.admin}<a class="inline" href="/admin" aria-label="Admin">
+        <Shield /><span>Admin</span>
+      </a>{/if}
+    {#if data.provider || !data.admin}<a
+        class="inline"
+        href="/clients"
+        aria-label="Clients"
       >
-        <button>Sign out</button>
-      </form>{/if}
+        <Users /><span>Clients</span>
+      </a>{/if}
   </nav>
-</header>
-
+  <button
+    class="inline"
+    aria-label="Account"
+    onclick={() => account.showModal()}
+  >
+    <User /><span>Account</span>
+  </button>
+</aside>
 <main>
-  {@render children()}
+  {#if workspace}{@render children()}{:else}<div class="page">
+      {@render children()}
+    </div>{/if}
 </main>
+<dialog bind:this={account} aria-label="Account">
+  <div class="dialog-head">
+    <h2>Account</h2>
+    <button class="inline" onclick={() => account.close()}>Close</button>
+  </div>
+  {#if data.development}<p>
+      Local development · {data.admin ? "Administrator" : "Provider"}
+    </p>
+  {:else if data.signedIn}<form method="POST" action="/logout">
+      <button class="action">Sign out</button>
+    </form>
+  {:else}<a class="action" href="/login" onclick={() => account.close()}>
+      Sign in
+    </a>{/if}
+</dialog>
 
 <style>
-  header {
+  aside {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: var(--rail);
+    background: var(--lemon);
+    border-right: 1px solid #ebd98b;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding-block: 1.25rem;
-    border-bottom: 1px solid var(--line);
+    align-items: start;
+    flex-direction: column;
+    padding: 0.95rem 0.55rem 1.5rem;
+    gap: 2rem;
   }
-
   .brand {
-    font-size: 1.25rem;
-    font-weight: 650;
-    letter-spacing: -0.04em;
+    font: 380 1.64rem/1.4 var(--narrow);
+    letter-spacing: -0.025em;
+    margin-inline: auto;
+    text-decoration: none;
   }
-
-  .sample {
-    color: var(--muted);
-    font-size: 0.875rem;
+  nav {
+    display: grid;
+    gap: 0.3rem;
   }
-
+  aside button {
+    margin-top: auto;
+  }
+  .inline {
+    font-size: 0.97rem;
+  }
   main {
-    padding-block: clamp(2rem, 8vh, 5rem);
+    margin-left: var(--rail);
+    min-height: 100dvh;
+    background: var(--paper);
+  }
+  .page {
+    max-width: 46rem;
+    margin: auto;
+    padding: clamp(2rem, 8vh, 5rem) var(--pad);
+  }
+  .page :global(p) {
+    margin-block: 1rem;
+  }
+  @media (min-width: 701px) and (max-width: 1050px) {
+    aside {
+      align-items: center;
+    }
+    .inline span {
+      display: none;
+    }
+    .brand {
+      font-size: 1.15rem;
+      line-height: 1.05;
+      text-align: center;
+    }
+  }
+  @media (max-width: 700px) {
+    aside {
+      position: static;
+      width: auto;
+      flex-direction: row;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.4rem 0.65rem;
+      border: 0;
+    }
+    .brand {
+      margin: 0 auto 0 0.35rem;
+      font-size: 1.35rem;
+    }
+    .inline span {
+      display: none;
+    }
+    aside button {
+      margin: 0;
+    }
+    nav {
+      display: flex;
+    }
+    main {
+      min-height: calc(100dvh - 3rem);
+    }
   }
 </style>
