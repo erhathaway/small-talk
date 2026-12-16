@@ -6,57 +6,61 @@
   import { page } from "$app/state";
   import type { LayoutProps } from "./$types";
   let { children, data }: LayoutProps = $props();
-  let account: HTMLDialogElement;
+  let account = $state<HTMLDialogElement>();
   let workspace = $derived(
     page.route.id === "/sample" ||
       page.route.id?.endsWith("/[clientId]/reports"),
   );
 </script>
 
-<aside aria-label="Workspace">
-  <a href="/" class="brand">Small Talk</a>
-  <nav>
-    {#if data.admin}<a class="inline" href="/admin" aria-label="Admin">
-        <Shield /><span>Admin</span>
-      </a>{/if}
-    {#if data.provider || !data.admin}<a
-        class="inline"
-        href="/clients"
-        aria-label="Clients"
-      >
-        <Users /><span>Clients</span>
-      </a>{/if}
-  </nav>
-  <button
-    class="inline"
-    aria-label="Account"
-    onclick={() => account.showModal()}
-  >
-    <User /><span>Account</span>
-  </button>
-</aside>
-<main>
-  {#if workspace}{@render children()}{:else}<div
-      class={["page", { admin: page.route.id?.startsWith("/(admin)/") }]}
+{#if page.route.id === "/(auth)/login" || (page.route.id === "/" && !data.signedIn)}
+  {@render children()}
+{:else}
+  <aside aria-label="Workspace">
+    <a href="/" class="brand">Small Talk</a>
+    <nav>
+      {#if data.admin}<a class="inline" href="/admin" aria-label="Admin">
+          <Shield /><span>Admin</span>
+        </a>{/if}
+      {#if data.provider || !data.admin}<a
+          class="inline"
+          href="/clients"
+          aria-label="Clients"
+        >
+          <Users /><span>Clients</span>
+        </a>{/if}
+    </nav>
+    <button
+      class="inline"
+      aria-label="Account"
+      onclick={() => account?.showModal()}
     >
-      {@render children()}
-    </div>{/if}
-</main>
-<dialog bind:this={account} aria-label="Account">
-  <div class="dialog-head">
-    <h2>Account</h2>
-    <button class="inline" onclick={() => account.close()}>Close</button>
-  </div>
-  {#if data.development}<p>
-      Local development · {data.admin ? "Administrator" : "Provider"}
-    </p>
-  {:else if data.signedIn}<form method="POST" action="/logout">
-      <button class="action">Sign out</button>
-    </form>
-  {:else}<a class="action" href="/login" onclick={() => account.close()}>
-      Sign in
-    </a>{/if}
-</dialog>
+      <User /><span>Account</span>
+    </button>
+  </aside>
+  <main>
+    {#if workspace}{@render children()}{:else}<div
+        class={["page", { admin: page.route.id?.startsWith("/(admin)/") }]}
+      >
+        {@render children()}
+      </div>{/if}
+  </main>
+  <dialog bind:this={account} aria-label="Account">
+    <div class="dialog-head">
+      <h2>Account</h2>
+      <button class="inline" onclick={() => account?.close()}>Close</button>
+    </div>
+    {#if data.development}<p>
+        Local development · {data.admin ? "Administrator" : "Provider"}
+      </p>
+    {:else if data.signedIn}<form method="POST" action="/logout">
+        <button class="action">Sign out</button>
+      </form>
+    {:else}<a class="action" href="/login" onclick={() => account?.close()}>
+        Sign in
+      </a>{/if}
+  </dialog>
+{/if}
 
 <style>
   aside {

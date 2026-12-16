@@ -1,6 +1,6 @@
 # Small Talk design system
 
-Open [the sample report](http://localhost:5173/sample) to review the interface. The seeded client uses the same components after the provider access check.
+Open [the sample report](http://localhost:5173/sample) to review the interface. Maya Chen in the [provider client index](http://localhost:5173/clients) uses the same components after the provider access check.
 
 ## Visual language
 
@@ -16,6 +16,16 @@ Use [app.css](../../app/src/app.css) for the shared palette, typography, spacing
 | Outliers | Directional arrow, status text and marker beyond the corresponding tick |
 
 Fonts ship with the app. Load Lucide icons individually. Pair icon-only controls with accessible names and keep a visible keyboard focus indicator.
+
+## Homepage
+
+The signed-out [homepage](http://localhost:5173/) uses a full-width composition without the workspace rail. Keep **View sample report** and **Sign in** visible above the illustration. Pair the headline with a brief description below the illustration. Stack them on phones.
+
+The [distribution](../../app/src/lib/Distribution.svelte) uses translucent cobalt bars, a lemon circle and a charcoal interval marker on lightly textured ivory. CSS frames the artwork from the original print and crops the outer bars on narrow phones. The shapes are decorative and carry no patient data. Keep the heading and navigation as HTML.
+
+## Sign in
+
+Use the same print on [the sign-in page](http://localhost:5173/login). On wide screens, place the form beside the illustration. On phones, use a compact illustration above the form. Keep registration and sample report links available. A failed enhanced submission retains the email, clears the password and returns focus to the password field.
 
 ## Report and chat
 
