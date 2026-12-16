@@ -58,6 +58,7 @@ export function listInvitations(db: Database, user: Identity) {
   return db
     .select({
       email: providerInvitations.email,
+      invitedAt: providerInvitations.invitedAt,
       acceptedAt: providerInvitations.acceptedAt,
     })
     .from(providerInvitations)
@@ -66,11 +67,20 @@ export function listInvitations(db: Database, user: Identity) {
 
 export async function invite(db: Database, user: Identity, email: string) {
   if (!user.admin) throw new Error("Administrator required");
-  return db
+  // Existing accounts never trigger the creation webhook a second time.
+  const [account] = await db
+    .select({ id: userInNeonAuth.id })
+    .from(userInNeonAuth)
+    .where(eq(userInNeonAuth.email, email))
+    .limit(1);
+  if (account) return "registered";
+
+  const rows = await db
     .insert(providerInvitations)
     .values({ email, invitedBy: user.id })
     .onConflictDoNothing()
     .returning({ email: providerInvitations.email });
+  return rows.length ? "approved" : "pending";
 }
 
 export async function approved(db: Database, email: string) {

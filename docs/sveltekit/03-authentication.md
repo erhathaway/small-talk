@@ -11,9 +11,17 @@
 
 ## Inviting a provider from local development
 
-Use `DEV_AUTH_BYPASS=true` and `DEV_AUTH_ROLE=admin`, then restart the dev server. Open [invitations](http://localhost:5173/admin/invitations) and approve a synthetic email. Set `APP_URL` to the hosted HTTPS origin so the registration link opens the correct deployment. The internal demo uses [small-talk-ten.vercel.app](https://small-talk-ten.vercel.app/register).
+Use `DEV_AUTH_BYPASS=true` and `DEV_AUTH_ROLE=admin`, then restart the dev server. Set `APP_URL` to the hosted HTTPS origin before starting the server. Open [invitations](http://localhost:5173/admin/invitations), enter a synthetic email and select **Approve email**. Use **Copy link** to share the registration page directly. The same link works for every approved address. The internal demo uses [small-talk-ten.vercel.app](https://small-talk-ten.vercel.app/register).
+
+Search the history by email or filter by **Pending** and **Registered**. Dates use UTC. Refresh after a provider registers to see the updated status. Repeated submissions leave the original approval intact.
 
 The seeded admin has no password. While the shortcut is active, local sign-in and registration redirect back to the selected workspace. Disable it to test those forms locally.
+
+## Hosted administrator access
+
+Use the local administrator to approve the first administrator’s provider registration. After the intended person registers and confirms control of the account, match the accepted invitation to the provider’s managed user ID. A database operator grants administrator access by adding that same ID to `administrators`. Never grant this role from an email match alone.
+
+The server checks both roles on each request. Accounts with both roles land in **Admin** and can switch to **Clients** in the sidebar. The provider workspace only includes clients assigned to that provider. Administrator access grants no additional client access or developer diagnostics.
 
 ## Hosted configuration
 
@@ -39,7 +47,7 @@ To test provider access, open an assigned client, then try a direct link to anot
 
 ## Invitation and registration
 
-1. An admin enters a provider’s email at `/admin/invitations`. Store one pending approval per normalized address. Use the same normalization for approval and registration. The demo sends no email and uses no invitation link or token.
+1. An admin enters a provider’s email at `/admin/invitations`. Store one pending approval per normalized address. Use the same normalization for approval and registration. The demo sends no email and uses no personalized invitation link or token.
 2. The provider opens `/register` and supplies their name, approved email, and password.
 3. Neon Auth calls a [blocking `user.before_create` webhook](https://neon.com/docs/auth/guides/webhooks) on the deployed SvelteKit app over HTTPS. Verify the signature, restrict both events to the credential provider, and require a pending approval before allowing creation, including direct requests to Neon Auth. Reject invalid or unavailable checks. Leave the approval pending if registration fails.
 4. When the signed `user.created` event arrives, lock the pending approval and create the provider profile keyed by the managed user ID. Mark the approval accepted by that ID in the same transaction. Retries for the same identity must be safe. A different identity cannot reuse the approval.
