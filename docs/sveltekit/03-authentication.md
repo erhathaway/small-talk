@@ -52,15 +52,7 @@ Every active user is a provider. An admin has an additional grant keyed to the s
 
 ## Hosted configuration
 
-Small Talk requires a [private Blob store](https://vercel.com/docs/vercel-blob/private-storage) with a read-write token. When creating the store, you can leave it unconnected and use the [Vercel CLI](https://vercel.com/docs/cli/storage) to add the token explicitly. Run these commands from the repository root. Select the team and **existing** Vercel project during linking. Replace `your-private-store` with the store name and review the target before confirming.
-
-```sh
-bunx vercel@latest login
-bunx vercel@latest link
-bunx vercel@latest storage connect your-private-store --environment production --auth token --add-rw-token
-```
-
-If the project already has an OIDC-only connection, check which other deployments use it before changing it. For a fresh deployment, you can instead create an unconnected private store and use the command above. Confirm the variable name is `BLOB_READ_WRITE_TOKEN` without a custom prefix.
+Follow the [production environment checklist](../../README.md#3-configure-the-production-environment) and [private Blob connection steps](07-deployment.md#private-blob-storage). Keep production credentials out of preview and local development.
 
 Set the pooled database URL and managed Auth base URL in Vercel. Allow the deployed origin in Neon Auth. Subscribe the HTTPS endpoint `/api/auth/webhook` to `user.before_create` and `user.created`. Confirm the endpoint is reachable by Neon and unsigned requests return 401 before enabling email signup. Keep verification disabled only for the internal synthetic demo. Confirm an unapproved registration fails before sharing the app.
 

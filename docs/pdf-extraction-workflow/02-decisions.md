@@ -14,7 +14,7 @@ These choices define the [workflow design](01-design.md). The [experiment notes]
 
 Use Mozilla PDF.js (`pdfjs-dist`) for positioned text, page rendering, overlapping PDF windows, and citation coordinates. Build the fragment index on the original document. Keep the original page map with every window and reuse the same viewport transform for highlights.
 
-PDF.js and pdf-lib preserved all 80 copied pages in the [local comparison](ideas/04-pdf-libraries.md#local-results). PDF.js covers both reading and copying with one engine and has a more active [release history](https://github.com/mozilla/pdf.js/releases) than [pdf-lib](https://github.com/Hopding/pdf-lib/releases). The Bun runner uses `@napi-rs/canvas` for rendering. Verify worker, font, and canvas support separately in the deployment runtime.
+PDF.js and pdf-lib preserved all 80 copied pages in the [local comparison](ideas/04-pdf-libraries.md#local-results). PDF.js covers both reading and copying with one engine and has a more active [release history](https://github.com/mozilla/pdf.js/releases) than [pdf-lib](https://github.com/Hopding/pdf-lib/releases). Bun and Vercel use `@napi-rs/canvas` for rendering. [Check the deployed worker and canvas binary](../sveltekit/07-deployment.md#check-pdfjs-packaging) separately from local fixture replay.
 
 ## Models and consensus
 

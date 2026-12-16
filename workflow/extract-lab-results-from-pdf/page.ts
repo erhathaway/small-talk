@@ -15,25 +15,25 @@
  */
 
 import { hash } from "./artifacts";
-import { createRequire } from "node:module";
-import type {
-  PDFDocumentProxy,
-  PDFPageProxy,
+// A direct package import lets the Vercel file tracer include the matching
+// native canvas binary alongside the deployed worker.
+import { createCanvas, loadImage } from "@napi-rs/canvas";
+export { createCanvas, loadImage };
+import {
+  getDocument,
+  Util,
+  type PDFDocumentProxy,
+  type PDFPageProxy,
 } from "pdfjs-dist/legacy/build/pdf.mjs";
 
-// Load native bindings and the PDF.js worker from their installed packages.
-// The standalone workflow bundler cannot inline platform-specific binaries.
-const load = createRequire(import.meta.url);
-export const { createCanvas, loadImage } = load(
-  "@napi-rs/canvas",
-) as typeof import("@napi-rs/canvas");
-// Loading the worker registers its message handler with PDF.js in Node.
-// The literal package path also lets Vercel include this file in the
-// function. PDF.js normally finds it through a computed dynamic import.
-load("pdfjs-dist/legacy/build/pdf.worker.mjs");
-export const { getDocument, Util } = load(
-  "pdfjs-dist/legacy/build/pdf.mjs",
-) as typeof import("pdfjs-dist/legacy/build/pdf.mjs");
+// PDF.js looks for its worker through a computed path. Import it by name
+// before opening a PDF so Vercel packages it and Node registers its handler.
+// A side-effect-only static import can disappear from the workflow bundle.
+// Both files are ES modules, so CommonJS require() fails on Vercel.
+export async function openPdf(options: Parameters<typeof getDocument>[0]) {
+  await import("pdfjs-dist/legacy/build/pdf.worker.mjs");
+  return getDocument(options);
+}
 
 export async function extractWindow(source: PDFDocumentProxy, pages: number[]) {
   // PDF.js uses null for the open document and zero-based indices for extraction.

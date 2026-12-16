@@ -10,11 +10,11 @@
  */
 
 import { expect, test } from "bun:test";
-import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import reference from "../../fixtures/labcorp/expected/322000-comprehensive-metabolic-panel.json";
 import {
   extractWindow,
   inspectPage,
+  openPdf,
 } from "../../workflow/extract-lab-results-from-pdf/page";
 
 import { references } from "../../fixtures/labcorp/references";
@@ -28,7 +28,7 @@ for (const fixture of references) {
     const data = await Bun.file(
       import.meta.dir + "/../../fixtures/labcorp/reports/" + fixture.pdf,
     ).bytes();
-    const task = getDocument({
+    const task = await openPdf({
       data,
       standardFontDataUrl:
         import.meta.dir + "/../../node_modules/pdfjs-dist/standard_fonts/",
@@ -75,11 +75,13 @@ test("window pages 1–3 preserve physical pages 2–4 and their fragment IDs", 
   const data = await Bun.file(
     import.meta.dir + "/../../fixtures/labcorp/reports/" + reference.pdf,
   ).bytes();
-  const source = getDocument({ data });
+  const source = await openPdf({ data });
   try {
     const original = await source.promise;
     const pages = [2, 3, 4];
-    const window = getDocument({ data: await extractWindow(original, pages) });
+    const window = await openPdf({
+      data: await extractWindow(original, pages),
+    });
     try {
       const copy = await window.promise;
       expect(copy.numPages).toBe(pages.length);

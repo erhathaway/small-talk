@@ -9,6 +9,7 @@
 
 ## Fixture commands
 
+- Keep the standalone SDK builder in `scripts/fixtures/build-workflow.ts` aligned with the installed Workflow SDK. Leave PDF.js and native canvas external and verify an offline replay after upgrades.
 - Keep fixture downloads repeatable. Check existing files before fetching and verify new bytes before writing.
 - Keep `debug:inspect-pdf-evidence` offline. Use PDF.js for text, rendering, and page windows. Convert one-based page numbers to zero-based indices only at the extraction boundary. Compare copied pages before drawing overlays. Keep physical page numbers and fragment IDs tied to the original PDF. Treat known-row matches as fixture checks only.
 - Use `fixtures:extract-lab-results-from-pdf` for the standalone SDK. Keep fixture selection and the loopback listener in the runner. Use `--concurrency` for concurrent PDFs and `--page-concurrency` for pages per PDF. Both default to 4. Keep the listener open until active runs finish, including after a failure. Require an explicit `--live` for paid calls. Never recover live runs during offline replay.
@@ -24,5 +25,6 @@
 
 ## Database maintenance
 
+- Keep `db:check-migrations` isolated from the checkout database and hosted credentials. Upgrade a seeded base revision, repeat the migration and verify a clean install. Include any new seed or migration dependencies in the disposable copy.
 - Keep `db:setup` repeatable. Run `env:setup` to create `.env.local` only if absent. Never overwrite existing settings. Start the private cluster, preserve its private auth secret, migrate and seed both local profiles. Grant admin access only when adding the seed identity. Preserve intentional demotions. Hash demo passwords only for missing local credentials. Never provision them on hosted databases. Use the local target by default for migrations, seeding and introspection. Require `--hosted` for the direct Neon connection. Seed the admin as a provider and optionally create a separate hosted provider-only test profile. Keep seeding idempotent and reject mismatched synthetic account IDs. Copy only introspected TypeScript files into `generated/`.
 - Run `bun run db:remove-deleted-report-files` with an explicit `--local` or `--blob` storage choice. Remove only folders queued by database triggers. Leave failed entries for retry.

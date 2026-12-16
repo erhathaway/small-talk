@@ -99,7 +99,7 @@ if (workers > 1)
 const runId = new Date().toISOString().replaceAll(":", "-");
 const action = "extract-lab-results-from-pdf";
 const bundle = join(root, ".well-known/workflow/v1");
-// The package command runs “workflow build” first. It turns the marked
+// The package command runs build-workflow.ts first. It turns the marked
 // functions into runnable code and writes a directory of names called a
 // manifest. Look up the workflow ID there so the SDK starts the compiled
 // version of the function.

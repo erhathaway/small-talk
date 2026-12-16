@@ -28,6 +28,7 @@ Run checks from the repository root.
 - `bun run check` refreshes SvelteKit types and checks Svelte components.
 - `bun run lint` checks formatting with Prettier.
 - `bun test` runs the test suite.
+- `bun run db:check-migrations` runs the [required PR migration check](docs/sveltekit/07-deployment.md#required-pr-migration-check) in disposable PostgreSQL 18 clusters. Fetch `origin/main` first to test against the latest base.
 
 To preview the production build locally, run these commands in order.
 
@@ -187,8 +188,9 @@ The seed creates eight sample clients. It doesn’t set a password. See [first a
 ### 2. Connect Vercel and private storage
 
 1. [Import the Git repository](https://vercel.com/new) into Vercel. Select SvelteKit, keep the repository root as the project directory and use `bun install` and `bun run build`. Deploy once to get the stable production URL. Keep access restricted during setup.
-2. In Vercel Storage, create a [private Blob store](https://vercel.com/docs/vercel-blob/private-storage) for PDFs and extraction files. Connect it to the project’s Production environment with a read-write token. The app checks for `BLOB_READ_WRITE_TOKEN`. If the connection only supplies a store ID, follow the [token connection instructions](docs/sveltekit/03-authentication.md#hosted-configuration).
-3. Check that the Vercel team has AI Gateway credits and access to the [configured models](.env.example). Hosted calls use [Vercel OIDC](https://vercel.com/docs/ai-gateway/authentication-and-byok). Vercel runs the workflow with the app.
+2. In **Storage → Create Storage → Blob**, choose **Private**, name the store and select a region near the app. Use a dedicated store for production PDFs and extraction files.
+3. [Connect the store to Production](docs/sveltekit/07-deployment.md#private-blob-storage) with a read-write token. The default OIDC connection alone leaves uploads and Playground unavailable because both check for `BLOB_READ_WRITE_TOKEN`.
+4. Check that the Vercel team has AI Gateway credits and access to the [configured models](.env.example). Hosted calls use [Vercel OIDC](https://vercel.com/docs/ai-gateway/authentication-and-byok). The [Workflow SDK plugin](docs/sveltekit/07-deployment.md#workflow-deployment) builds and deploys workflows with SvelteKit. No separate deploy job is needed.
 
 ### 3. Configure the production environment
 
@@ -196,14 +198,14 @@ Under **Project Settings → Environment Variables**, select **Production** and 
 
 | Variable | Value |
 |---|---|
-| `APP_URL` | Stable HTTPS origin, such as `https://your-project.vercel.app` |
-| `DATABASE_URL` | Pooled Neon connection string |
+| `APP_URL` | Stable HTTPS origin for shared links, such as `https://your-project.vercel.app`. Defaults to the request origin. |
+| `DATABASE_URL` | Pooled URL for the same Neon branch and database you migrated |
 | `NEON_AUTH_BASE_URL` | Neon Auth base URL, including its full path |
-| `BLOB_READ_WRITE_TOKEN` | Read-write token for the private store |
+| `BLOB_READ_WRITE_TOKEN` | Private store token, with this exact variable name and no prefix |
 
-If you deploy under a different Vercel team, set `WORKFLOW_DASHBOARD_TEAM_SLUG` to the team slug from the Vercel dashboard URL for **Admin → Workflows** and **Storage**. For a different Neon project, set `NEON_PROJECT_ID` so **Admin → Database** opens its console.
+If you deploy under a different Vercel team, set `WORKFLOW_DASHBOARD_TEAM_SLUG` to the team slug from the Vercel dashboard URL for **Admin → Workflows** and **Storage**. For another private store, set `BLOB_DASHBOARD_STORE_ID` to its `store_` ID for **Admin → Storage**. For a different Neon project, set `NEON_PROJECT_ID` so **Admin → Database** opens its console.
 
-Keep the direct connection, seed IDs and local sign-in settings off Vercel. [Redeploy](https://vercel.com/docs/environment-variables/managing-environment-variables) so the production build picks up the changes.
+Keep seed IDs and local sign-in settings off Vercel. The app uses the pooled connection. Neon’s integration can also supply a direct URL for maintenance. [Redeploy](https://vercel.com/docs/environment-variables/managing-environment-variables) so the production build picks up the changes.
 
 ### 4. Connect registration and verify the deployment
 
@@ -212,7 +214,9 @@ Keep the direct connection, seed IDs and local sign-in settings off Vercel. [Red
 3. Sign in at `/login`. Confirm **Clients**, **Admin → Users** and **Admin → Playground** open. Approve a second test address under **Users** and check that it can register at `/register` without gaining admin access.
 4. Upload a Labcorp sample for a synthetic client. Wait for processing, then open a result’s PDF citation. **This check incurs AI Gateway charges.**
 
-For later releases, apply pending SQL with `bun run db:migrate --hosted` before deploying code that depends on it. The initial seed is a one-time step.
+### 5. Release database changes
+
+Vercel builds the app without running SQL. Before merging a change that depends on a new schema, follow the [production migration checklist](docs/sveltekit/07-deployment.md#production-migrations) from the reviewed revision. Run `bun run db:migrate --hosted` and verify the migration records in Neon. Seed only during initial setup.
 
 ## Managing Labcorp fixtures
 

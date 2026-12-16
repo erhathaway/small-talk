@@ -72,7 +72,13 @@ export const load: PageServerLoad = async (event) => {
   }
   const versions = await Promise.all(
     history.map(async ({ executionId, storage, ...row }) => {
-      const version = { ...row, available: storage === storageHere };
+      // A stored PDF can outlive a failed launch. Keep the SDK identifier
+      // private while letting the provider know they can reuse the PDF.
+      const version = {
+        ...row,
+        available: storage === storageHere,
+        started: !!executionId,
+      };
       if (version.status === "processing" && executionId && version.available) {
         let state;
         try {
