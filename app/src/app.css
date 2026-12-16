@@ -1,0 +1,28 @@
+:root {
+  --line: #dadbd6;
+  --muted: #575955;
+  background: #fafaf8;
+  color: #232421;
+  font:
+    100%/1.5 system-ui,
+    sans-serif;
+}
+
+body {
+  max-width: 58rem;
+  margin: 0 auto;
+  padding-inline: clamp(1.25rem, 5vw, 3rem);
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.045em;
+}
+
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}

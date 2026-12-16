@@ -70,6 +70,8 @@ small-talk/
 │   ├── 04-decisions.md
 │   ├── 05-open-questions.md
 │   ├── 06-hot-paths.md
+│   ├── sveltekit/
+│   │   └── 01-scaffold.md
 │   └── AGENTS.md
 │
 ├── generated/
@@ -114,7 +116,8 @@ small-talk/
 ├── README.md
 ├── bun.lock
 ├── package.json
-└── tsconfig.json
+├── tsconfig.json
+└── vite.config.ts
 ```
 
 ## Application boundaries
@@ -157,7 +160,7 @@ flowchart TB
 
 ### Web application
 
-Use Svelte 5 runes, component-scoped vanilla CSS, and global CSS custom properties. Use server load functions for initial data, form actions for mutations, and `+server.ts` endpoints for streaming and HTTP APIs. Keep server-only application code in `$lib/server`.
+Use Svelte 5 runes, component-scoped vanilla CSS, and global CSS custom properties. Use server load functions for initial data, form actions for mutations, and `+server.ts` endpoints for streaming and HTTP APIs. Keep server-only application code in server routes or `app/src/lib/server/`. SvelteKit 3 reads its settings from the Vite plugin in the [root configuration](../vite.config.ts). See the [application plan](sveltekit/01-scaffold.md) for the proposed UI phases.
 
 Resolve [Better Auth sessions](https://better-auth.com/docs/integrations/svelte-kit) in `hooks.server.ts` and populate request locals explicitly. Verify permissions on the server. Only developers may access extraction diagnostics at `/admin`, including its actions and endpoints.
 
@@ -177,7 +180,7 @@ Keep authorization, query, and mapping together in a focused operation. See the 
 
 ## Environment configuration
 
-SvelteKit and Bun scripts share a gitignored root `.env.local`. The [root environment template](../.env.example) lists the required keys. Validate required settings with Zod at each server entry point. Keep secrets server-side.
+SvelteKit and Bun scripts share a gitignored root `.env.local`. The [root environment template](../.env.example) lists service-specific keys. The sample route reads only fixture metadata and requires no credentials. Validate required settings with Zod at each server entry point. Keep secrets server-side.
 
 Use a development API key locally and Vercel OIDC for the internal deployment. The [AI Gateway credentials](https://vercel.com/docs/ai-gateway/authentication-and-byok) cover both chat and extraction. The three extraction slots select independent models. Keep prompts and tools in `workflow/` and `chat/`.
 
@@ -241,19 +244,13 @@ Use the official Svelte MCP for Svelte development. Use Vercel, Neon, and GitHub
 
 Run `bun test` from the repository root. Use TypeScript test files and import helpers such as `test`, `expect`, and `describe` from `bun:test`. The same command covers all directories without a package script.
 
-### Proposed root scripts
+### Root commands
 
-Check the root manifest for available scripts before running these proposed commands.
+Use the [local setup instructions](../README.md#local-setup) for startup, checks, and production preview. The root `prepare` script generates route types on install. Run `bun run format` to apply Prettier to source and configuration files. Markdown and generated definitions are excluded.
+
+### Proposed database and parser scripts
 
 ```bash
-bun run dev
-bun run build
-bun run preview
-
-bun run format
-bun run lint
-bun run check
-
 bun run db:migrate
 bun run db:pull
 bun run db:seed
