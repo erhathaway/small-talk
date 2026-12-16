@@ -14,7 +14,7 @@ These five topics have the greatest impact on the initial schema and application
 | 2 | [Extraction consensus](#2-extraction-consensus) | When can we accept a field as reported? |
 | 3 | [Report lifecycle](#3-report-lifecycle) | What survives reprocessing, correction, and deletion? |
 | 4 | [Chat and memory](#4-chat-and-memory) | What context belongs to a thread? |
-| 5 | [Admin and provider permissions](#7-admin-and-provider-permissions) | How do admin and developer roles overlap? |
+| 5 | [Admin and provider permissions](#7-admin-and-provider-permissions) | Can admins revoke provider access? |
 
 Other MVP topics include [background analysis](#5-background-analysis), [client context](#6-client-context), and the [provider workspace](#8-provider-workspace). [Deferred topics](#9-functional-nutrition-knowledge) can wait.
 
@@ -86,11 +86,10 @@ All profile fields are optional. Providers can add fields beyond the initial set
 
 ## 7. Admin and provider permissions
 
-Only admins can invite providers. Only developers can inspect extraction diagnostics.
+Admins are providers with access to invitations and developer diagnostics. The [authentication design](auth/01-design.md) covers both invitation and direct account creation.
 
-- [ ] Are admin and developer separate roles?
-- [ ] How should we finalize [provider registration](sveltekit/03-authentication.md#invitation-and-registration) if Neon creates the account but the application transaction fails?
-- [ ] Can admins revoke provider access?
+- [ ] Which operators should be able to create accounts if Neon requires its separate admin role? Which signed events fire for admin-created accounts?
+- [ ] Should admins be able to suspend access temporarily while preserving a provider’s data?
 - [ ] Can developers rerun individual model extractions or resolve disagreements?
 
 ## 8. Provider workspace

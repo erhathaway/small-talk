@@ -4,7 +4,7 @@ A PDF records what the laboratory reported. An extraction is a versioned reading
 
 ## Providers and clients
 
-The internal MVP opens reports first and offers chat on demand. Provider registration requires an admin invitation. Use [Neon Auth](sveltekit/03-authentication.md) for email and password sign-in without MFA. A provider signs in, selects a client, reviews that client’s reports, and chats about the results. The person using Small Talk and the person whose bloodwork appears in the PDF have distinct identities.
+The internal MVP opens reports first and offers chat on demand. Provider self-registration requires an admin invitation. The [authentication design](auth/01-design.md) also describes accounts created directly by an admin. Use [Better Auth locally and Neon Auth on deployments](sveltekit/03-authentication.md) for email and password sign-in without MFA. A provider signs in, selects a client, reviews that client’s reports, and chats about the results. The person using Small Talk and the person whose bloodwork appears in the PDF have distinct identities.
 
 | Identifier | Meaning | How the server resolves it |
 |---|---|---|
@@ -12,7 +12,7 @@ The internal MVP opens reports first and offers chat on demand. Provider registr
 | `providerId` | The professional managing the client record | Verify that a provider profile exists for the signed-in user. |
 | `clientId` | The person whose labs are under review | Load the selected client within the provider’s authorized records. |
 
-An account can hold independent administrator and provider roles. The same managed user ID can appear in both `administrators` and `providers`. Only the provider profile and client assignment authorize access to lab reports.
+Every active user has a provider profile. An admin has an additional `administrators` row referencing that same provider ID. Admin access adds invitation management and extraction diagnostics. It never grants access to another provider’s clients or lab reports.
 
 Each client record has one managing provider through `clients.provider_id`. A provider can manage many clients. A client can have a full lab history without a login.
 
@@ -158,7 +158,7 @@ if (version.status === "ready" || version.status === "ready_with_issues") {
 }
 ```
 
-Persist results transactionally and make writes idempotent per version. Preserve earlier results, citations, and corrections. A partially readable PDF can still yield useful observations. Show providers the field uncertainty. Restrict model outputs, issue queues, and diagnostics to developers at `/admin`.
+Persist results transactionally and make writes idempotent per version. Preserve earlier results, citations, and corrections. A partially readable PDF can still yield useful observations. Show providers the field uncertainty. Restrict model outputs, issue queues, and diagnostics to admins at `/admin`.
 
 ## Field contract
 
@@ -250,11 +250,11 @@ See [reprocessing questions](05-open-questions.md#2-extraction-consensus) for co
 
 ### Deletion and audit history
 
-Providers can delete their own accounts. Delete the managed identity through Neon Auth. Use foreign keys with `ON DELETE CASCADE` for owned application rows, including provider profiles, clients, context, reports, extraction versions, results, corrections, conversations, messages, and audit entries. Shared biomarker references survive. Deleting a client removes only that client’s dependent data.
+Providers can delete their own accounts. Admins can [manage and delete other providers](auth/01-design.md#managing-users). Preserve at least one administrator. Delete the identity through local Better Auth or hosted Neon Auth. Use foreign keys with `ON DELETE CASCADE` for owned application rows, including provider profiles, clients, context, reports, extraction versions, results, corrections, conversations, messages, and audit entries. Shared biomarker references survive. Deleting a client removes only that client’s dependent data.
 
 Use database triggers for application write auditing. Correction history stays immutable while the parent exists. A cascade removes that history along with the parent. Triggers must allow these cascades and avoid recreating deleted data in the audit log.
 
-Collect private file keys before deleting their database references. Remove the corresponding Blob files separately and handle failed removals. In-flight workflows must check that their owner still exists before saving results.
+Queue private file keys and owner IDs in the deletion transaction. Read that queue after the cascade commits. Remove the corresponding Blob files separately and handle failed removals. In-flight workflows must check that their owner still exists before saving results.
 
 ## Future white-label client portal
 

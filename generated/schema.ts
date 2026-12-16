@@ -1,4 +1,4 @@
-import { pgTable, pgSchema, uuid, text, boolean, timestamp, foreignKey, unique, check, index, jsonb, integer } from "drizzle-orm/pg-core"
+import { pgTable, pgSchema, uniqueIndex, check, uuid, text, boolean, timestamp, foreignKey, unique, index, jsonb, integer } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 export const neonAuth = pgSchema("neon_auth");
@@ -16,7 +16,10 @@ export const userInNeonAuth = neonAuth.table("user", {
 	banned: boolean(),
 	banReason: text(),
 	banExpires: timestamp({ withTimezone: true, mode: 'string' }),
-});
+}, (table) => [
+	uniqueIndex("local_user_email").using("btree", sql`lower(email)`),
+	check("reserved_local_email", sql`((lower(TRIM(BOTH FROM email)) <> 'admin@example.invalid'::text) OR (id = '6732ce05-522d-4cc3-a84f-c40e8478fa16'::uuid)) AND ((lower(TRIM(BOTH FROM email)) <> 'provider@example.invalid'::text) OR (id = 'a4850dec-8e67-47fe-a686-cf9037507078'::uuid))`),
+]);
 
 export const schemaMigrations = pgTable("schema_migrations", {
 	name: text().primaryKey().notNull(),
@@ -29,7 +32,7 @@ export const administrators = pgTable("administrators", {
 }, (table) => [
 	foreignKey({
 			columns: [table.id],
-			foreignColumns: [userInNeonAuth.id],
+			foreignColumns: [providers.id],
 			name: "administrators_id_fkey"
 		}).onDelete("cascade"),
 ]);
@@ -44,26 +47,17 @@ export const providers = pgTable("providers", {
 		}).onDelete("cascade"),
 ]);
 
-export const providerInvitations = pgTable("provider_invitations", {
-	email: text().primaryKey().notNull(),
-	invitedBy: uuid("invited_by"),
-	invitedAt: timestamp("invited_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-	acceptedBy: uuid("accepted_by"),
-	acceptedAt: timestamp("accepted_at", { withTimezone: true, mode: 'string' }),
+export const developmentIdentities = pgTable("development_identities", {
+	role: text().primaryKey().notNull(),
+	userId: uuid("user_id").notNull(),
 }, (table) => [
 	foreignKey({
-			columns: [table.invitedBy],
-			foreignColumns: [administrators.id],
-			name: "provider_invitations_invited_by_fkey"
-		}).onDelete("set null"),
-	foreignKey({
-			columns: [table.acceptedBy],
-			foreignColumns: [providers.id],
-			name: "provider_invitations_accepted_by_fkey"
+			columns: [table.userId],
+			foreignColumns: [userInNeonAuth.id],
+			name: "development_identities_user_id_fkey"
 		}).onDelete("cascade"),
-	unique("provider_invitations_accepted_by_key").on(table.acceptedBy),
-	check("provider_invitations_email_check", sql`email = lower(TRIM(BOTH FROM email))`),
-	check("provider_invitations_check", sql`(accepted_by IS NULL) = (accepted_at IS NULL)`),
+	unique("development_identities_user_id_key").on(table.userId),
+	check("development_identities_role_check", sql`role = ANY (ARRAY['provider'::text, 'admin'::text])`),
 ]);
 
 export const clients = pgTable("clients", {
@@ -79,19 +73,6 @@ export const clients = pgTable("clients", {
 			name: "clients_provider_id_fkey"
 		}).onDelete("cascade"),
 	unique("clients_provider_id_id_key").on(table.providerId, table.id),
-]);
-
-export const developmentIdentities = pgTable("development_identities", {
-	role: text().primaryKey().notNull(),
-	userId: uuid("user_id").notNull(),
-}, (table) => [
-	foreignKey({
-			columns: [table.userId],
-			foreignColumns: [userInNeonAuth.id],
-			name: "development_identities_user_id_fkey"
-		}).onDelete("cascade"),
-	unique("development_identities_user_id_key").on(table.userId),
-	check("development_identities_role_check", sql`role = ANY (ARRAY['provider'::text, 'admin'::text])`),
 ]);
 
 export const accessAudit = pgTable("access_audit", {
@@ -194,10 +175,38 @@ export const labDocuments = pgTable("lab_documents", {
 	check("lab_documents_storage_check", sql`storage = ANY (ARRAY['local'::text, 'blob'::text])`),
 ]);
 
+export const providerInvitations = pgTable("provider_invitations", {
+	email: text().primaryKey().notNull(),
+	invitedBy: uuid("invited_by"),
+	invitedAt: timestamp("invited_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	acceptedBy: uuid("accepted_by"),
+	acceptedAt: timestamp("accepted_at", { withTimezone: true, mode: 'string' }),
+	requestedAdmin: boolean("requested_admin").default(false).notNull(),
+	createdByAdmin: boolean("created_by_admin").default(false).notNull(),
+	requestId: uuid("request_id").defaultRandom().notNull(),
+	grantConsumedAt: timestamp("grant_consumed_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	foreignKey({
+			columns: [table.acceptedBy],
+			foreignColumns: [providers.id],
+			name: "provider_invitations_accepted_by_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.invitedBy],
+			foreignColumns: [providers.id],
+			name: "provider_invitations_invited_by_fkey"
+		}).onDelete("set null"),
+	unique("provider_invitations_accepted_by_key").on(table.acceptedBy),
+	check("provider_invitations_email_check", sql`email = lower(TRIM(BOTH FROM email))`),
+	check("provider_invitations_check", sql`(accepted_by IS NULL) = (accepted_at IS NULL)`),
+]);
+
 export const pendingFileDeletions = pgTable("pending_file_deletions", {
 	documentId: uuid("document_id").primaryKey().notNull(),
 	queuedAt: timestamp("queued_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	storage: text().default('local').notNull(),
+	providerId: uuid("provider_id"),
+	clientId: uuid("client_id"),
 }, (table) => [
 	check("pending_file_deletions_storage_check", sql`storage = ANY (ARRAY['local'::text, 'blob'::text])`),
 ]);

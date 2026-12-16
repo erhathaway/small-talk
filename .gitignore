@@ -18,6 +18,8 @@ dist/
 # Only explicitly reviewed sample PDFs belong in Git.
 /fixtures/labcorp/reports/*.pdf
 
+/.postgres/
+
 # Local workflow data and caches
 /outputs/
 .workflow/

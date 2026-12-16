@@ -1,39 +1,39 @@
 import { relations } from "drizzle-orm/relations";
-import { userInNeonAuth, administrators, providers, providerInvitations, clients, developmentIdentities, accessAudit, labDocuments, labExtractions, resultCorrections, labAudit } from "./schema";
+import { providers, administrators, userInNeonAuth, developmentIdentities, clients, accessAudit, labDocuments, labExtractions, resultCorrections, labAudit, providerInvitations } from "./schema";
 
-export const administratorsRelations = relations(administrators, ({one, many}) => ({
-	userInNeonAuth: one(userInNeonAuth, {
+export const administratorsRelations = relations(administrators, ({one}) => ({
+	provider: one(providers, {
 		fields: [administrators.id],
+		references: [providers.id]
+	}),
+}));
+
+export const providersRelations = relations(providers, ({one, many}) => ({
+	administrators: many(administrators),
+	userInNeonAuth: one(userInNeonAuth, {
+		fields: [providers.id],
 		references: [userInNeonAuth.id]
 	}),
-	providerInvitations: many(providerInvitations),
+	clients: many(clients),
+	resultCorrections: many(resultCorrections),
+	providerInvitations_acceptedBy: many(providerInvitations, {
+		relationName: "providerInvitations_acceptedBy_providers_id"
+	}),
+	providerInvitations_invitedBy: many(providerInvitations, {
+		relationName: "providerInvitations_invitedBy_providers_id"
+	}),
 }));
 
 export const userInNeonAuthRelations = relations(userInNeonAuth, ({many}) => ({
-	administrators: many(administrators),
 	providers: many(providers),
 	developmentIdentities: many(developmentIdentities),
 	accessAudits: many(accessAudit),
 }));
 
-export const providersRelations = relations(providers, ({one, many}) => ({
+export const developmentIdentitiesRelations = relations(developmentIdentities, ({one}) => ({
 	userInNeonAuth: one(userInNeonAuth, {
-		fields: [providers.id],
+		fields: [developmentIdentities.userId],
 		references: [userInNeonAuth.id]
-	}),
-	providerInvitations: many(providerInvitations),
-	clients: many(clients),
-	resultCorrections: many(resultCorrections),
-}));
-
-export const providerInvitationsRelations = relations(providerInvitations, ({one}) => ({
-	administrator: one(administrators, {
-		fields: [providerInvitations.invitedBy],
-		references: [administrators.id]
-	}),
-	provider: one(providers, {
-		fields: [providerInvitations.acceptedBy],
-		references: [providers.id]
 	}),
 }));
 
@@ -44,13 +44,6 @@ export const clientsRelations = relations(clients, ({one, many}) => ({
 	}),
 	labAudits: many(labAudit),
 	labDocuments: many(labDocuments),
-}));
-
-export const developmentIdentitiesRelations = relations(developmentIdentities, ({one}) => ({
-	userInNeonAuth: one(userInNeonAuth, {
-		fields: [developmentIdentities.userId],
-		references: [userInNeonAuth.id]
-	}),
 }));
 
 export const accessAuditRelations = relations(accessAudit, ({one}) => ({
@@ -96,5 +89,18 @@ export const labAuditRelations = relations(labAudit, ({one}) => ({
 	labDocument: one(labDocuments, {
 		fields: [labAudit.documentId],
 		references: [labDocuments.id]
+	}),
+}));
+
+export const providerInvitationsRelations = relations(providerInvitations, ({one}) => ({
+	provider_acceptedBy: one(providers, {
+		fields: [providerInvitations.acceptedBy],
+		references: [providers.id],
+		relationName: "providerInvitations_acceptedBy_providers_id"
+	}),
+	provider_invitedBy: one(providers, {
+		fields: [providerInvitations.invitedBy],
+		references: [providers.id],
+		relationName: "providerInvitations_invitedBy_providers_id"
 	}),
 }));

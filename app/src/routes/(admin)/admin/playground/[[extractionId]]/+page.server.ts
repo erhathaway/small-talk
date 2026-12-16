@@ -14,7 +14,10 @@ import {
   index,
   record,
 } from "../../../../../lib/server/extractions";
-import { samples } from "../../../../../../../fixtures/labcorp/samples";
+import {
+  fixtures,
+  fixturePdf,
+} from "../../../../../lib/server/labcorp-samples";
 import { pdfJob } from "../../../../../../../types/pdf-workflow";
 import { extractionRun } from "../../../../../../../types/extraction-run";
 import {
@@ -32,12 +35,6 @@ import {
 } from "../../../../../../../workflow/extract-lab-results-from-pdf/artifacts";
 import type { Actions, PageServerLoad } from "./$types";
 
-// Vite embeds reviewed samples in the server bundle. They never need a
-// public upload URL or a checkout on the deployed function's filesystem.
-const files = import.meta.glob<string>(
-  "../../../../../../../fixtures/labcorp/reports/*.pdf",
-  { query: "?inline", import: "default", eager: true },
-);
 const models = Array.from(
   { length: 3 },
   (_, i) =>
@@ -82,10 +79,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
     ...review,
     models,
     visualModel,
-    fixtures: samples.map(({ id, name }) => ({
-      id,
-      name: name.replaceAll("-", " "),
-    })),
+    fixtures,
   };
 };
 
@@ -93,7 +87,7 @@ const settings = z.object({
   source: z.string().min(1),
   slots: z.enum(["1", "3"]),
   pages: z.coerce.number().int().min(1).max(16),
-  concurrency: z.coerce.number().int().min(1).max(samples.length),
+  concurrency: z.coerce.number().int().min(1).max(fixtures.length),
 });
 
 export const actions: Actions = {
@@ -127,22 +121,15 @@ export const actions: Actions = {
         error(409, "The saved PDF has changed.");
       inputs.push({ name: previous.name, fixture: previous.fixture, bytes });
     } else {
-      for (const sample of samples.filter(
-        (s) => source === "all" || source === s.id,
-      )) {
-        const name = sample.id + "-" + sample.name + ".pdf";
-        const uri = Object.entries(files).find(([path]) =>
-          path.endsWith("/" + name),
-        )?.[1];
-        if (!uri) error(500, "Fixture unavailable.");
-        const bytes = Buffer.from(uri.split(",")[1], "base64");
-        if (hash(bytes) !== sample.sha256)
-          error(500, "Fixture checksum mismatch.");
-        inputs.push({
-          name: sample.name.replaceAll("-", " "),
-          fixture: sample.id,
-          bytes,
-        });
+      for (const sample of fixtures) {
+        if (source !== "all" && source !== sample.id) continue;
+        const pdf = fixturePdf(sample.id);
+        if (pdf)
+          inputs.push({
+            name: sample.name,
+            fixture: sample.id,
+            bytes: pdf.bytes,
+          });
       }
     }
     if (
@@ -194,6 +181,6 @@ export const actions: Actions = {
         ),
       ),
     );
-    redirect(303, "/admin/extractions/" + jobs[0].documentId);
+    redirect(303, "/admin/playground/" + jobs[0].documentId);
   },
 };

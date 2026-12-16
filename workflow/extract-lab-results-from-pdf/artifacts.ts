@@ -119,7 +119,12 @@ export async function read(path: string) {
 
 export function reportDirectory(id: string, local: boolean) {
   const key = join("provider-reports", z.uuid().parse(id));
-  return local ? join(process.cwd(), "outputs", key) : key;
+  if (!local) return key;
+  // Vite drops the filesystem path from the production bundle. Otherwise
+  // Vercel's file tracer copies local reports into the server function.
+  if (import.meta.env?.PROD === true)
+    throw new Error("Local reports are unavailable in hosted builds.");
+  return join(process.cwd(), "outputs", key);
 }
 
 export async function removeReportFiles(id: string, local: boolean) {

@@ -4,7 +4,7 @@ These constraints apply to the internal demo. See the [domain model](02-domain-m
 
 ## Major limitation — unassigned pages can leave reports incomplete
 
-**A provider can see an incomplete report even when extraction finds every result.** If a page lacks enough evidence to identify its specimen, its results stay outside the structured report and cannot support chat answers about that report. Providers can inspect the original PDF. Only developers can review the unassigned results.
+**A provider can see an incomplete report even when extraction finds every result.** If a page lacks enough evidence to identify its specimen, its results stay outside the structured report and cannot support chat answers about that report. Providers can inspect the original PDF. Only admins can review the unassigned results.
 
 In the [Labcorp sample with an unassigned appendix](pdf-extraction-workflow/03-limitations.md#unassigned-pages), two printed results remain outside the report.
 
@@ -23,7 +23,7 @@ The MVP omits Neon branch management, CI/CD, deploy previews, smoke tests, evalu
 
 ## Extraction review
 
-Only developers can inspect extractions, model disagreements, and potential issues in `/admin`. Providers cannot review the extraction issue queue. They can see when a field is uncertain, inspect the original PDF, correct a result, or request reprocessing.
+Only admins can inspect extractions, model disagreements, and potential issues in `/admin`. Providers without admin access cannot review the extraction issue queue. They can see when a field is uncertain, inspect the original PDF, correct a result, or request reprocessing.
 
 ## Duplicate uploads
 

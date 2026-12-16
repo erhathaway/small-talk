@@ -5,11 +5,7 @@ import { error, fail, redirect } from "@sveltejs/kit";
 import { getRun } from "workflow/api";
 import { z } from "zod";
 import { getClient } from "../../../../../../../domain/access";
-import {
-  saveClient,
-  deleteClient,
-  ownedUploads,
-} from "../../../../../../../domain/clients";
+import { saveClient, deleteClient } from "../../../../../../../domain/clients";
 import { clientReports } from "../../../../../../../domain/reports";
 import { demoClientId } from "../../../../../../../types/auth";
 import {
@@ -20,6 +16,10 @@ import {
   maxPdfBytes,
 } from "../../../../../../../types/client";
 import { join } from "node:path";
+import {
+  fixtures,
+  fixturePdf,
+} from "../../../../../lib/server/labcorp-samples";
 import {
   hash,
   exists,
@@ -93,8 +93,27 @@ export const load: PageServerLoad = async (event) => {
   const id = event.url.searchParams.get("version") ?? versions[0]?.id;
   const selected = versions.find((v) => v.id === id);
   if (id && !selected) error(404);
-  const current = id ? await reports.find(id) : null;
-  if (id && !current) error(404);
+  const overview = event.url.searchParams.get("tab") === "overview";
+  const current = id && !overview ? await reports.find(id) : null;
+  if (id && !overview && !current) error(404);
+
+  // The table projection strips diagnostics and raw page text. Keep each
+  // upload's flag, range and citations together, including for repeated tests.
+  const completed = overview ? await reports.overview() : [];
+  const readings = versions.flatMap((version) => {
+    const saved = completed.find((run) => run.id === version.id);
+    if (!saved) return [];
+    const table = reportTable(saved.result);
+    return [
+      {
+        version,
+        reports: table.reports,
+        uncertain:
+          saved.status === "ready_with_issues" || table.issues.length > 0,
+        corrections: saved.corrections,
+      },
+    ];
+  });
   // A worker may finish between the history query and the result query.
   // Show the warning from the same snapshot as the values on screen.
   if (selected && current) selected.status = current.status;
@@ -112,6 +131,8 @@ export const load: PageServerLoad = async (event) => {
       context: clientContext.parse(client.context),
       sample: client.id === demoClientId,
     },
+    fixtures,
+    readings,
     versions,
     original,
     selected: id,
@@ -134,13 +155,34 @@ export const actions: Actions = {
     const { reports } = await open(event);
     const problem = configured();
     if (problem) return fail(503, { message: problem });
-    const file = (await event.request.formData()).get("pdf");
-    if (!(file instanceof File) || !file.size || file.size > maxPdfBytes)
+    // A fixture is a real upload. Resolve its bytes here, then follow the
+    // same ownership, duplicate, storage and workflow path as a local file.
+    const form = await event.request.formData();
+    const file = form.get("pdf");
+    const fixture = form.get("fixture");
+    if (
+      form.getAll("pdf").length > 1 ||
+      form.getAll("fixture").length > 1 ||
+      (file && fixture !== null)
+    )
+      return fail(400, { message: "Choose one file or one sample." });
+    let filename: string;
+    let bytes: Buffer;
+    if (typeof fixture === "string") {
+      const sample = fixturePdf(fixture);
+      if (!sample) return fail(400, { message: "Choose a Labcorp sample." });
+      ({ filename, bytes } = sample);
+    } else {
+      if (!(file instanceof File) || !file.size || file.size > maxPdfBytes)
+        return fail(400, { message: "Choose a PDF up to 4 MB." });
+      filename = file.name;
+      bytes = Buffer.from(await file.arrayBuffer());
+    }
+    if (bytes.length > maxPdfBytes)
       return fail(400, { message: "Choose a PDF up to 4 MB." });
-    const bytes = Buffer.from(await file.arrayBuffer());
     const input = newDocument.safeParse({
       storage: dev ? "local" : "blob",
-      filename: file.name,
+      filename,
       sha256: hash(bytes),
     });
     if (!input.success || bytes.subarray(0, 5).toString() !== "%PDF-")
@@ -221,13 +263,17 @@ export const actions: Actions = {
       });
     if (!(await saveClient(db, user, profile.data, client.id))) error(404);
     // Keep the reviewed version selected, unless another tab removed it.
+    const destination = new URL(event.url.pathname, event.url);
+    const tab = form.get("tab");
+    if (tab === "details" || tab === "overview")
+      destination.searchParams.set("tab", tab);
     const version = z.uuid().safeParse(form.get("version"));
     if (
       version.success &&
       (await reports.list()).some((row) => row.id === version.data)
     )
-      redirect(303, event.url.pathname + "?version=" + version.data);
-    redirect(303, event.url.pathname);
+      destination.searchParams.set("version", version.data);
+    redirect(303, destination.pathname + destination.search);
   },
   remove: async (event) => {
     const { reports } = await open(event);
@@ -244,9 +290,8 @@ export const actions: Actions = {
     const form = await event.request.formData();
     if (form.get("confirm") !== "DELETE")
       return fail(400, { message: "Type DELETE to confirm." });
-    const uploads = await ownedUploads(db, user, client.id);
     if (!(await deleteClient(db, user, client.id))) error(404);
-    await cleanup(uploads);
+    await cleanup({ providerId: user.id, clientId: client.id });
     redirect(303, "/clients");
   },
 };

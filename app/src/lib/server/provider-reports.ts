@@ -8,6 +8,7 @@ import { database } from "./database";
 import {
   bindExecution,
   cleanDeletedFiles,
+  queuedUploads,
   finishExtraction,
 } from "../../../../domain/extraction-jobs";
 import type { ReportReservation } from "../../../../types/client";
@@ -62,9 +63,16 @@ export async function launch(
 // Rows have already been deleted when this runs. Only the matching store
 // can clear queued files. A partial failure must not suggest that the
 // provider can still open or restore the deleted records.
-export async function cleanup(uploads: { id: string; storage: string }[]) {
+export async function cleanup(
+  scope:
+    | { id: string; storage: string }[]
+    | { providerId: string; clientId?: string },
+) {
   const storage = dev ? "local" : "blob";
   try {
+    const uploads = Array.isArray(scope)
+      ? scope
+      : await queuedUploads(database(), scope);
     await cleanDeletedFiles(
       database(),
       storage,

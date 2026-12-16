@@ -3,19 +3,21 @@
   import Check from "@lucide/svelte/icons/check";
   import Clock from "@lucide/svelte/icons/clock";
   import type { PageData } from "./$types";
-  let { invitations }: { invitations: PageData["invitations"] } = $props();
+  let { users, canManage }: { users: PageData["users"]; canManage: boolean } =
+    $props();
+  import UserActions from "./UserActions.svelte";
   const statuses = ["All", "Pending", "Registered"] as const;
   let filter = $state<(typeof statuses)[number]>("All");
   let search = $state("");
-  let pending = $derived(invitations.filter((item) => !item.acceptedAt).length);
+  let pending = $derived(users.filter((item) => !item.registered).length);
   let counts = $derived({
-    All: invitations.length,
+    All: users.length,
     Pending: pending,
-    Registered: invitations.length - pending,
+    Registered: users.length - pending,
   });
   let visible = $derived(
-    invitations.filter((item) => {
-      const status = item.acceptedAt ? "Registered" : "Pending";
+    users.filter((item) => {
+      const status = item.registered ? "Registered" : "Pending";
       return (
         (filter === "All" || filter === status) &&
         item.email.includes(search.trim().toLowerCase())
@@ -30,9 +32,9 @@
   });
 </script>
 
-<section aria-label="Invitation history">
+<section aria-label="Users">
   <div class="tools">
-    <div class="filters" role="group" aria-label="Filter invitations">
+    <div class="filters" role="group" aria-label="Filter users">
       {#each statuses as status (status)}
         <button
           aria-pressed={filter === status}
@@ -46,7 +48,7 @@
       <Search /><input
         type="search"
         placeholder="Search email"
-        aria-label="Search invitations by email"
+        aria-label="Search users by email"
         bind:value={search}
       />
     </label>
@@ -54,26 +56,44 @@
   {#if visible.length}
     <table>
       <thead>
-        <tr><th>Provider email</th><th>Approved</th><th>Status</th></tr>
+        <tr>
+          <th>Email</th><th>Added</th><th>Status</th><th aria-label="Actions"
+          ></th>
+        </tr>
       </thead>
       <tbody>
-        {#each visible as item (item.email)}
+        {#each visible as item (item.directoryId ?? item.requestId)}
           <tr>
-            <td>{item.email}</td>
             <td>
-              <time datetime={new Date(item.invitedAt).toISOString()}>
-                {date.format(new Date(item.invitedAt))}
+              {item.email}
+              <small>
+                {item.self
+                  ? "You"
+                  : !item.requestId
+                    ? "Account"
+                    : item.createdByAdmin
+                      ? "Direct account"
+                      : "Invitation"} · {item.admin
+                  ? "Provider + Admin"
+                  : item.requestedAdmin
+                    ? "Admin requested"
+                    : "Provider"}
+              </small>
+            </td>
+            <td>
+              <time datetime={new Date(item.date).toISOString()}>
+                {date.format(new Date(item.date))}
               </time>
             </td>
             <td>
-              {#if item.acceptedAt}<span
-                  class="badge"
-                  title={"Registered " + date.format(new Date(item.acceptedAt))}
-                >
+              {#if item.registered}<span class="badge">
                   <Check />Registered
                 </span>{:else}<span class="badge waiting">
                   <Clock />Pending
                 </span>{/if}
+            </td>
+            <td>
+              {#if canManage && !item.self}<UserActions {item} />{/if}
             </td>
           </tr>
         {/each}
@@ -81,9 +101,8 @@
     </table>
   {:else}
     <div class="empty" role="status">
-      {#if !invitations.length}No invitations yet. Approved addresses will
-        appear here.
-      {:else}No matching invitations. <button
+      {#if !users.length}No users yet. Approved addresses will appear here.
+      {:else}No matching users. <button
           onclick={() => {
             filter = "All";
             search = "";
@@ -96,6 +115,11 @@
 </section>
 
 <style>
+  small {
+    display: block;
+    color: var(--muted);
+    margin-top: 0.2rem;
+  }
   section {
     margin-top: 2.25rem;
   }
@@ -184,7 +208,12 @@
   th:nth-child(2) {
     width: 8rem;
   }
-  th:last-child {
+  th:last-child,
+  td:last-child {
+    width: 2.6rem;
+    text-align: right;
+  }
+  th:nth-child(3) {
     width: 7rem;
     text-align: right;
     padding-right: 0.7rem;
@@ -241,7 +270,7 @@
     }
     tr {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-columns: minmax(0, 1fr) auto auto;
       align-items: center;
       gap: 0.3rem 0.7rem;
       padding: 1rem 0;
@@ -252,11 +281,15 @@
       border: 0;
     }
     td:last-child {
+      grid-column: 3;
+      grid-row: 1/3;
+    }
+    td:nth-child(3) {
       grid-column: 2;
       grid-row: 1/3;
     }
     td:nth-child(2)::before {
-      content: "Approved ";
+      content: "Added ";
     }
   }
 </style>

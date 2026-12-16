@@ -40,14 +40,9 @@
   });
 </script>
 
-<svelte:head><title>PDF extractions · Small Talk</title></svelte:head>
+<svelte:head><title>Extractions Playground · Small Talk</title></svelte:head>
 <div class="heading">
-  <div>
-    <h1>PDF extractions</h1>
-    <span>
-      Review synthetic reports and trace the evidence behind each result.
-    </span>
-  </div>
+  <h1>Extractions Playground</h1>
   <RunDialog bind:this={dialog} {data} />
 </div>
 {#if !selected}
@@ -60,13 +55,13 @@
     </span>
   </div>
 {:else}
-  {@const base = "/admin/extractions/" + selected.id}
+  {@const base = "/admin/playground/" + selected.id}
   <div class="workspace">
     <nav aria-label="Run history">
       <h2>Run history <span>{data.runs.length}</span></h2>
       {#each data.runs as run (run.id)}
         <a
-          href={"/admin/extractions/" + run.id}
+          href={"/admin/playground/" + run.id}
           aria-current={selected.id === run.id ? "page" : undefined}
         >
           <strong>{run.name}</strong>
@@ -255,7 +250,6 @@
     margin-bottom: 1.6rem;
     gap: 1rem;
   }
-  .heading span,
   .empty span,
   small,
   nav h2 span {

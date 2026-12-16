@@ -1,20 +1,36 @@
 import { expect, test } from "bun:test";
 import { generateKeyPairSync, sign } from "node:crypto";
+import {
+  identity,
+  developmentAccount,
+  onboarding,
+  registration,
+  verifiedGrant,
+} from "../../../../types/auth";
 import { allowDevelopment } from "./development";
 import { verifyWebhook } from "./webhook";
 
-test("development identities require explicit opt-in and a direct local connection", () => {
-  expect(allowDevelopment("true", undefined, "::1", "localhost")).toBe(true);
-  expect(allowDevelopment(undefined, undefined, "::1", "localhost")).toBe(
+test("both development modes require a direct local connection", () => {
+  expect(allowDevelopment(undefined, "::1", "localhost")).toBe(true);
+  expect(allowDevelopment("1", "::1", "localhost")).toBe(false);
+  expect(allowDevelopment(undefined, "192.0.2.1", "localhost")).toBe(false);
+  expect(allowDevelopment(undefined, "127.0.0.1", "demo.example.com")).toBe(
     false,
   );
-  expect(allowDevelopment("true", "1", "::1", "localhost")).toBe(false);
-  expect(allowDevelopment("true", undefined, "192.0.2.1", "localhost")).toBe(
+});
+
+test("admin adds provider permissions and is the local bypass default", () => {
+  const id = crypto.randomUUID();
+  expect(developmentAccount.parse(undefined)).toBe("admin");
+  expect(developmentAccount.parse("provider")).toBe("provider");
+  expect(developmentAccount.safeParse("unknown").success).toBe(false);
+  expect(identity.safeParse({ id, admin: true, provider: false }).success).toBe(
     false,
   );
-  expect(
-    allowDevelopment("true", undefined, "127.0.0.1", "demo.example.com"),
-  ).toBe(false);
+  for (const admin of [true, false])
+    expect(identity.safeParse({ id, admin, provider: true }).success).toBe(
+      true,
+    );
 });
 
 test("Neon signatures bind the raw event and timestamp", async () => {
@@ -82,4 +98,41 @@ test("Neon signatures bind the raw event and timestamp", async () => {
     ),
   ).toBeNull();
   expect(await verifyWebhook(new Request(url), url, load)).toBeNull();
+});
+
+test("only admin onboarding can request permissions, registration strips them", () => {
+  const input = {
+    email: " Guest@example.invalid ",
+    name: "Guest",
+    password: "example-password",
+    role: "admin",
+    mode: "invite",
+  };
+  expect(registration.parse(input)).toEqual({
+    name: "Guest",
+    email: "guest@example.invalid",
+    password: input.password,
+  });
+  expect(onboarding.parse(input)).toEqual({
+    mode: "invite",
+    email: "guest@example.invalid",
+    role: "admin",
+  });
+  expect(onboarding.safeParse({ ...input, role: "owner" }).success).toBe(false);
+  expect(
+    onboarding.safeParse({ ...input, mode: "create", password: "short" })
+      .success,
+  ).toBe(false);
+});
+test("access confirmation requires the account ID, selected permissions and explicit verification", () => {
+  const grant = {
+    requestId: crypto.randomUUID(),
+    email: "guest@example.invalid",
+    id: crypto.randomUUID(),
+    role: "admin",
+  };
+  expect(verifiedGrant.safeParse(grant).success).toBe(false);
+  expect(verifiedGrant.safeParse({ ...grant, verified: "yes" }).success).toBe(
+    true,
+  );
 });

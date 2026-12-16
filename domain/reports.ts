@@ -3,7 +3,7 @@
  * reading of that upload. Authorization always includes the current client,
  * even when the same provider owns both clients in a pair of open tabs.
  */
-import { and, eq, desc, sql, isNull } from "drizzle-orm";
+import { and, eq, desc, sql, isNull, isNotNull, inArray } from "drizzle-orm";
 import type { Database } from "../db/connection";
 import {
   clients,
@@ -83,9 +83,12 @@ export function clientReports(db: Database, user: Identity, clientId: string) {
           status: runs.status,
           executionId: runs.executionId,
           created: runs.createdAt,
-          // Count uploads, not extraction attempts. Every separate copy
-          // contributes a first version, no matter how often it was reread.
-          duplicate: sql<boolean>`count(*) filter (where ${runs.version}=1) over (partition by ${docs.sha256}) > 1`,
+          // Rank uploads, not extraction attempts. All versions of the
+          // oldest remaining copy share first place, even after a deletion.
+          duplicate: sql<boolean>`dense_rank() over (
+            partition by ${docs.sha256}
+            order by ${docs.createdAt}, ${docs.id}
+          ) > 1`,
         })
         .from(docs)
         .innerJoin(runs, eq(runs.documentId, docs.id))
@@ -129,6 +132,51 @@ export function clientReports(db: Database, user: Identity, clientId: string) {
         )
         .returning({ id: runs.id });
       return !!updated;
+    },
+    // An upload contributes its newest completed reading. Ignore pending
+    // and failed attempts before choosing a version, so a reread never
+    // makes the last usable results disappear. Separate uploads stay separate.
+    async overview() {
+      const latest = await db
+        .selectDistinctOn([docs.id], {
+          id: runs.id,
+          result: runs.result,
+          status: runs.status,
+        })
+        .from(docs)
+        .innerJoin(runs, eq(runs.documentId, docs.id))
+        .where(and(scope, isNotNull(runs.result)))
+        .orderBy(docs.id, desc(runs.version));
+      if (!latest.length) return [];
+
+      // An observation ID is unique only within a version. Read the most
+      // recent correction for each pair without fetching every edit reason.
+      const changes = await db
+        .selectDistinctOn([edits.extractionId, edits.observationId], {
+          version: edits.extractionId,
+          observation: edits.observationId,
+          value: edits.value,
+        })
+        .from(edits)
+        .where(
+          inArray(
+            edits.extractionId,
+            latest.map((row) => row.id),
+          ),
+        )
+        .orderBy(
+          edits.extractionId,
+          edits.observationId,
+          desc(edits.createdAt),
+        );
+      return latest.map((row) => ({
+        ...row,
+        corrections: new Map(
+          changes
+            .filter((c) => c.version === row.id)
+            .map((c) => [c.observation, c.value]),
+        ),
+      }));
     },
     async find(id: string) {
       const [row] = await db

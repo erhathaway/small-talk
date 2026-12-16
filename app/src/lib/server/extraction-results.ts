@@ -99,6 +99,8 @@ export function reportTable(input: unknown) {
             return {
               id: row.id,
               role: row.role,
+              flagReported: row.flag.status === "reported",
+              valueReported: row.value.status === "reported",
               name,
               value: displayField(row.value),
               unit: displayField(row.unit),
