@@ -98,9 +98,7 @@ Only admins can invite providers. Only developers can inspect extraction diagnos
 - [ ] How do we establish the initial admin account?
 - [ ] Is an admin also a provider?
 - [ ] Are admin and developer separate roles?
-- [ ] How are invitations delivered?
-- [ ] Do invitations expire?
-- [ ] Should email verification be required separately from accepting an invitation?
+- [ ] How should we finalize [provider registration](sveltekit/03-authentication.md#invitation-and-registration) if Neon creates the account but the application transaction fails?
 - [ ] Can admins revoke provider access?
 - [ ] Can developers rerun individual model extractions or resolve disagreements?
 

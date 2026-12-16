@@ -71,7 +71,8 @@ small-talk/
 │   ├── 05-open-questions.md
 │   ├── 06-hot-paths.md
 │   ├── sveltekit/
-│   │   └── 01-scaffold.md
+│   │   ├── 01-scaffold.md
+│   │   └── 02-routing.md
 │   └── AGENTS.md
 │
 ├── generated/
@@ -80,7 +81,7 @@ small-talk/
 │   └── AGENTS.md
 │
 ├── migrations/
-│   ├── 0001_auth.sql
+│   ├── 0001_providers.sql
 │   ├── 0002_labs.sql
 │   ├── 0003_chat.sql
 │   └── AGENTS.md
@@ -126,7 +127,7 @@ small-talk/
 flowchart TB
     Provider[Provider] --> App[SvelteKit]
 
-    App --> Auth[Better Auth]
+    App --> Auth[Neon Auth]
     App --> Storage[Private Blob Storage]
     App --> Workflow[Ingestion Workflow]
     App --> Chat[Chat Agent]
@@ -162,7 +163,7 @@ flowchart TB
 
 Use Svelte 5 runes, component-scoped vanilla CSS, and global CSS custom properties. Use server load functions for initial data, form actions for mutations, and `+server.ts` endpoints for streaming and HTTP APIs. Keep server-only application code in server routes or `app/src/lib/server/`. SvelteKit 3 reads its settings from the Vite plugin in the [root configuration](../vite.config.ts). See the [application plan](sveltekit/01-scaffold.md) for the proposed UI phases.
 
-Resolve [Better Auth sessions](https://better-auth.com/docs/integrations/svelte-kit) in `hooks.server.ts` and populate request locals explicitly. Verify permissions on the server. Only developers may access extraction diagnostics at `/admin`, including its actions and endpoints.
+Resolve [request identities](sveltekit/03-authentication.md) in `hooks.server.ts` and populate request locals explicitly. Verify permissions on the server. Only developers may access extraction diagnostics at `/admin`, including its actions and endpoints.
 
 Store original PDFs in private Vercel Blob storage. Authorize downloads and citation links through the [provider and client scope](02-domain-model.md#providers-and-clients).
 
@@ -174,7 +175,7 @@ Stream chat through the [Vercel AI SDK](https://ai-sdk.dev/docs/agents/building-
 
 ### Domain access
 
-The app, workflow, chat tools, and application scripts use `domain/` for data access and authorization. `db/` supplies the connection and transactions. Write Drizzle queries directly inside client-scoped functional domain operations. Better Auth's adapter and database maintenance tools access the database directly.
+The app, workflow, chat tools, and application scripts use `domain/` for data access and authorization. `db/` supplies the connection and transactions. Write Drizzle queries directly inside client-scoped functional domain operations. Neon Auth manages its own schema. Database maintenance tools may access the database directly.
 
 Keep authorization, query, and mapping together in a focused operation. See the [domain API examples](02-domain-model.md#domain-operations).
 
@@ -186,7 +187,7 @@ Use a development API key locally and Vercel OIDC for the internal deployment. T
 
 ## Database changes
 
-Handwritten SQL is the schema source of truth, including Better Auth tables, triggers, and constraints.
+Handwritten SQL defines application tables, triggers, and constraints in `public`. Keep migrations and audit triggers scoped to the application schema. Include the managed user table in read-only introspection to resolve foreign keys. Neon Auth owns users, sessions, accounts, and verifications in `neon_auth`.
 
 1. Write a numbered SQL migration in `migrations/`.
 2. Run the TypeScript migration runner manually against the intended Neon database. Track migration checksums and application times and prevent concurrent runs.
@@ -207,14 +208,10 @@ For runtime inputs, define schemas with the latest stable Zod and derive TypeScr
 
 | Table | Purpose |
 |---|---|
-| `users` | Better Auth login identities |
 | `provider_invitations` | Admin-issued invitations required for provider registration |
 | `providers` | Professional profiles keyed by the provider’s Better Auth user ID |
 | `clients` | Client records managed by a provider, independent of login accounts |
 | `client_context` | Optional typed client fields, provider-defined additions, and provenance |
-| `sessions` | Authentication sessions |
-| `accounts` | Authentication providers |
-| `verifications` | Authentication verification records |
 | `lab_reports` | Report metadata within a client document |
 | `documents` | Original private PDFs, client, and uploading provider |
 | `document_pages` | Page content and source positions |
@@ -232,7 +229,7 @@ For runtime inputs, define schemas with the latest stable Zod and derive TypeScr
 | `messages` | Conversation history |
 | `audit_events` | Database changes recorded by PostgreSQL triggers |
 
-Align authentication table names with the Better Auth configuration. See [deletion and audit history](02-domain-model.md#deletion-and-audit-history) for cascade behavior.
+See [deletion and audit history](02-domain-model.md#deletion-and-audit-history) for cascade behavior.
 
 ## Development conventions
 

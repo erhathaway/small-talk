@@ -26,3 +26,42 @@ h1 {
   outline: 2px solid currentColor;
   outline-offset: 4px;
 }
+
+a {
+  color: #235749;
+  text-underline-offset: 0.2em;
+}
+nav {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.fields {
+  display: grid;
+  gap: 1rem;
+  max-width: 24rem;
+  margin-block: 2rem;
+}
+label {
+  display: grid;
+  gap: 0.4rem;
+}
+button,
+input {
+  font: inherit;
+  border-radius: 0.45rem;
+  padding: 0.65rem 1rem;
+  border: 1px solid var(--line);
+}
+button {
+  background: #235749;
+  color: white;
+  cursor: pointer;
+}
+button:hover {
+  background: #143e34;
+}
+[role="alert"] {
+  color: #933429;
+}

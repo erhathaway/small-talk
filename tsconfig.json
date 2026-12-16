@@ -4,5 +4,15 @@
     "strict": true,
     "types": ["$app/types", "bun"]
   },
-  "include": ["app/src", "scripts", "fixtures", "vite.config.ts"]
+  "include": [
+    "app/src",
+    "scripts",
+    "fixtures",
+    "vite.config.ts",
+    "drizzle.config.ts",
+    "domain",
+    "db",
+    "types",
+    "generated"
+  ]
 }

@@ -6,9 +6,9 @@ Small Talk is an internal demo for providers to review Labcorp results and discu
 
 1. Install [Bun](https://bun.sh/) and Node.js 22.17 or newer.
 2. From the repository root, run `bun install`, then `bun run dev`.
-3. Open [localhost:5173](http://localhost:5173) to view the sample report list.
+3. Open the [sample report list](http://localhost:5173/sample). No credentials are required.
 
-The sample page needs no credentials. For external services, copy `.env.example` to `.env.local` if the file is absent and fill in the [environment settings](docs/01-architecture.md#environment-configuration).
+For the [provider workspace](http://localhost:5173), follow [Neon setup](docs/sveltekit/03-authentication.md#database-setup), then restart `bun run dev`. Use `DEV_AUTH_ROLE=provider` or `admin` with the local bypass enabled. Set `APP_URL` to the hosted HTTPS origin for invitation links.
 
 Run `bun run check`, `bun run lint`, and `bun test` from the root. To preview a production build, run `bun run build` followed by `bun run preview`.
 

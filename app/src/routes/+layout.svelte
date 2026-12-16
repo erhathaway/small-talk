@@ -2,12 +2,24 @@
   import "../app.css";
   import type { LayoutProps } from "./$types";
 
-  let { children }: LayoutProps = $props();
+  let { children, data }: LayoutProps = $props();
 </script>
 
 <header>
-  <span class="brand">Small Talk</span>
-  <span class="sample">Sample workspace</span>
+  <a href="/" class="brand">Small Talk</a>
+  <nav>
+    {#if data.development}<span class="sample">
+        Local · {data.admin ? "Admin" : "Provider"}
+      </span>{/if}
+    {#if data.provider}<a href="/clients">Clients</a>{/if}
+    {#if data.admin}<a href="/admin">Admin</a>{/if}
+    {#if data.signedIn && !data.development}<form
+        method="POST"
+        action="/logout"
+      >
+        <button>Sign out</button>
+      </form>{/if}
+  </nav>
 </header>
 
 <main>

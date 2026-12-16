@@ -20,7 +20,7 @@ Keep page rendering, navigation, form handling, document viewing, and chat inter
 
 | Application responsibility | Separate build-out |
 |---|---|
-| Account screens and protected navigation | Better Auth sessions and invitation enforcement |
+| Account screens and protected navigation | [Neon Auth sessions and invitation enforcement](03-authentication.md) |
 | Client selection, profile forms, and report views | Client-scoped domain operations, migrations, and persistence |
 | File selection, upload feedback, and processing status | Private storage, workflow execution, and three-model extraction |
 | Evidence links and result corrections | Source verification, biomarker mapping, and correction history |
@@ -44,8 +44,8 @@ Use the [reviewed fixtures](../../fixtures/AGENTS.md) through a small server-onl
 | `app/src/app.html` | Document shell, language, and viewport |
 | `app/src/app.css` | Minimal vanilla CSS for readable text, spacing, and keyboard focus |
 | `app/src/routes/+layout.svelte` | Import shared styles and render the active page |
-| `app/src/routes/+page.server.ts` | Load a synthetic client and reviewed sample metadata on the server |
-| `app/src/routes/+page.svelte` | Show the client, report name, and a clear sample label at `/` |
+| `app/src/routes/sample/+page.server.ts` | Load a synthetic client and reviewed sample metadata on the server |
+| `app/src/routes/sample/+page.svelte` | Show the client, report name, and a clear sample label at `/sample` |
 | `app/src/routes/+error.svelte` | Display a readable error and a way back to the report list |
 
 Use the comprehensive metabolic panel entry in the [fixture manifest](../../fixtures/labcorp/samples.ts). Treat it as a demonstration of the report list. Keep PDF files outside public assets and keep unrelated cases separate. Avoid simulated uploads, fabricated extraction results, and inactive controls.
@@ -57,7 +57,7 @@ Run the following commands from the repository root.
 | Command | Acceptance check |
 |---|---|
 | `bun install` | One install covers the app and existing scripts. |
-| `bun run dev` | The sample list loads at `http://localhost:5173` without credentials. Reloading preserves the view. |
+| `bun run dev` | The sample list loads at `http://localhost:5173/sample` without credentials. Reloading preserves the view. |
 | `bun run check` | SvelteKit type generation and strict TypeScript and Svelte checks pass. |
 | `bun run lint` | Prettier checks formatting. `bun run format` applies the same rules. |
 | `bun test` | Existing offline tests pass with Bun’s test runner. |
@@ -74,7 +74,7 @@ The proposed shell keeps the active client visible and gives providers quick acc
 
 ### Proposed application structure
 
-Add directories as their screens and integrations become useful. Keep the single root manifest and the [repository layout](../01-architecture.md#repository-layout).
+Add directories as their screens and integrations become useful. Keep the single root manifest and the [repository layout](../01-architecture.md#repository-layout). See [application routing](02-routing.md) for the client-scoped paths, redirects, report links, and global admin area.
 
 ```text
 app/src/
@@ -90,16 +90,9 @@ app/src/
 ├── routes/
 │   ├── (auth)/
 │   ├── (provider)/
-│   │   ├── +layout.svelte
-│   │   ├── clients/
-│   │   │   └── [clientId]/
-│   │   │       └── reports/
-│   │   │           └── [reportId]/
-│   │   └── settings/
-│   ├── admin/
+│   ├── (admin)/
 │   ├── +layout.svelte
 │   ├── +page.server.ts
-│   ├── +page.svelte
 │   └── +error.svelte
 ├── app.css
 ├── app.d.ts
