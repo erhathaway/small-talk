@@ -6,7 +6,7 @@ Small Talk is an internal demo for providers to review Labcorp results and discu
 
 1. Install [Bun](https://bun.sh/) and Node.js 22.17 or newer.
 2. From the repository root, run `bun install`, then `bun run dev`.
-3. Open the [interactive sample report](http://localhost:5173/sample). No credentials are required.
+3. Open [localhost:5173](http://localhost:5173) and choose **View sample report**. The homepage and [sample](http://localhost:5173/sample) need no credentials.
 
 For connected services, copy `.env.example` to `.env.local` if absent and set the [environment variables](docs/01-architecture.md#environment-configuration).
 

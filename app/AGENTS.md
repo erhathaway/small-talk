@@ -8,5 +8,6 @@
 - Show the full PDF usage in run history and the selected run heading. Use only assigned pages for each report’s token and cost pills.
 - Highlight each reported field using its own verified citation on the saved page image. Label approximate rows and leave the page unmarked when coordinates are unavailable.
 - Start the shared PDF workflow with `workflow/api`. Subscribe to the selected run through its server-sent events endpoint. Group retries by page and reader, keeping one outcome per reading. Keep generated `.well-known/workflow/` routes out of Git.
+- Keep the signed-out homepage and sign-in form independent of the workspace rail. Preserve role redirects and the pending account view at `/`.
 - Follow the [design system](../docs/sveltekit/05-design-system.md). Keep synthetic design examples separate from reviewed PDF fixtures. Load client records in server code. Pass only the fields the page displays. Keep PDFs and credentials out of public assets and client bundles.
 - Label sample data clearly. A reviewed PDF may contain unrelated cases, so never infer a client history from a filename or shared collection date.

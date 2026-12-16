@@ -8,7 +8,7 @@ The route map below is the proposed application structure. The [sample report](0
 
 | Path | Destination |
 |---|---|
-| `/` | Open `/clients` for providers, `/admin` for admins, or `/login` for signed-out visitors. Show a pending message for accounts without a profile. |
+| `/` | Show the [public homepage](05-design-system.md#homepage) with links to `/login` and `/sample` for signed-out visitors. Redirect admins to `/admin` and other providers to `/clients`. Show a pending message for accounts without a profile. |
 | `/clients` | Find or select a client |
 | `/clients/[clientId]` | Redirect to `/clients/[clientId]/reports` |
 | `/settings` | Redirect to `/settings/profile` |

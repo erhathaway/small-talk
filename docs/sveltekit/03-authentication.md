@@ -6,7 +6,7 @@
 
 1. Copy `.env.example` to `.env.local` if absent. Set `DATABASE_URL` to the pooled Neon connection, `DATABASE_URL_UNPOOLED` to the direct connection, and `NEON_AUTH_BASE_URL` to the managed Auth URL for the same branch.
 2. For a fresh database, enable Neon Auth with email and password. Disable public signup until the webhook is configured. Run `bun run db:migrate` from the root. After schema changes, run `bun run db:pull` to refresh the committed TypeScript definitions.
-3. For initial seeding only, provision two distinct synthetic users through Neon Auth. Put their UUIDs in `SEED_PROVIDER_ID` and `SEED_ADMIN_ID` respectively. Run `bun run db:seed` once. This grants application permissions to those IDs and adds the sample client. Skip this step on a seeded shared database.
+3. For initial seeding only, provision two distinct synthetic users through Neon Auth. Put their UUIDs in `SEED_PROVIDER_ID` and `SEED_ADMIN_ID` respectively. Run `bun run db:seed` to grant application permissions and add eight synthetic clients to the development provider. Rerun with the same IDs to add missing sample clients without overwriting existing records.
 4. Choose a local identity below and run `bun run dev`. Visit [the workspace](http://localhost:5173). Restart after changing roles.
 
 ## Inviting a provider from local development
