@@ -1,6 +1,6 @@
 # Small Talk design system
 
-Open [the sample report](http://localhost:5173/sample) to review the interface. Maya Chen in the [provider client index](http://localhost:5173/clients) uses the same components after the provider access check.
+Open [the sample report](http://localhost:5173/sample) to review the interface. Maya Chen in the [provider client index](http://localhost:5173/clients) links to this illustration separately from the [uploaded reports](06-provider-reports.md).
 
 ## Visual language
 

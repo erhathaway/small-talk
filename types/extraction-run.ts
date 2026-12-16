@@ -109,3 +109,18 @@ export const reviewSummary = z.object({
     }),
   ),
 });
+
+// Keep one update per SDK event for reconnection. Strip diagnostics and
+// collapse unsuccessful attempts into neutral activity until the run ends.
+export const providerProgress = progress
+  .pick({ stage: true, page: true, pages: true, slot: true })
+  .transform((event) => ({
+    ...event,
+    stage:
+      event.stage === "read-failed"
+        ? ("reading" as const)
+        : event.stage === "review-failed"
+          ? ("reviewed" as const)
+          : event.stage,
+  }));
+export type ProviderProgress = z.infer<typeof providerProgress>;

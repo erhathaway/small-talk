@@ -1,6 +1,6 @@
-/** Forward the selected child run only. A browser disconnect cancels this
- * reader, while the SDK keeps running and retaining events for reconnects. */
-import { getRun } from "workflow/api";
+/** Forward the selected child run only. Closing the view stops the
+ * browser subscription. The SDK retains events for later connections. */
+import { progressStream } from "../../../../../../lib/server/progress-stream";
 import {
   authorize,
   directory,
@@ -8,10 +8,7 @@ import {
 } from "../../../../../../lib/server/extractions";
 import { read } from "../../../../../../../../workflow/extract-lab-results-from-pdf/artifacts";
 import { join } from "node:path";
-import {
-  execution,
-  type Progress,
-} from "../../../../../../../../types/extraction-run";
+import { execution } from "../../../../../../../../types/extraction-run";
 import type { RequestHandler } from "./$types";
 
 export const GET: RequestHandler = async ({ locals, params, request }) => {
@@ -20,29 +17,5 @@ export const GET: RequestHandler = async ({ locals, params, request }) => {
   const child = execution.parse(
     await read(join(directory(item.id), "execution.json")),
   );
-  const after = Number(request.headers.get("last-event-id"));
-  let position = Number.isSafeInteger(after) && after > 0 ? after : 0;
-  const stream = getRun(child.id).getReadable<Progress>({
-    startIndex: position,
-  });
-  const events = stream
-    .pipeThrough(
-      new TransformStream<Progress, string>({
-        transform(value, controller) {
-          controller.enqueue(
-            "id: " + ++position + "\ndata: " + JSON.stringify(value) + "\n\n",
-          );
-        },
-        flush(controller) {
-          controller.enqueue("event: end\ndata: done\n\n");
-        },
-      }),
-    )
-    .pipeThrough(new TextEncoderStream());
-  return new Response(events, {
-    headers: {
-      "content-type": "text/event-stream",
-      "cache-control": "no-store, no-transform",
-    },
-  });
+  return progressStream(request, child.id, (event) => event);
 };

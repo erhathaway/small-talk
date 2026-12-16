@@ -114,3 +114,28 @@ export async function accept(db: Database, email: string, id: string) {
     return true;
   });
 }
+
+// Use the signed-in provider's directory address for password confirmation.
+// Neither the address nor the identity to delete comes from the form.
+// A copied Neon branch can contain the same UUID. Verify the actual
+// connection before using a management key to delete that UUID remotely.
+export async function providerEmail(
+  db: Database,
+  user: Identity,
+  project: string,
+  branch: string,
+) {
+  if (!user.provider) return;
+  const [row] = await db
+    .select({ email: userInNeonAuth.email })
+    .from(userInNeonAuth)
+    .innerJoin(providers, eq(providers.id, userInNeonAuth.id))
+    .where(
+      and(
+        eq(providers.id, user.id),
+        sql`current_setting('neon.project_id', true) = ${project}`,
+        sql`current_setting('neon.branch_id', true) = ${branch}`,
+      ),
+    );
+  return row?.email;
+}

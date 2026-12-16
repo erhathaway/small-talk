@@ -12,6 +12,8 @@ For connected services, copy `.env.example` to `.env.local` if absent and set th
 
 For the [provider workspace](http://localhost:5173), follow [Neon setup](docs/sveltekit/03-authentication.md#database-setup), then restart `bun run dev`. Use `DEV_AUTH_ROLE=provider` or `admin` with the local bypass enabled. Set `APP_URL` to the hosted HTTPS origin for invitation links.
 
+For [provider reports](docs/sveltekit/06-provider-reports.md), apply pending SQL with `bun run db:migrate`, set `AI_GATEWAY_API_KEY` and restart as a provider. Open [Clients](http://localhost:5173/clients) and upload a synthetic PDF. Hosted uploads require private Blob storage. See [account deletion settings](docs/sveltekit/03-authentication.md#account-deletion).
+
 Run `bun run typecheck`, `bun run check`, `bun run lint`, and `bun test` from the root. To preview a production build, run `bun run build` followed by `bun run preview`.
 
 For [admin extractions](http://localhost:5173/admin/extractions), use the seeded admin with `DEV_AUTH_BYPASS=true`, `DEV_AUTH_ROLE=admin` and `AI_GATEWAY_API_KEY` in `.env.local`. Restart `bun run dev`. Choose a fixture or upload a synthetic PDF. Runs incur Gateway charges. Development saves runs under `outputs/admin-extractions/`. See [run history and private production storage](docs/admin-extractions/01-design.md).

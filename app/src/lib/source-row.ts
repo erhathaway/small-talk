@@ -5,7 +5,9 @@
  */
 import { z } from "zod";
 
-const pageIndex = z.object({
+// The saved index also contains text extracted from the whole page.
+// Parsing through this schema strips it before a provider downloads geometry.
+export const pageIndex = z.object({
   geometry: z.object({
     width: z.number().positive(),
     height: z.number().positive(),

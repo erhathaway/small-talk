@@ -5,8 +5,8 @@
   import FlaskConical from "@lucide/svelte/icons/flask-conical";
   import RunDialog from "./RunDialog.svelte";
   import RunProgress from "./RunProgress.svelte";
-  import UsagePills from "./UsagePills.svelte";
-  import RunResults from "./RunResults.svelte";
+  import UsagePills from "../../../../../lib/extractions/UsagePills.svelte";
+  import RunResults from "../../../../../lib/extractions/RunResults.svelte";
   import type { PageProps } from "./$types";
 
   let { data }: PageProps = $props();

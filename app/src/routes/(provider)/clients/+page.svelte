@@ -3,7 +3,8 @@
   import ArrowRight from "@lucide/svelte/icons/arrow-right";
   import type { PageProps } from "./$types";
 
-  let { data }: PageProps = $props();
+  let dialog: HTMLDialogElement;
+  let { data, form }: PageProps = $props();
   let query = $state("");
 
   function searchable(name: string) {
@@ -12,7 +13,11 @@
 
   let term = $derived(searchable(query.trim()));
   let matches = $derived(
-    data.clients.filter((client) => searchable(client.name).includes(term)),
+    data.clients.filter(
+      (client) =>
+        searchable(client.name).includes(term) ||
+        client.id.slice(0, 8).includes(term),
+    ),
   );
 </script>
 
@@ -25,7 +30,32 @@
       of {data.clients.length}{/if}
     {data.clients.length === 1 ? "client" : "clients"}
   </span>
+  <button class="action" onclick={() => dialog.showModal()}>
+    + New client
+  </button>
 </header>
+{#if form?.message}<p role="alert">{form.message}</p>{/if}
+<dialog
+  onclose={() => dialog.querySelector("form")?.reset()}
+  bind:this={dialog}
+  aria-label="New client"
+>
+  <div class="dialog-head">
+    <h2>New client</h2>
+    <button class="inline" onclick={() => dialog.close()}>Cancel</button>
+  </div>
+  <form method="POST" action="?/create">
+    <label>
+      Display name (optional)<input
+        name="name"
+        maxlength="120"
+        placeholder="Client name"
+      />
+    </label>
+    <p>Use synthetic client information only.</p>
+    <button class="action">Create client</button>
+  </form>
+</dialog>
 
 {#if data.clients.length}
   <label>
@@ -42,7 +72,10 @@
       {#each matches as client (client.id)}
         <li>
           <a href="/clients/{client.id}/reports">
-            <span>{client.name}</span>
+            <span>
+              {client.name}
+              <span class="identifier">· ID {client.id.slice(0, 8)}</span>
+            </span>
             {#if client.sample}<small>Sample report</small>{/if}
             <ArrowRight />
           </a>
@@ -64,6 +97,7 @@
     gap: 0.75rem;
   }
   header {
+    flex-wrap: wrap;
     justify-content: space-between;
     margin-bottom: 1.4rem;
   }
@@ -76,6 +110,9 @@
   label {
     color: var(--muted);
     font-size: 0.92rem;
+  }
+  header span {
+    margin-right: auto;
   }
   label {
     position: relative;
@@ -108,6 +145,11 @@
   a:hover,
   a:focus-visible {
     background: #fff6c9;
+  }
+  .identifier {
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-weight: 400;
   }
   a span {
     margin-right: auto;

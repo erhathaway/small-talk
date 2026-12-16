@@ -9,7 +9,10 @@ The route map below is the proposed application structure. The [sample report](0
 | Path | Destination |
 |---|---|
 | `/` | Show the [public homepage](05-design-system.md#homepage) with links to `/login` and `/sample` for signed-out visitors. Redirect admins to `/admin` and other providers to `/clients`. Show a pending message for accounts without a profile. |
-| `/clients` | Find or select a client |
+| `/clients` | Create, search or select a client |
+| `/clients/[clientId]/reports?version=<uuid>` | [Provider reports](06-provider-reports.md), client details and version selection |
+| `/clients/[clientId]/reports/[version]/file` | Authorized PDF, page preview or page geometry |
+| `/account` | Provider account deletion |
 | `/clients/[clientId]` | Redirect to `/clients/[clientId]/reports` |
 | `/settings` | Redirect to `/settings/profile` |
 | `/admin` | Global Small Talk administration, independent of the selected client |

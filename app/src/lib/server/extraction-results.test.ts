@@ -6,7 +6,12 @@ import {
   runId,
 } from "../../../../types/extraction-run";
 import { approximateRow } from "../source-row";
-import { locations, displayField, summarizeReview } from "./extraction-results";
+import {
+  locations,
+  displayField,
+  displayRange,
+  summarizeReview,
+} from "./extraction-results";
 
 test("the file endpoint accepts run artifacts without accepting storage paths", () => {
   for (const name of [
@@ -42,6 +47,24 @@ test("a printed comparator and trailing zeroes survive the results table", () =>
   );
   expect(displayField({ status: "missing" })).not.toBe(
     displayField({ status: "extraction_failed" }),
+  );
+});
+
+test("chart hints preserve printed ranges and distinguish missing from failed extraction", () => {
+  expect(displayRange({ status: "extraction_failed" }, true)).toBe(
+    "Not extracted · See PDF chart",
+  );
+  expect(displayRange({ status: "missing" }, true)).toBe(
+    "missing · See PDF chart",
+  );
+  expect(
+    displayRange(
+      { status: "reported", value: "1.00–2.00", sourceIds: ["r1"] },
+      true,
+    ),
+  ).toBe("1.00–2.00");
+  expect(displayRange({ status: "extraction_failed" }, false)).toBe(
+    "Not extracted",
   );
 });
 

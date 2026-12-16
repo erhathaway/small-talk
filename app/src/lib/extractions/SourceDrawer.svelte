@@ -9,8 +9,8 @@
   import Plus from "@lucide/svelte/icons/plus";
   import Minus from "@lucide/svelte/icons/minus";
   import ExternalLink from "@lucide/svelte/icons/external-link";
-  import { approximateRow } from "../../../../../lib/source-row";
-  import type { locations } from "../../../../../lib/server/extraction-results";
+  import { approximateRow } from "../source-row";
+  import type { locations } from "../server/extraction-results";
 
   let {
     source,

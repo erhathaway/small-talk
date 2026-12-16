@@ -12,6 +12,9 @@ export const runStamp = z
 const model = z.string().min(1);
 export const pdfJob = z.strictObject({
   documentId: z.string().min(1),
+  extraction: z
+    .object({ id: z.uuid(), version: z.int().positive() })
+    .optional(),
   sha256: z.hash("sha256"),
   file: z.string().min(1),
   dir: z.string().min(1),

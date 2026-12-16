@@ -17,6 +17,16 @@ export function displayField(field: ReportedField) {
   return field.status.replaceAll("_", " ");
 }
 
+// Chart bands describe several possible categories. Keep the extraction
+// status visible and never turn a highlighted band into a reference range.
+export function displayRange(field: ReportedField, hasBands: boolean) {
+  const value = displayField(field);
+  if (!hasBands || field.status === "reported") return value;
+  return field.status === "not_applicable"
+    ? "See PDF chart"
+    : value + " · See PDF chart";
+}
+
 // A result and its units can be printed in different places. Look up each
 // field independently and keep every verified citation in report order.
 export function locations(
@@ -92,7 +102,10 @@ export function reportTable(input: unknown) {
               name,
               value: displayField(row.value),
               unit: displayField(row.unit),
-              referenceRange: displayField(row.referenceRange),
+              referenceRange: displayRange(
+                row.referenceRange,
+                !!row.chart?.bands.length,
+              ),
               flag:
                 row.flag.status === "missing" ? "—" : displayField(row.flag),
               citations: {

@@ -24,6 +24,8 @@
  * test but could not connect it to a particular sample.
  */
 
+import { workerDatabase } from "../../db/connection";
+import { bindExecution, finishExtraction } from "../../domain/extraction-jobs";
 import { modelFailure } from "./retries";
 import { readingUsage, summarizeUsage } from "./usage";
 import type { Usage } from "../../types/extraction-run";
@@ -63,7 +65,18 @@ const pageDir = (job: PdfJob, page: number) =>
 export async function indexPdf(job: PdfJob) {
   "use step";
   if (!pdfJob.safeParse(job).success) throw new FatalError("Invalid PDF job");
-  if (job.streamProgress) {
+  // The worker can start before the web request stores the SDK run ID.
+  // Bind it here too, so closing the browser cannot strand an upload.
+  if (
+    job.extraction &&
+    !(await bindExecution(
+      workerDatabase(),
+      job.extraction.id,
+      getWorkflowMetadata().workflowRunId,
+    ))
+  )
+    throw new FatalError("This extraction is no longer active");
+  if (job.streamProgress && !job.extraction) {
     // For a batch, this is the child execution whose stream belongs to this PDF.
     await save(join(job.dir, "execution.json"), {
       id: getWorkflowMetadata().workflowRunId,
@@ -339,7 +352,7 @@ export async function assembleDocument(
   const { document, groups, unassigned } = reconcile(
     job.documentId,
     job.sha256,
-    1,
+    job.extraction?.version ?? 1,
     count,
     pages,
   );
@@ -348,7 +361,7 @@ export async function assembleDocument(
   );
   await save(join(job.dir, "review.json"), { groups, unassigned, visual });
   await save(join(job.dir, single ? "draft.json" : "document.json"), document);
-  if (job.streamProgress)
+  if (job.streamProgress && !job.extraction)
     await save(join(job.dir, "completed.json"), {
       finished: Date.now(),
       usage: summarizeUsage(readings, groups),
@@ -360,6 +373,26 @@ export async function assembleDocument(
           0,
         ) + unassigned.length,
     });
+  if (job.extraction) {
+    const issues =
+      unassigned.length > 0 ||
+      groups.some((g) => g.issues.length || g.unmatchedNotes.length) ||
+      // The model can respond successfully without resolving a symbol.
+      visual.some(
+        (v) =>
+          v.error ||
+          v.readings?.some(
+            (r: { status: string }) => r.status === "unresolved",
+          ),
+      );
+    await finishExtraction(
+      workerDatabase(),
+      job,
+      getWorkflowMetadata().workflowRunId,
+      document,
+      issues,
+    );
+  }
   await publish(job, { stage: "saved" });
   return {
     pages: count,
@@ -368,4 +401,14 @@ export async function assembleDocument(
     imagePages: reviews,
     draft: single,
   };
+}
+
+// A failed version remains selectable without replacing a prior success.
+export async function failProviderExtraction(job: PdfJob) {
+  "use step";
+  await finishExtraction(
+    workerDatabase(),
+    job,
+    getWorkflowMetadata().workflowRunId,
+  );
 }

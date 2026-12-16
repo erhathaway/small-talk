@@ -1,11 +1,11 @@
-import { pgTable, pgSchema, uuid, text, boolean, timestamp, foreignKey, unique, check, index, jsonb } from "drizzle-orm/pg-core"
+import { pgTable, pgSchema, uuid, text, boolean, timestamp, foreignKey, unique, check, index, jsonb, integer } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 export const neonAuth = pgSchema("neon_auth");
 
 
 export const userInNeonAuth = neonAuth.table("user", {
-	id: uuid().defaultRandom().notNull(),
+	id: uuid().defaultRandom().primaryKey().notNull(),
 	name: text().notNull(),
 	email: text().notNull(),
 	emailVerified: boolean().notNull(),
@@ -70,6 +70,7 @@ export const clients = pgTable("clients", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	providerId: uuid("provider_id").notNull(),
 	displayName: text("display_name"),
+	context: jsonb().default({}).notNull(),
 }, (table) => [
 	index("clients_by_provider").using("btree", table.providerId.asc().nullsLast().op("uuid_ops")),
 	foreignKey({
@@ -77,6 +78,7 @@ export const clients = pgTable("clients", {
 			foreignColumns: [providers.id],
 			name: "clients_provider_id_fkey"
 		}).onDelete("cascade"),
+	unique("clients_provider_id_id_key").on(table.providerId, table.id),
 ]);
 
 export const developmentIdentities = pgTable("development_identities", {
@@ -104,4 +106,98 @@ export const accessAudit = pgTable("access_audit", {
 			foreignColumns: [userInNeonAuth.id],
 			name: "access_audit_owner_id_fkey"
 		}).onDelete("cascade"),
+]);
+
+export const labExtractions = pgTable("lab_extractions", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	documentId: uuid("document_id").notNull(),
+	version: integer().notNull(),
+	status: text().default('processing').notNull(),
+	executionId: text("execution_id"),
+	result: jsonb(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.documentId],
+			foreignColumns: [labDocuments.id],
+			name: "lab_extractions_document_id_fkey"
+		}).onDelete("cascade"),
+	unique("lab_extractions_execution_id_key").on(table.executionId),
+	unique("lab_extractions_document_id_version_key").on(table.version, table.documentId),
+	check("lab_extractions_version_check", sql`version > 0`),
+	check("lab_extractions_status_check", sql`status = ANY (ARRAY['processing'::text, 'ready'::text, 'ready_with_issues'::text, 'failed'::text])`),
+	check("lab_extractions_check", sql`(status = ANY (ARRAY['ready'::text, 'ready_with_issues'::text])) = (result IS NOT NULL)`),
+]);
+
+export const resultCorrections = pgTable("result_corrections", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	extractionId: uuid("extraction_id").notNull(),
+	observationId: text("observation_id").notNull(),
+	correctedBy: uuid("corrected_by").notNull(),
+	value: text().notNull(),
+	reason: text().notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).default(sql`clock_timestamp()`).notNull(),
+}, (table) => [
+	index("corrections_by_version").using("btree", table.extractionId.asc().nullsLast().op("timestamptz_ops"), table.createdAt.asc().nullsLast().op("timestamptz_ops")),
+	foreignKey({
+			columns: [table.extractionId],
+			foreignColumns: [labExtractions.id],
+			name: "result_corrections_extraction_id_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.correctedBy],
+			foreignColumns: [providers.id],
+			name: "result_corrections_corrected_by_fkey"
+		}).onDelete("cascade"),
+	check("result_corrections_value_check", sql`length(TRIM(BOTH FROM value)) > 0`),
+	check("result_corrections_reason_check", sql`length(TRIM(BOTH FROM reason)) > 0`),
+]);
+
+export const labAudit = pgTable("lab_audit", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	clientId: uuid("client_id").notNull(),
+	documentId: uuid("document_id"),
+	operation: text().notNull(),
+	entityId: uuid("entity_id").notNull(),
+	recordedAt: timestamp("recorded_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("lab_audit_client").using("btree", table.clientId.asc().nullsLast().op("uuid_ops")),
+	index("lab_audit_document").using("btree", table.documentId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.clientId],
+			foreignColumns: [clients.id],
+			name: "lab_audit_client_id_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.documentId],
+			foreignColumns: [labDocuments.id],
+			name: "lab_audit_document_id_fkey"
+		}).onDelete("cascade"),
+]);
+
+export const labDocuments = pgTable("lab_documents", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	clientId: uuid("client_id").notNull(),
+	uploadedBy: uuid("uploaded_by").notNull(),
+	filename: text().notNull(),
+	sha256: text().notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	storage: text().default('local').notNull(),
+}, (table) => [
+	index("documents_by_client").using("btree", table.clientId.asc().nullsLast().op("text_ops"), table.sha256.asc().nullsLast().op("text_ops")),
+	foreignKey({
+			columns: [table.clientId, table.uploadedBy],
+			foreignColumns: [clients.id, clients.providerId],
+			name: "lab_documents_uploaded_by_client_id_fkey"
+		}).onDelete("cascade"),
+	check("lab_documents_sha256_check", sql`length(sha256) = 64`),
+	check("lab_documents_storage_check", sql`storage = ANY (ARRAY['local'::text, 'blob'::text])`),
+]);
+
+export const pendingFileDeletions = pgTable("pending_file_deletions", {
+	documentId: uuid("document_id").primaryKey().notNull(),
+	queuedAt: timestamp("queued_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	storage: text().default('local').notNull(),
+}, (table) => [
+	check("pending_file_deletions_storage_check", sql`storage = ANY (ARRAY['local'::text, 'blob'::text])`),
 ]);
