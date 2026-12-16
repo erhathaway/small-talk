@@ -15,7 +15,9 @@ Use [app.css](../../app/src/app.css) for the shared palette, typography, spacing
 | Selection | Pale yellow fill and a pressed state. Gold marks the reference interval for every result. |
 | Outliers | Directional arrow, status text and marker beyond the corresponding tick |
 
-Fonts ship with the app. Load Lucide icons individually. Pair icon-only controls with accessible names and keep a visible keyboard focus indicator.
+Fonts ship with the app. The root layout preloads the Latin fonts and links [fonts.css](../../app/src/fonts.css) separately so hydration leaves the font definitions in place. Vite sets Fontsource faces to `font-display: optional` so a slow download cannot move text after it appears.
+
+Load Lucide icons individually. Pair icon-only controls with accessible names and keep a visible keyboard focus indicator.
 
 ## Client workspace
 

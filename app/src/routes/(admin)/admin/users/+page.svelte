@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { pendingRequest } from "../../../../../../types/auth";
   import { enhance } from "$app/forms";
   import UserPlus from "@lucide/svelte/icons/user-plus";
   import Mail from "@lucide/svelte/icons/mail";
@@ -18,20 +19,22 @@
   let copied = $state("");
   let copyFailed = $state(false);
   let feedback = $state(true);
+  let dismissed = $state.raw<PageProps["form"]>();
   let confirmation: HTMLDialogElement;
   let details = $state("");
   let creating = $derived(mode === "create");
-  let pending = $derived(
-    feedback &&
-      form &&
-      "pending" in form &&
-      form.pending === address.trim().toLowerCase()
-      ? data.users.find(
-          (item) =>
-            item.email === form.pending && (creating || item.createdByAdmin),
-        )
-      : undefined,
-  );
+  // The conflict response identifies the current request. This page may
+  // have been open since before another admin issued the invitation.
+  let pending = $derived.by(() => {
+    if (!feedback || !form || !("pending" in form)) return;
+    const request = pendingRequest.safeParse(form.pending).data;
+    if (
+      request &&
+      request.email === address.trim().toLowerCase() &&
+      (creating || request.createdByAdmin)
+    )
+      return request;
+  });
   let link = $derived(creating ? data.loginUrl : data.registrationUrl);
 
   function select(next: typeof mode) {
@@ -200,7 +203,10 @@
     </div>
   </fieldset>
   <div role="status">
-    {#if form && feedback}<p class="feedback" class:invalid={!form.outcome}>
+    {#if form && form.outcome !== "warning" && (feedback || form.outcome === "managed" || form.outcome === "confirmed")}<p
+        class="feedback"
+        class:invalid={!form.outcome}
+      >
         {form.message}
       </p>{/if}
   </div>
@@ -243,13 +249,17 @@
   </div>
 </dialog>
 
+{#if form?.outcome === "warning" && dismissed !== form}
+  <aside class="warning" role="alert">
+    {form.message}
+    <button type="button" class="inline" onclick={() => (dismissed = form)}>
+      Dismiss
+    </button>
+  </aside>
+{/if}
 <Users users={data.users} canManage={!data.development} />
 
 <style>
-  h1 {
-    font: 400 2.15rem/1.2 var(--display);
-    text-transform: uppercase;
-  }
   .intro,
   .notice,
   small,
@@ -389,6 +399,20 @@
   .share button {
     color: var(--ink);
     font-weight: 530;
+  }
+  .warning {
+    position: fixed;
+    z-index: 5;
+    inset: auto 1rem 1rem auto;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    width: min(30rem, calc(100vw - 2rem));
+    padding: 1rem;
+    color: var(--ink);
+    background: var(--lemon);
+    border: 1px solid var(--edge);
+    border-radius: var(--radius);
   }
   .feedback {
     font-size: 0.86rem;

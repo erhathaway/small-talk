@@ -2,7 +2,7 @@
  * from a form or URL never establishes ownership by itself. */
 import { and, eq } from "drizzle-orm";
 import type { Database } from "../db/connection";
-import { clients, labDocuments } from "../generated/schema";
+import { clients } from "../generated/schema";
 import type { Identity } from "../types/auth";
 import { clientProfile, type ClientProfile } from "../types/client";
 
@@ -26,25 +26,6 @@ export async function saveClient(
         .values({ ...values, providerId: user.id })
         .returning({ id: clients.id });
   return row;
-}
-
-// Take a list of affected uploads before a cascade removes the rows.
-// The cleanup queue remains authoritative, including concurrent uploads.
-export async function ownedUploads(
-  db: Database,
-  user: Identity,
-  clientId?: string,
-) {
-  if (!user.provider) throw new Error("Provider required");
-  return db
-    .select({ id: labDocuments.id, storage: labDocuments.storage })
-    .from(labDocuments)
-    .where(
-      and(
-        eq(labDocuments.uploadedBy, user.id),
-        clientId ? eq(labDocuments.clientId, clientId) : undefined,
-      ),
-    );
 }
 
 export async function deleteClient(db: Database, user: Identity, id: string) {

@@ -1,4 +1,5 @@
-import { listUsers } from "../../../../../../domain/users";
+import { listUsers, withDirectoryAdmin } from "../../../../../../domain/users";
+import { directoryRejected } from "./finish-directory-change";
 import { manageUser } from "./manage-user";
 import { dev } from "$app/env";
 import { APP_URL } from "$app/env/private";
@@ -6,6 +7,7 @@ import { error, fail } from "@sveltejs/kit";
 import { z } from "zod";
 import {
   approveProvider,
+  recoverProvider,
   accept,
   undoRejectedCreation,
 } from "../../../../../../domain/onboarding";
@@ -13,6 +15,8 @@ import {
   createdIdentity,
   onboarding,
   verifiedGrant,
+  verifiedRecovery,
+  localSeedEmails,
 } from "../../../../../../types/auth";
 import { database } from "../../../../lib/server/database";
 import { authRequest } from "../../../../lib/server/session";
@@ -37,6 +41,21 @@ export const actions: Actions = {
     if (!actor?.admin || event.locals.development) error(403);
     const data = Object.fromEntries(await event.request.formData());
     const db = database();
+    if (data.mode === "recover") {
+      const input = verifiedRecovery.safeParse(data);
+      if (
+        !input.success ||
+        !(await recoverProvider(db, actor, input.data.id, input.data.email))
+      )
+        return fail(409, {
+          message:
+            "Check the login and verify ownership before restoring provider access.",
+        });
+      return {
+        outcome: "confirmed" as const,
+        message: "Provider access restored.",
+      };
+    }
     if (data.mode === "confirm") {
       const grant = verifiedGrant.safeParse(data);
       if (
@@ -66,22 +85,32 @@ export const actions: Actions = {
       });
     const input = parsed.data;
     const { email, role, mode } = input;
+    if (dev && localSeedEmails.includes(email))
+      return fail(409, {
+        message:
+          "This address is reserved for a local demo account. Run bun run db:setup to restore a missing seed.",
+      });
     const outcome = await approveProvider(
       db,
       actor,
       { email, role, mode },
       input.convert,
     );
+    if (outcome === "stale")
+      return fail(409, {
+        message:
+          "This request changed or was revoked. Refresh Users before continuing.",
+      });
     if (outcome === "registered")
       return fail(409, {
         message:
           "This address already has an account. Existing credentials were left unchanged.",
       });
-    if (outcome === "pending")
+    if ("pending" in outcome)
       return fail(409, {
         message:
           "This address already has a pending invitation or setup request.",
-        pending: email,
+        pending: outcome.pending,
       });
     if (input.mode === "invite")
       return {
@@ -92,12 +121,28 @@ export const actions: Actions = {
     // The directory gets an ordinary user. Only the application can grant
     // access to Small Talk's admin tools. Never serialize the password or
     // forward the new user's cookies to the signed-in admin.
+    const unconfirmed = () =>
+      fail(502, {
+        message:
+          "Could not confirm account creation. Refresh Users to check the identity before retrying.",
+      });
     const body = { email, name: email.split("@")[0], password: input.password };
     try {
-      const response = await authRequest(event, "admin/create-user", body);
+      const response = await withDirectoryAdmin(
+        db,
+        actor,
+        { requestId: outcome.requestId, email },
+        () => authRequest(event, "admin/create-user", body),
+      );
+      if (!response) {
+        await undoRejectedCreation(db, actor, email, outcome);
+        return fail(409, {
+          message: "Admin access or the request changed. Refresh Users.",
+        });
+      }
       if (!response.ok) {
-        if (response.status >= 400 && response.status < 500)
-          await undoRejectedCreation(db, actor, email, outcome);
+        if (!directoryRejected(response.status)) return unconfirmed();
+        await undoRejectedCreation(db, actor, email, outcome);
         return fail(400, {
           message:
             response.status === 403 || response.status === 401
@@ -123,10 +168,7 @@ export const actions: Actions = {
     } catch {
       // An interrupted request may already have created the login. Never
       // retry automatically or expose the authentication service's payload.
-      return fail(502, {
-        message:
-          "Could not confirm account creation. Refresh Users to check the identity before retrying.",
-      });
+      return unconfirmed();
     }
     return {
       outcome: "created" as const,

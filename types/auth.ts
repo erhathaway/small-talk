@@ -45,6 +45,11 @@ export const onboarding = z.discriminatedUnion("mode", [
   }),
 ]);
 export type Onboarding = z.infer<typeof onboarding>;
+export const pendingRequest = z.object({
+  email,
+  requestId: z.uuid(),
+  createdByAdmin: z.boolean(),
+});
 export const verifiedGrant = z.object({
   requestId: z.uuid(),
   email,
@@ -52,6 +57,15 @@ export const verifiedGrant = z.object({
   verified: z.literal("yes"),
   role: providerRole,
 });
+// Recovery creates provider access only. A separate promotion is required for admin.
+export const verifiedRecovery = verifiedGrant.omit({
+  requestId: true,
+  role: true,
+});
+export const localSeedEmails = [
+  "admin@example.invalid",
+  "provider@example.invalid",
+];
 export const createdIdentity = z.object({
   user: z.object({ id: z.uuid(), email }),
 });

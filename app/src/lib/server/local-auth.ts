@@ -14,7 +14,9 @@ const pool = new Pool({
   user: "small_talk",
   database: "small_talk",
   // Deleting an identity also runs the application audit triggers in public.
-  options: "-c search_path=neon_auth,public",
+  // The embedded handler can outlive its request signal. Bound waits on
+  // unrelated row locks inside the eight-second directory request budget.
+  options: "-c search_path=neon_auth,public -c lock_timeout=4s",
   ssl: false,
   max: 4,
 });

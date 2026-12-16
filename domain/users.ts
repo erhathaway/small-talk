@@ -8,10 +8,14 @@ import {
   providerInvitations as invites,
   userInNeonAuth as users,
   accessAudit,
-  labDocuments,
 } from "../generated/schema";
 import type { Database } from "../db/connection";
 import type { Identity, UserAction } from "../types/auth";
+
+// Read the sign-in method only. Social-only accounts in a shared hosted
+// directory cannot receive access through the recovery flow.
+export const hasCredential = sql<boolean>`exists (select 1 from neon_auth.account c
+  where c."userId" = ${users.id} and c."providerId" = 'credential' and nullif(c.password,'') is not null)`;
 
 export async function listUsers(db: Pick<Database, "select">, actor: Identity) {
   if (!actor.admin) throw new Error("Administrator required");
@@ -28,6 +32,7 @@ export async function listUsers(db: Pick<Database, "select">, actor: Identity) {
       admin: sql<boolean>`${administrators.id} is not null`,
       registered: sql<boolean>`${providers.id} is not null`,
       directoryId: users.id,
+      hasCredential,
       self: sql<boolean>`coalesce(${users.id} = ${actor.id},false)`,
     })
     .from(invites)
@@ -65,12 +70,24 @@ export async function identifyAdmin(
   );
 }
 
+// When two admins remove each other's access, each can hold the grant
+// the other needs to delete. Take this lock before either grant, for both
+// demotion and deletion. The last-admin trigger uses a different key because
+// Auth executes the deletion on its own connection.
+async function beginRemoval(tx: Pick<Database, "execute">) {
+  const [lock] = await tx.execute(
+    sql`select pg_try_advisory_xact_lock(hashtext('small-talk:access-removal')) as acquired`,
+  );
+  return lock?.acquired === true;
+}
+
 export async function changeAccess(
   db: Pick<Database, "transaction">,
   actor: Identity,
   input: UserAction,
 ) {
   return db.transaction(async (tx) => {
+    if (input.mode === "demote" && !(await beginRemoval(tx))) return false;
     await identifyAdmin(tx, actor);
     if (input.mode === "revoke") {
       const [removed] = await tx
@@ -80,7 +97,9 @@ export async function changeAccess(
             eq(invites.email, input.email),
             eq(invites.requestId, input.requestId),
             isNull(invites.acceptedBy),
-            sql`not exists (select 1 from ${users} where ${users.email} = ${input.email})`,
+            // An interrupted signup can leave a directory row without a
+            // profile. Revocation removes only the unclaimed invitation.
+            sql`not exists (select 1 from ${users} join ${providers} on ${providers.id}=${users.id} where ${users.email} = ${input.email})`,
           ),
         )
         .returning();
@@ -141,31 +160,52 @@ export async function lastAdmin(db: Pick<Database, "select">, id: string) {
   return rows.length === 1 && rows[0].id === id;
 }
 
-// Before a directory call, match the ID and address the admin actually saw.
-// The browser never supplies a storage key, password hash or session token.
-export async function directoryTarget(
-  db: Pick<Database, "select">,
+// Directory operations run on a separate connection. Hold a shared lock
+// on the acting grant until Auth replies. A demotion that commits first
+// cancels dispatch. Otherwise the demotion waits for this action to finish.
+// Never lock the target identity here. Auth may need to delete that row.
+export async function withDirectoryAdmin<T>(
+  db: Pick<Database, "transaction">,
   actor: Identity,
-  id: string,
-  email: string,
-  removing: boolean,
+  target:
+    | { id: string; email: string; removing?: boolean }
+    | { requestId: string; email: string },
+  perform: () => Promise<T>,
 ) {
-  if (!actor.admin || actor.id === id) return;
-  const [target] = await db
-    .select({ id: users.id })
-    .from(users)
-    .innerJoin(providers, eq(providers.id, users.id))
-    .where(and(eq(users.id, id), eq(users.email, email)));
-  if (!target) return;
-  return {
-    id,
-    uploads: removing
-      ? await db
-          .select({ id: labDocuments.id, storage: labDocuments.storage })
-          .from(labDocuments)
-          .where(eq(labDocuments.uploadedBy, id))
-      : [],
-  };
+  if (!actor.admin || ("id" in target && actor.id === target.id)) return;
+  return db.transaction(async (tx) => {
+    if ("id" in target && target.removing && !(await beginRemoval(tx))) return;
+    const [active] = await tx
+      .select({ id: administrators.id })
+      .from(administrators)
+      .where(eq(administrators.id, actor.id))
+      .for("key share");
+    if (!active) return;
+    if ("id" in target) {
+      const [provider] = await tx
+        .select({ id: users.id })
+        .from(users)
+        .innerJoin(providers, eq(providers.id, users.id))
+        .where(and(eq(users.id, target.id), eq(users.email, target.email)));
+      if (!provider) return;
+    } else {
+      const [reservation] = await tx
+        .select({ email: invites.email })
+        .from(invites)
+        .where(
+          and(
+            eq(invites.email, target.email),
+            eq(invites.requestId, target.requestId),
+            eq(invites.createdByAdmin, true),
+            eq(invites.invitedBy, actor.id),
+            isNull(invites.acceptedBy),
+          ),
+        )
+        .for("share");
+      if (!reservation) return;
+    }
+    return perform();
+  });
 }
 
 // Auth operates on a separate connection. Its successful actions have no
@@ -174,7 +214,13 @@ export async function recordDirectoryAction(
   db: Pick<Database, "insert">,
   actor: Identity,
   id: string,
-  operation: "password" | "sessions" | "delete",
+  operation:
+    | "password"
+    | "sessions"
+    | "sessions_unconfirmed"
+    | "delete"
+    | "delete_unconfirmed"
+    | "password_unconfirmed",
 ) {
   if (!actor.admin || actor.id === id)
     throw new Error("Administrator required");

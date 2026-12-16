@@ -7,7 +7,6 @@ import { z } from "zod";
 import { authRequest, signOutLocally } from "../../../lib/server/session";
 import { database } from "../../../lib/server/database";
 import { cleanup } from "../../../lib/server/provider-reports";
-import { ownedUploads } from "../../../../../domain/clients";
 import { providerEmail, resolveUser } from "../../../../../domain/access";
 import type { Actions } from "./$types";
 
@@ -31,9 +30,6 @@ export const actions: Actions = {
           "Make another provider an administrator before deleting your account.",
       });
     const { password } = parsed.data;
-    // Save only the storage references. Once Auth deletes the identity,
-    // its cascading foreign keys remove the rows we would need to look up.
-    const uploads = await ownedUploads(database(), user);
     if (!dev && NEON_AUTH_DELETE_KEY) {
       // Branches without self-service deletion use Neon's management API.
       // Verify the password against the same identity before using this
@@ -87,7 +83,7 @@ export const actions: Actions = {
           "Your account still exists. Check for a confirmation email before retrying.",
       });
     signOutLocally(event);
-    await cleanup(uploads);
+    await cleanup({ providerId: user.id });
     redirect(303, "/");
   },
 };

@@ -8,7 +8,7 @@ The [PDF extraction workflow](../pdf-extraction-workflow/01-design.md) reads a l
 
 **Admin → Workflows** opens the Workflow SDK dashboard in a new tab. Locally it reads the checkout’s runs on the same dev server. Production links directly to [Small Talk on Vercel Workflows](https://vercel.com/ethans-projects-22d3b674/small-talk/workflows?environment=production). Preview deployments select the preview environment. Both require Vercel project access.
 
-Open **Admin → Playground** for the Extractions Playground at `/admin/extractions`. Choose **Run extraction**, select a synthetic fixture by name or Labcorp test number and start the workflow. Open the new run immediately. The browser can leave the page while the workflow continues.
+Open **Admin → Playground** for the Extractions Playground at `/admin/playground`. Choose **Run extraction**, select a synthetic fixture by name or Labcorp test number and start the workflow. Open the new run immediately. The browser can leave the page while the workflow continues.
 
 Choose **Upload a synthetic PDF** for a local file up to 4 MB. **Run all** creates one entry for each reviewed fixture and schedules them in groups. **Run again** checks the saved source against its checksum before starting a new paid execution. Both entry points identify the exact source bytes by checksum. Running the same PDF again creates a separate entry with its own settings, activity and results. A fixture can contain unrelated cases and has no implied provider or client.
 
@@ -31,11 +31,11 @@ Run history                  Comprehensive metabolic panel · 322000
                                6       Waiting    Waiting    Waiting   Waiting     —
 ```
 
-The example illustrates the two-pane layout. Each history entry needs enough detail to distinguish repeat runs of the same PDF, including its start time. Selecting an entry opens `/admin/extractions/[extractionId]`. Reloading that URL or switching between runs must never start a new extraction.
+The example illustrates the two-pane layout. Each history entry needs enough detail to distinguish repeat runs of the same PDF, including its start time. Selecting an entry opens `/admin/playground/[extractionId]`. Reloading that URL or switching between runs must never start a new extraction.
 
 ### Settings and access
 
-Follow [database setup](../sveltekit/03-authentication.md#database-setup) and select the admin identity. Start the app with `bun run dev` and open [Extractions Playground](http://localhost:5173/admin/extractions). The app uses `AI_GATEWAY_API_KEY` locally. All starts are live and incur charges. For an offline run, use [CLI replay](../pdf-extraction-workflow/01-design.md#3-local-output-and-replay).
+Follow [database setup](../sveltekit/03-authentication.md#database-setup) and select the admin identity. Start the app with `bun run dev` and open [Extractions Playground](http://localhost:5173/admin/playground). The app uses `AI_GATEWAY_API_KEY` locally. All starts are live and incur charges. For an offline run, use [CLI replay](../pdf-extraction-workflow/01-design.md#3-local-output-and-replay).
 
 | Setting | Default | Effect |
 |---|---|---|
@@ -150,8 +150,8 @@ Keep each run isolated. Resolve storage paths on the server from the authorized 
 
 | Location | Responsibility |
 |---|---|
-| `app/src/routes/(admin)/admin/extractions/[[extractionId]]/` | Shared list and detail page, start action, dialog, activity and results |
-| `app/src/routes/(admin)/admin/extractions/[id]/` | Authorized `stream` and `file` endpoints |
+| `app/src/routes/(admin)/admin/playground/[[extractionId]]/` | Shared list and detail page, start action, dialog, activity and results |
+| `app/src/routes/(admin)/admin/playground/[id]/` | Authorized `stream` and `file` endpoints |
 | `app/src/lib/server/extractions.ts` | Storage root, authorization, record lookup and history |
 | `app/src/lib/server/extraction-results.ts` | Validate report ownership and select table fields and diagnostics |
 | `workflow/extract-lab-results-from-pdf/` | Batch orchestration, PDF processing, shared storage and SDK progress |

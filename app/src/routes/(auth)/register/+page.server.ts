@@ -2,7 +2,11 @@ import { fail, redirect } from "@sveltejs/kit";
 import { dev } from "$app/env";
 import { database } from "../../../lib/server/database";
 import { approved, accept } from "../../../../../domain/onboarding";
-import { createdIdentity, registration } from "../../../../../types/auth";
+import {
+  createdIdentity,
+  registration,
+  localSeedEmails,
+} from "../../../../../types/auth";
 import { authRequest } from "../../../lib/server/session";
 import type { Actions } from "./$types";
 export const actions: Actions = {
@@ -16,7 +20,10 @@ export const actions: Actions = {
       });
     // Neon validates the signed webhook on hosted deployments. Local
     // Better Auth is reachable only through this action, so check here too.
-    if (!(await approved(database(), input.data.email)))
+    if (
+      (dev && localSeedEmails.includes(input.data.email)) ||
+      !(await approved(database(), input.data.email))
+    )
       return fail(403, {
         message:
           "Ask an administrator to approve this email before registering.",

@@ -72,13 +72,24 @@ try {
           where id = ${userId} and email like '%@example.invalid'
           returning id`);
         if (!updated.length)
-          throw new Error("Expected a synthetic development user.");
+          throw new Error(
+            "Cannot restore the local " +
+              role +
+              " seed. Check whether another login already uses " +
+              role +
+              "@example.invalid. See local authentication in README.md. No account was reassigned.",
+          );
         const password = await hashPassword("smalltalk-" + role);
         await tx.execute(sql`insert into neon_auth.account
           ("userId", "providerId", "accountId", password)
           values (${userId}, 'credential', ${userId}, ${password})
           on conflict do nothing`);
       }
+      // Legacy checkouts can validate the reservation after both original
+      // identities have moved to their current demo addresses.
+      await tx.execute(
+        sql`alter table neon_auth."user" validate constraint reserved_local_email`,
+      );
     }
     const added = await tx
       .insert(developmentIdentities)

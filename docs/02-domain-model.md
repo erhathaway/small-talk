@@ -254,7 +254,7 @@ Providers can delete their own accounts. Admins can [manage and delete other pro
 
 Use database triggers for application write auditing. Correction history stays immutable while the parent exists. A cascade removes that history along with the parent. Triggers must allow these cascades and avoid recreating deleted data in the audit log.
 
-Collect private file keys before deleting their database references. Remove the corresponding Blob files separately and handle failed removals. In-flight workflows must check that their owner still exists before saving results.
+Queue private file keys and owner IDs in the deletion transaction. Read that queue after the cascade commits. Remove the corresponding Blob files separately and handle failed removals. In-flight workflows must check that their owner still exists before saving results.
 
 ## Future white-label client portal
 

@@ -14,6 +14,7 @@ import {
   bindExecution,
   finishExtraction,
   cleanDeletedFiles,
+  queuedUploads,
   writeIfOwned,
 } from "./extraction-jobs";
 import { pdfJob } from "../types/pdf-workflow";
@@ -327,7 +328,28 @@ test.skipIf(!url)(
       expect(
         await remaining.correct({ ...change, extractionId: last.run.id }),
       ).toBeDefined();
+      // The final upload was absent when account deletion started. Its
+      // cleanup failure must still reach the caller after the cascade.
+      const late = (await remaining.upload(file))!;
       await sql`delete from "user" where id=${user.id}`;
+      const affected = await queuedUploads(db, { providerId: user.id });
+      expect(affected.map((item) => item.id).sort()).toEqual(
+        [last.document.id, late.document.id].sort(),
+      );
+      expect(await queuedUploads(db, { providerId: other.id })).toHaveLength(0);
+      expect(
+        await queuedUploads(db, { providerId: user.id, clientId: a.id }),
+      ).toHaveLength(0);
+      await expect(
+        cleanDeletedFiles(
+          db,
+          "local",
+          async (id) => {
+            if (id === late.document.id) throw new Error("offline");
+          },
+          affected.map((item) => item.id),
+        ),
+      ).rejects.toThrow("queued for deletion");
       expect(await sql`select * from result_corrections`).toHaveLength(0);
       expect(await sql`select * from lab_documents`).toHaveLength(0);
       expect(

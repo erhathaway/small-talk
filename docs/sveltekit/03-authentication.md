@@ -77,6 +77,8 @@ DEV_AUTH_ROLE=admin
 
 The local bypass defaults to `admin` when `DEV_AUTH_ROLE` is omitted. To test a provider without admin access, set `DEV_AUTH_ROLE=provider` and restart the server. Remove that override to restore the default. Setup preserves existing passwords and permission changes. If a seed’s role no longer matches its shortcut, disable the shortcut and sign in as an admin to restore the original permissions. Local setup recreates deleted seeds with the documented credentials.
 
+The local database reserves each demo address for its original ID. If setup reports a conflict on an older checkout, another login may already own that address. Keep the database intact. Sign in with an existing admin and check the conflicting account under **Users**. If the replacement and its data are disposable, delete it and rerun `bun run db:setup`. Otherwise have the database owner move the replacement login to an unused development email while preserving its ID. Setup never transfers its permissions or clients.
+
 - In `app/src/hooks.server.ts`, allow the shortcut only when [SvelteKit’s dev flag](https://svelte.dev/docs/kit/$app-env) is true, the server is bound to loopback, the request is local, and the bypass is enabled. Never rely on the Host header alone.
 - Resolve the chosen synthetic account by its seeded ID. Reject invalid settings, missing accounts and mismatched permissions. Never select a development user from a cookie, request header or form.
 - Set `event.locals.user` to the same identity shape in both modes. Resolve actual permissions from application records. Selecting the admin account grants only that account’s permissions.
@@ -86,13 +88,13 @@ To check isolation, try opening another provider’s client URL as an admin. The
 
 ## Invitation and registration
 
-1. An admin enters a provider’s email at `/admin/invitations`. Store one pending approval per normalized address. Use the same normalization for approval and registration. The demo sends no email and uses no personalized invitation link or token.
+1. An admin enters a provider’s email at `/admin/users`. Store one pending approval per normalized address. Use the same normalization for approval and registration. The demo sends no email and uses no personalized invitation link or token.
 2. The provider opens `/register` and supplies their name, approved email, and password.
 3. Locally the server checks approval before signup and consumes it using the returned identity. On deployments Neon Auth calls a [blocking `user.before_create` webhook](https://neon.com/docs/auth/guides/webhooks) on the deployed SvelteKit app over HTTPS. Verify the signature, restrict both events to the credential provider, and require a pending approval before allowing creation, including direct requests to Neon Auth. Reject invalid or unavailable checks. Leave the approval pending if registration fails.
 4. When the signed `user.created` event arrives, lock the pending approval and create the provider profile keyed by the managed user ID. Mark the approval accepted by that ID in the same transaction. Retries for the same identity must be safe. A different identity cannot reuse the approval.
 5. On sign-in, require the provider profile before opening the workspace. An approved address conveys no admin or developer privileges.
 
-For an invited admin, independently verify who controls the registered account and compare its ID before choosing **Verify access** in **Admin → Users**. The same action can repair a missing profile after an interrupted signup.
+For an invited admin, independently verify who controls the registered account and compare its ID before choosing **Verify access** in **Admin → Users**. Use **Verify access** when the approval still exists. If signup finished after revocation, use **Restore provider access** only after checking the person and login ID independently. This issues a fresh provider approval. A separate promotion is required for admin access.
 
 ### Direct account creation
 

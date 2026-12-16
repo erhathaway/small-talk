@@ -42,7 +42,7 @@
   }
   onMount(() => {
     if (!run.executionId) return;
-    const feed = new EventSource("/admin/extractions/" + run.id + "/stream");
+    const feed = new EventSource("/admin/playground/" + run.id + "/stream");
     feed.onopen = () => (disconnected = false);
     feed.onmessage = (message) => {
       const e: Progress = JSON.parse(message.data);

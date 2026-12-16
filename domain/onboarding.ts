@@ -1,9 +1,9 @@
-import { identifyAdmin } from "./users";
 /**
  * Small Talk owns access to the workspace. Better Auth owns passwords.
  * An approval can be claimed exactly once by the matching directory ID.
  */
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { identifyAdmin, hasCredential } from "./users";
+import { and, eq, isNull, sql, inArray } from "drizzle-orm";
 import {
   administrators,
   providers,
@@ -35,22 +35,15 @@ export async function approveProvider(
       .from(users)
       .where(eq(users.email, email));
     if (existing) return "registered" as const;
-    const [newRow] = await tx
-      .insert(invites)
-      .values({ email, ...values })
-      .onConflictDoNothing()
-      .returning();
-    if (newRow) return { requestId: newRow.requestId, previous: null };
-
-    // Only an explicit second submission can replace an unused invitation.
-    // Never change permissions once a provider has registered.
+    // A conversion can only replace the exact request shown to the operator.
+    // Falling through to INSERT would resurrect an invitation another admin revoked.
     if (convert) {
       const [previous] = await tx
         .select()
         .from(invites)
         .where(and(eq(invites.email, email), eq(invites.requestId, convert)))
         .for("update");
-      if (!previous) return "pending" as const;
+      if (!previous || previous.acceptedBy) return "stale" as const;
       const [changed] = await tx
         .update(invites)
         .set({
@@ -67,9 +60,25 @@ export async function approveProvider(
           ),
         )
         .returning();
-      if (changed) return { requestId: changed.requestId, previous };
+      return changed
+        ? { requestId: changed.requestId, previous }
+        : ("stale" as const);
     }
-    return "pending" as const;
+    const [newRow] = await tx
+      .insert(invites)
+      .values({ email, ...values })
+      .onConflictDoNothing()
+      .returning();
+    if (newRow) return { requestId: newRow.requestId, previous: null };
+    const [pending] = await tx
+      .select({
+        email: invites.email,
+        requestId: invites.requestId,
+        createdByAdmin: invites.createdByAdmin,
+      })
+      .from(invites)
+      .where(and(eq(invites.email, email), isNull(invites.acceptedBy)));
+    return pending ? { pending } : ("stale" as const);
   });
 }
 
@@ -133,7 +142,13 @@ export async function accept(
     const [identity] = await tx
       .select({ id: users.id })
       .from(users)
-      .where(and(eq(users.id, id), eq(users.email, email)));
+      .where(
+        and(
+          eq(users.id, id),
+          eq(users.email, email),
+          approval?.method === "confirm" ? hasCredential : undefined,
+        ),
+      );
     if (!identity) return false;
     if (!row.acceptedBy) {
       await tx.insert(providers).values({ id }).onConflictDoNothing();
@@ -160,17 +175,86 @@ export async function undoRejectedCreation(
   },
 ) {
   await db.transaction(async (tx) => {
-    await identifyAdmin(tx, actor);
+    // This is compensation for the original actor's failed request. Even
+    // after demotion, restore only that exact unused reservation.
+    await tx.execute(
+      sql`select set_config('small_talk.actor', ${actor.id}, true)`,
+    );
+    // Take parent locks in the same order as account deletion. The audit
+    // owner references the login, and the issuer references its profile.
+    // A deleted actor leaves a null issuer on their exact reservation.
+    const { previous } = reservation;
+    const ids = previous?.invitedBy
+      ? [actor.id, previous.invitedBy]
+      : [actor.id];
+    await tx
+      .select({ id: users.id })
+      .from(users)
+      .where(inArray(users.id, ids))
+      .orderBy(users.id)
+      .for("key share");
+    const surviving = await tx
+      .select({ id: providers.id })
+      .from(providers)
+      .where(inArray(providers.id, ids))
+      .orderBy(providers.id)
+      .for("key share");
     const match = and(
       eq(invites.email, email),
       eq(invites.requestId, reservation.requestId),
-      eq(invites.invitedBy, actor.id),
+      surviving.some((row) => row.id === actor.id)
+        ? eq(invites.invitedBy, actor.id)
+        : isNull(invites.invitedBy),
       eq(invites.createdByAdmin, true),
       isNull(invites.acceptedBy),
       sql`not exists (select 1 from ${users} where ${users.email} = ${email})`,
     );
-    if (reservation.previous)
-      await tx.update(invites).set(reservation.previous).where(match);
-    else await tx.delete(invites).where(match);
+    if (!previous) {
+      await tx.delete(invites).where(match);
+      return;
+    }
+    const issuer = surviving.find((row) => row.id === previous.invitedBy);
+    await tx
+      .update(invites)
+      .set({ ...previous, invitedBy: issuer?.id ?? null })
+      .where(match);
+  });
+}
+
+// Auth may finish signup after an invitation was revoked. A signed-in admin
+// can issue a fresh approval for this exact login after checking ownership.
+// Never reuse the old permissions or repair by email alone.
+export async function recoverProvider(
+  db: Pick<Database, "transaction">,
+  actor: Identity,
+  id: string,
+  email: string,
+) {
+  if (actor.id === id) return false;
+  return db.transaction(async (tx) => {
+    await identifyAdmin(tx, actor);
+    const [identity] = await tx
+      .select({ id: users.id })
+      .from(users)
+      .where(and(eq(users.id, id), eq(users.email, email), hasCredential))
+      .for("update");
+    if (!identity) return false;
+    const [existing] = await tx
+      .select()
+      .from(providers)
+      .where(eq(providers.id, id));
+    if (existing) return false;
+    const [request] = await tx
+      .insert(invites)
+      .values({ email, invitedBy: actor.id })
+      .onConflictDoNothing()
+      .returning();
+    if (!request) return false;
+    await tx.insert(providers).values({ id });
+    await tx
+      .update(invites)
+      .set({ acceptedBy: id, acceptedAt: sql`now()` })
+      .where(eq(invites.email, email));
+    return true;
   });
 }

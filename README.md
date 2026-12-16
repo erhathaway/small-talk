@@ -114,7 +114,7 @@ To test sign-in and manage accounts, run `bun run db:setup`, set `DEV_AUTH_BYPAS
 
 Under **Admin → Users**, approve an email for registration or create a login directly. Choose **Provider** or **Provider + Admin**. Share the link and any credentials privately. No email is sent. Invited admins need [ownership confirmation](docs/sveltekit/03-authentication.md#invitation-and-registration).
 
-Use **⋯** beside another user to [manage access](docs/auth/01-design.md#managing-users), set a password, sign them out or delete the account. Use disposable accounts for deletion tests. Setup recreates missing local seeds.
+Use **⋯** beside another user to [manage access](docs/auth/01-design.md#managing-users), set a password, sign them out or delete the account. Use disposable accounts for deletion tests. Setup recreates missing local seeds. The two demo addresses are reserved. See [local account recovery](docs/sveltekit/03-authentication.md#local-development) for older checkouts with an address conflict.
 
 ### How the commands work
 
@@ -148,7 +148,7 @@ Each checkout has its own private database in `.postgres/`. The app and workflow
 
 ### Live PDF extraction
 
-If you add or change `AI_GATEWAY_API_KEY` while the server is running, restart it. Upload a synthetic PDF from [Clients](http://localhost:5173/clients) or run a fixture from [Playground](http://localhost:5173/admin/extractions). **Live runs incur AI Gateway charges.**
+If you add or change `AI_GATEWAY_API_KEY` while the server is running, restart it. Upload a synthetic PDF from [Clients](http://localhost:5173/clients) or run a fixture from [Playground](http://localhost:5173/admin/playground). **Live runs incur AI Gateway charges.**
 
 Hosted uploads require private Blob storage. See [provider reports](docs/sveltekit/06-provider-reports.md), [account deletion](docs/sveltekit/03-authentication.md#account-deletion) and [admin run history](docs/admin-extractions/01-design.md).
 

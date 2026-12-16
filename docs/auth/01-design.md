@@ -102,18 +102,19 @@ Reuse the identity, `providers`, `administrators`, `provider_invitations` and `a
 | Action | Effect |
 |---|---|
 | Verify access | Check ownership and the account ID independently. Grant the requested permissions once. |
+| Restore provider access | Verify an email and password login that has neither approval nor profile. Issue a fresh provider approval for that ID. |
 | Make admin | Grant Small Talk administration to the selected provider. Verify the person’s identity before promoting them. |
 | Remove admin access | Keep the provider profile, clients and reports. The next request uses the updated permissions. |
 | Set password | Enter a replacement password and share privately. No change at next login is required. Revoke existing sessions after the update. |
 | Revoke sessions | Sign out all devices while preserving the current password. |
-| Revoke invitation | Cancel the selected pending request before registration. A later invitation gets a new ID. |
+| Revoke invitation | Cancel the selected request before a profile is granted. Any existing login stays in the directory without provider access. A later invitation gets a new ID. |
 | Delete user | Type `DELETE` to remove the login and cascade the provider’s data. Queue the matching private files for cleanup. |
 
 The final administrator cannot be removed. A PostgreSQL trigger serializes removals, including cascades from self-deletion. Admin grants consume the original permission request so replaying an old confirmation cannot undo a demotion. Changes to Small Talk permissions leave the separate Neon Auth role untouched. When removing an operator’s privileges, also check that role in Neon.
 
-The server binds account changes to the ID and email displayed. For an explicit rejection from Auth, restore the prior invitation only when the same reservation is still pending and no identity exists. After a timeout, check the directory before retrying. If a password changes but signing out fails, use **Revoke sessions** again.
+The server binds account changes to the ID and email displayed. A replacement must match the pending request ID. If it has been revoked, refresh Users and create a new request deliberately. The database keeps the issuer’s ID across demotion. Before sending a directory command, the server rechecks the operator’s grant and holds a shared lock until Auth responds. A demotion that commits first prevents dispatch. Only one admin-initiated account deletion or demotion can start at a time, so two admins cannot each hold the permission lock needed to delete the other. Local Auth also limits database lock waits to four seconds. For an explicit rejection from Auth, restore the prior invitation only when the same reservation is still pending and no identity exists. After a timeout, check the directory before retrying. If sign-out is unconfirmed, the audit records `sessions_unconfirmed`. Retry **Revoke sessions** even if the password change succeeded.
 
-Application triggers record the signed-in operator for permission changes and confirmations. Auth runs on a separate database connection. For directory actions, the server records successful operations in `access_audit` with the operator and target IDs. Invitation cancellation keeps the request ID after the address is removed. Never log a password, token or request body.
+Application triggers record the signed-in operator for permission changes and confirmations. Auth runs on a separate database connection. For directory actions, the server records successful operations in `access_audit` with the operator and target IDs. Invitation cancellation keeps the request ID after the address is removed. An audit failure is reported separately. It cannot prevent session revocation or private file cleanup. If the deletion response is lost, check the directory and distinguish an unconfirmed deletion from a confirmed deletion with pending file cleanup. Never log a password, token or request body.
 
 ## 4. Local authentication
 

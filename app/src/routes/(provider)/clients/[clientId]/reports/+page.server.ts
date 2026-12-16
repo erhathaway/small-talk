@@ -5,11 +5,7 @@ import { error, fail, redirect } from "@sveltejs/kit";
 import { getRun } from "workflow/api";
 import { z } from "zod";
 import { getClient } from "../../../../../../../domain/access";
-import {
-  saveClient,
-  deleteClient,
-  ownedUploads,
-} from "../../../../../../../domain/clients";
+import { saveClient, deleteClient } from "../../../../../../../domain/clients";
 import { clientReports } from "../../../../../../../domain/reports";
 import { demoClientId } from "../../../../../../../types/auth";
 import {
@@ -294,9 +290,8 @@ export const actions: Actions = {
     const form = await event.request.formData();
     if (form.get("confirm") !== "DELETE")
       return fail(400, { message: "Type DELETE to confirm." });
-    const uploads = await ownedUploads(db, user, client.id);
     if (!(await deleteClient(db, user, client.id))) error(404);
-    await cleanup(uploads);
+    await cleanup({ providerId: user.id, clientId: client.id });
     redirect(303, "/clients");
   },
 };

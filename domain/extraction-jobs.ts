@@ -135,3 +135,25 @@ export async function cleanDeletedFiles(
     );
   return cleared;
 }
+
+// Read after the cascade commits. An upload that finished during account
+// deletion is now in the queue even if the initial request never saw it.
+export function queuedUploads(
+  db: Pick<Database, "select">,
+  scope: { providerId: string; clientId?: string },
+) {
+  return db
+    .select({
+      id: pendingFileDeletions.documentId,
+      storage: pendingFileDeletions.storage,
+    })
+    .from(pendingFileDeletions)
+    .where(
+      and(
+        eq(pendingFileDeletions.providerId, scope.providerId),
+        scope.clientId
+          ? eq(pendingFileDeletions.clientId, scope.clientId)
+          : undefined,
+      ),
+    );
+}

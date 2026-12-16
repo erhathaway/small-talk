@@ -55,13 +55,13 @@
     </span>
   </div>
 {:else}
-  {@const base = "/admin/extractions/" + selected.id}
+  {@const base = "/admin/playground/" + selected.id}
   <div class="workspace">
     <nav aria-label="Run history">
       <h2>Run history <span>{data.runs.length}</span></h2>
       {#each data.runs as run (run.id)}
         <a
-          href={"/admin/extractions/" + run.id}
+          href={"/admin/playground/" + run.id}
           aria-current={selected.id === run.id ? "page" : undefined}
         >
           <strong>{run.name}</strong>

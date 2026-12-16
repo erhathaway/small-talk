@@ -13,6 +13,23 @@ const workflowOptions = {
 };
 
 export default defineConfig({
+  css: {
+    postcss: {
+      plugins: [
+        {
+          // Keep Fontsource's language subsets, but don't swap a late font
+          // into text the reader can already see.
+          postcssPlugin: "stable-fonts",
+          Declaration: {
+            "font-display"(rule) {
+              if (rule.source?.input.file?.includes("@fontsource"))
+                rule.value = "optional";
+            },
+          },
+        },
+      ],
+    },
+  },
   server: {
     watch: { ignored: ["**/.postgres/**"] },
     fs: {

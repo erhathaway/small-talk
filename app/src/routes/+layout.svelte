@@ -1,5 +1,11 @@
 <script lang="ts">
   import "../app.css";
+  // Keep font faces in one persistent stylesheet. Vite replaces injected
+  // styles during hydration, which can briefly restore fallback fonts.
+  import fonts from "../fonts.css?url";
+  import inter from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
+  import oswald from "@fontsource-variable/oswald/files/oswald-latin-wght-normal.woff2?url";
+  import anton from "@fontsource/anton/files/anton-latin-400-normal.woff2?url";
   import Users from "@lucide/svelte/icons/users";
   import User from "@lucide/svelte/icons/user";
   import Database from "@lucide/svelte/icons/database";
@@ -25,6 +31,19 @@
   );
 </script>
 
+<svelte:head>
+  {#each [inter, oswald, anton] as font (font)}
+    <link
+      rel="preload"
+      href={font}
+      as="font"
+      type="font/woff2"
+      crossorigin="anonymous"
+    />
+  {/each}
+  <link rel="stylesheet" href={fonts} />
+</svelte:head>
+
 {#if page.route.id === "/(auth)/login" || (page.route.id === "/" && !data.signedIn)}
   {@render children()}
 {:else}
@@ -49,10 +68,10 @@
           <h2 id="admin-heading">Admin</h2>
           <a
             class="inline"
-            href="/admin/invitations"
+            href="/admin/users"
             aria-label="Users"
             title="Users"
-            aria-current={page.url.pathname.startsWith("/admin/invitations")
+            aria-current={page.url.pathname.startsWith("/admin/users")
               ? "page"
               : undefined}
           >
@@ -60,10 +79,10 @@
           </a>
           <a
             class="inline"
-            href="/admin/extractions"
+            href="/admin/playground"
             aria-label="Playground"
             title="Playground"
-            aria-current={page.url.pathname.startsWith("/admin/extractions")
+            aria-current={page.url.pathname.startsWith("/admin/playground")
               ? "page"
               : undefined}
           >
@@ -141,7 +160,7 @@
         class={[
           "page",
           {
-            extractions: page.url.pathname.startsWith("/admin/extractions"),
+            extractions: page.url.pathname.startsWith("/admin/playground"),
             admin: page.route.id?.startsWith("/(admin)/"),
           },
         ]}

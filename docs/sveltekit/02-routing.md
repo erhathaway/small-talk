@@ -17,9 +17,10 @@ The route map below is the proposed application structure. The [sample report](0
 | `/account` | Provider account deletion |
 | `/clients/[clientId]` | Redirect to `/clients/[clientId]/reports` |
 | `/settings` | Redirect to `/settings/profile` |
-| `/admin` | Global Small Talk administration, independent of the selected client |
-| `/admin/extractions` | Admin-only [extraction history and fixture runner](../admin-extractions/01-design.md) |
-| `/admin/extractions/[extractionId]` | The selected run’s activity, results and issues |
+| `/admin` | Redirect to `/admin/users` |
+| `/admin/users` | Manage accounts, invitations and admin access |
+| `/admin/playground` | Admin-only [extraction history and fixture runner](../admin-extractions/01-design.md) |
+| `/admin/playground/[extractionId]` | The selected run’s activity, results and issues |
 | `/admin/workflows` | Admin-only Workflow SDK dashboard in development. Hosted requests redirect to Vercel Workflows. |
 
 ## Route map
@@ -48,14 +49,13 @@ app/src/routes/
 │       └── preferences/
 └── (admin)/
     └── admin/
-        ├── providers/
-        ├── invitations/
-        ├── extractions/
+        ├── users/
+        ├── playground/
         │   ├── [[extractionId]]/
         │   └── [id]/
         │       ├── stream/
         │       └── file/
-        └── issues/
+        └── workflows/[...path]/
 ```
 
 ## Report links
@@ -84,4 +84,4 @@ Opening a citation should preserve the thread so Back returns to the conversatio
 1. Open a client from the index and confirm the reports view is the default.
 2. Open a report, follow a citation, refresh, and use Back to return to the same thread.
 3. Change a URL to pair a client with another client’s report or conversation. Confirm the server returns no data from the other client.
-4. Open `/admin/extractions` as a provider without admin privileges. Confirm the server denies access without exposing diagnostics.
+4. Open `/admin/playground` as a provider without admin privileges. Confirm the server denies access without exposing diagnostics.

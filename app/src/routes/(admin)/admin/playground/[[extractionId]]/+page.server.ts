@@ -181,6 +181,6 @@ export const actions: Actions = {
         ),
       ),
     );
-    redirect(303, "/admin/extractions/" + jobs[0].documentId);
+    redirect(303, "/admin/playground/" + jobs[0].documentId);
   },
 };

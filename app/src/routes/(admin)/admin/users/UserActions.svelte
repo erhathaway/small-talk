@@ -10,6 +10,7 @@
   let { item }: { item: PageData["users"][number] } = $props();
   const actions = {
     confirm: "Verify access",
+    recover: "Restore provider access",
     promote: "Make admin",
     demote: "Remove admin access",
     password: "Set password",
@@ -22,7 +23,9 @@
   let busy = $state(false);
   let problem = $state("");
   let verify = $derived(
-    item.requestId && (!item.registered || item.requestedAdmin),
+    item.hasCredential &&
+      item.requestId &&
+      (!item.registered || item.requestedAdmin),
   );
 </script>
 
@@ -48,11 +51,12 @@
   <p class="email">{item.email}</p>
   {#if !mode}
     <div class="options">
-      {#if !item.directoryId}
+      {#if item.requestId && !item.registered}
         <button class="danger" onclick={() => (mode = "revoke")}>
           <Trash />Revoke invitation
         </button>
-      {:else}
+      {/if}
+      {#if item.directoryId}
         {#if verify}
           <button onclick={() => (mode = "confirm")}>
             <Shield />Verify access
@@ -72,8 +76,16 @@
           <button class="danger" onclick={() => (mode = "delete")}>
             <Trash />Delete user
           </button>
+        {:else if !item.hasCredential}
+          <p>Provider access requires an email and password login.</p>
         {:else if !verify}
-          <p>This identity has no Small Talk provider profile or approval.</p>
+          <p>
+            This login has no provider profile. Verify its owner to issue a new
+            provider approval.
+          </p>
+          <button onclick={() => (mode = "recover")}>
+            <Shield />Restore provider access
+          </button>
         {/if}
       {/if}
     </div>
@@ -108,7 +120,7 @@
       <input type="hidden" name="email" value={item.email} />
       <input type="hidden" name="id" value={item.directoryId ?? ""} />
       <input type="hidden" name="requestId" value={item.requestId ?? ""} />
-      {#if mode === "confirm"}
+      {#if mode === "confirm" || mode === "recover"}
         <input
           type="hidden"
           name="role"
@@ -158,7 +170,8 @@
         <p>Sign this user out on all devices. Their password stays the same.</p>
       {:else if mode === "revoke"}
         <p>
-          Cancel this pending request and prevent registration with this email.
+          Cancel this pending request. Any existing login remains without
+          provider access.
         </p>
       {:else if mode === "promote"}
         <p>
