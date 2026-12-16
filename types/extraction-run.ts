@@ -45,7 +45,7 @@ export type Progress = z.infer<typeof progress>;
 export const artifactName = z
   .string()
   .regex(
-    /^(original\.pdf|(?:document|draft|review)\.json|pages\/[1-9]\d*\/(?:candidate|review|index|targets)\.json|slots\/[123]\/[1-9]\d*\.json|images\/[1-9]\d*\.json)$/,
+    /^(original\.pdf|(?:document|draft|review)\.json|pages\/[1-9]\d*\/(?:(?:candidate|review|index|targets)\.json|image\.png)|slots\/[123]\/[1-9]\d*\.json|images\/[1-9]\d*\.json)$/,
   );
 export const execution = z.object({
   id: z.string().min(1),

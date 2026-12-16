@@ -1,11 +1,12 @@
 /**
  * Validate the full document, including citation ownership, before sending
- * the table to the browser. Leave coordinates and full note text in the
- * private files. Unassigned pages are intentionally absent from the table.
+ * the table to the browser. Send only the locations needed to highlight a field.
+ * Full notes and page text stay in the private files. Unassigned pages are intentionally absent from the table.
  */
 import {
   labDocumentSchema,
   type ReportedField,
+  type ResultSource,
 } from "../../../../types/lab-report";
 import { reviewSummary } from "../../../../types/extraction-run";
 
@@ -16,12 +17,32 @@ export function displayField(field: ReportedField) {
   return field.status.replaceAll("_", " ");
 }
 
+// A result and its units can be printed in different places. Look up each
+// field independently and keep every verified citation in report order.
+export function locations(
+  field: ReportedField,
+  sources: Map<string, ResultSource>,
+) {
+  if (field.status !== "reported") return [];
+  return field.sourceIds.flatMap((id) => {
+    const source = sources.get(id);
+    if (!source || source.verification === "unverified") return [];
+    return [
+      {
+        page: source.page,
+        bounds: source.bounds,
+        fragment: source.fragments?.[0]?.index,
+      },
+    ];
+  });
+}
+
 export function reportTable(input: unknown) {
   const doc = labDocumentSchema.parse(input);
   const issues: string[] = [];
   const reports = doc.reports.map((report, index) => {
-    const pages = new Map(
-      report.sources.map((source) => [source.id, source.page]),
+    const sources = new Map(
+      report.sources.map((source) => [source.id, source]),
     );
     return {
       id: report.id,
@@ -74,10 +95,13 @@ export function reportTable(input: unknown) {
               referenceRange: displayField(row.referenceRange),
               flag:
                 row.flag.status === "missing" ? "—" : displayField(row.flag),
-              page:
-                row.value.status === "reported"
-                  ? pages.get(row.value.sourceIds[0])
-                  : undefined,
+              citations: {
+                name: locations(row.name, sources),
+                value: locations(row.value, sources),
+                unit: locations(row.unit, sources),
+                referenceRange: locations(row.referenceRange, sources),
+                flag: locations(row.flag, sources),
+              },
             };
           }),
         })),

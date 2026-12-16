@@ -94,6 +94,10 @@ On reconnect, resume from the last consumed stream position or rebuild the selec
 | Issues | Reader disagreements, missing evidence, ambiguous boundaries, unassigned pages and fields held for review |
 | Raw output | Links to the final document, review diagnostics, page candidates, individual answers, consensus and image review |
 
+Select an underlined biomarker, value, unit, range or flag to open the source drawer on the right. For example, in fixture `322000`, select the glucose result `70` and then its range `70-99`. Each selection points to its own place on the page. Use the source selector when the same field has several citations. Zoom in for small print or choose **Open PDF** to read the entire report.
+
+The drawer uses the private page image saved by the workflow. A solid outline marks the saved area. When a citation has only a text fragment, the drawer reads that page’s index on demand and shades the approximate row with a dashed outline. If neither location is available, show the cited page without a highlight.
+
 Keep a missing unit visibly uncertain. Keep current values, historical values and recaps distinct. An image reading can support a review without establishing that a field is verified. See the [worked glucose example](../pdf-extraction-workflow/06-follow-one-result.md) for the path from a row to its PDF evidence.
 
 For example, open fixture `322000`. Its last page can contain readable results without enough evidence to identify their specimen. Show that page and the reason in **Issues**. Keep its results out of the assigned reports. See [unassigned pages](../pdf-extraction-workflow/03-limitations.md#unassigned-pages).

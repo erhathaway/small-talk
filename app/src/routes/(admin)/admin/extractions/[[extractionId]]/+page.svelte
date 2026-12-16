@@ -142,7 +142,11 @@
       </div>
       <div class="content">
         {#if current === "Results" && data.document}
-          <RunResults document={data.document} source={base + "/file"} />
+          {#key base}
+            <RunResults
+              document={data.document}
+              source={base + "/file"}
+            />{/key}
         {:else if current === "Issues"}
           {#each data.issues as issue, i (i)}<div class="issue">
               {issue}

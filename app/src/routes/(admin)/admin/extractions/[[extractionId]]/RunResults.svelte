@@ -1,10 +1,50 @@
 <script lang="ts">
+  import SourceDrawer from "./SourceDrawer.svelte";
   import type { PageData } from "./$types";
   let {
     document,
     source,
   }: { document: NonNullable<PageData["document"]>; source: string } = $props();
+  type Row =
+    (typeof document.reports)[number]["collections"][number]["panels"][number]["observations"][number];
+  type Field = keyof Row["citations"];
+  const labels = {
+    name: "Biomarker",
+    value: "Result",
+    unit: "Unit",
+    referenceRange: "Range",
+    flag: "Flag",
+  };
+  let selected = $state.raw<{ row: Row; field: Field }>();
 </script>
+
+{#snippet cell(row: Row, field: Field, pageLink = false)}
+  {@const citation = row.citations[field][0]}
+  {#if citation}
+    <button
+      title="View in source PDF"
+      aria-label={pageLink
+        ? `View ${row.name} on page ${citation.page}`
+        : `Show source for ${row.name} ${labels[field].toLowerCase()} ${row[field]}`}
+      onclick={() => (selected = { row, field })}
+    >
+      {pageLink ? "p. " + citation.page : row[field]}
+    </button>
+  {:else}
+    {pageLink ? "—" : row[field]}
+  {/if}
+{/snippet}
+
+{#if selected}
+  <SourceDrawer
+    {source}
+    name={selected.row.name}
+    label={labels[selected.field]}
+    value={selected.row[selected.field]}
+    citations={selected.row.citations[selected.field]}
+    dismiss={() => (selected = undefined)}
+  />
+{/if}
 
 {#each document.reports as report, i (report.id)}
   <section>
@@ -26,24 +66,25 @@
               {#each panel.observations as row (row.id)}
                 <tr>
                   <th>
-                    {row.name}{#if row.role !== "current"}<small>
+                    {@render cell(
+                      row,
+                      "name",
+                    )}{#if row.role !== "current"}<small>
                         {row.role}
                       </small>{/if}
                   </th>
-                  <td><strong>{row.value}</strong></td>
+                  <td><strong>{@render cell(row, "value")}</strong></td>
                   <td class={{ uncertain: row.unit === "unverified" }}>
-                    {row.unit}
+                    {@render cell(row, "unit")}
                   </td>
-                  <td>{row.referenceRange}</td>
-                  <td>{row.flag}</td>
+                  <td>{@render cell(row, "referenceRange")}</td>
+                  <td>{@render cell(row, "flag")}</td>
                   <td>
-                    {#if row.page}<a
-                        href={source + "#page=" + row.page}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        p. {row.page}
-                      </a>{:else}—{/if}
+                    {@render cell(
+                      row,
+                      row.citations.value.length ? "value" : "name",
+                      true,
+                    )}
                   </td>
                 </tr>
               {/each}
@@ -58,6 +99,17 @@
 {/each}
 
 <style>
+  button {
+    text-align: inherit;
+    text-decoration: underline dotted var(--edge);
+    text-underline-offset: 0.22em;
+  }
+  button:hover,
+  button:focus-visible {
+    background: var(--lemon);
+    text-decoration: underline;
+  }
+
   section + section {
     margin-top: 1.8rem;
     padding-top: 1.4rem;

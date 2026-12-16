@@ -26,4 +26,4 @@ Use synthetic PDFs only. Follow the [admin permission questions](../05-open-ques
 - Running all fixtures starts groups of workflows. A slow PDF delays the next group. Separate batch submissions each have their own concurrency limit.
 - History reads the app’s index and completion files. A large history increases storage reads. The SDK’s stored activity can expire separately from the saved results.
 - **Run again** incurs new charges. There are no cancel or delete controls. CLI outputs are outside the app index.
-- Page links open the PDF at the cited page in compatible viewers. Exact row highlighting is a separate milestone.
+- An approximate row can include neighboring text. A page-only citation has no highlight. Zoom enlarges the saved image, so use **Open PDF** for more detail. Page links depend on PDF viewer support.

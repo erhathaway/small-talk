@@ -24,7 +24,11 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
   return new Response(new Uint8Array(await bytesAt(file)), {
     headers: {
       "content-type":
-        name === "original.pdf" ? "application/pdf" : "application/json",
+        name === "original.pdf"
+          ? "application/pdf"
+          : name.endsWith(".png")
+            ? "image/png"
+            : "application/json",
       "x-content-type-options": "nosniff",
       "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
       "cache-control": "private, no-store",

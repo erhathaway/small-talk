@@ -25,4 +25,4 @@ Keep the run list and selected result connected by a stable URL. Preserve the se
 - List only app runs. Keep the application UUID independent of the SDK execution ID. Use the child’s stream for each PDF in a batch.
 - Accept one reviewed fixture, all fixtures or a synthetic upload. Default to three readers and four pages at once per PDF, with up to four PDFs at once for a batch. Show the server’s model configuration and high reasoning setting.
 - Provide **Run again** as a fresh paid operation. Preserve previous runs and let the SDK manage step retries.
-- Use a table grouped by report, collection and panel. Open the original PDF at the cited page and allow developers to inspect individual JSON files on demand.
+- Use a table grouped by report, collection and panel. Reuse the saved PDF page image and normalized citation coordinates for the source drawer. Link to the original PDF at the cited page and allow developers to inspect individual JSON files on demand.
