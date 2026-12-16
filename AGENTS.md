@@ -4,12 +4,19 @@ Small Talk is an internal demo for providers reviewing synthetic lab reports. Pr
 
 Use the [architecture](docs/01-architecture.md) for directory responsibilities and the [domain model](docs/02-domain-model.md) for behavior. Use [decisions](docs/04-decisions.md) for settled choices and [open questions](docs/05-open-questions.md) for unresolved ones. Respect the [MVP limitations](docs/03-limitations.md).
 
+## Git
+
+- Leave changes uncommitted unless the user explicitly asks for a commit.
+- Push only when the user explicitly asks for a push. A request to commit alone does not authorize pushing.
+
 ## Readability
 
 **A new contributor should be able to follow an operation from authorization through the query to the return value in one focused file.**
 
 - Use plain objects and named functions. Split unrelated operations before a file becomes difficult to scan. Avoid wrappers that only forward calls.
-- Comment on intent, invariants, edge cases, and surprising external behavior. Let clear names explain routine steps.
+- Start source files with a short header explaining their role and how the next part of the operation uses their output. Introduce major sections with the decision they make and why it matters.
+- Write comments in plain language for someone new to the subject. Explain unfamiliar terms where they first appear. Use a short example from a lab report when it makes a rule or edge case easier to understand. Let clear names explain routine steps.
+- Explain non-obvious numeric cutoffs beside the code. Give the units, what the limit protects against, and a measured example when one is available. Distinguish estimates based on sample layouts from SDK requirements.
 - Keep all dependencies and scripts in the single root `package.json`. Run Bun from the repository root. Use ordinary source directories without nested manifests, workspaces, or per-directory lockfiles. Write custom scripts in TypeScript under `scripts/`. Enable strict type checking.
 - Define runtime contracts with the latest stable Zod and derive TypeScript types with `z.infer`. Keep shared contracts and database type aliases in `types/`.
 - Use Prettier for formatting and TypeScript and `svelte-check` for static checks. Run the relevant checks defined in the root manifest.
@@ -19,8 +26,9 @@ Use the [architecture](docs/01-architecture.md) for directory responsibilities a
 
 - Keep routes, UI, and HTTP handling in `app/`. Use Svelte 5 runes, SvelteKit server loads, form actions, server endpoints, and vanilla CSS. Keep credentials and database access server-side.
 - Use the official Svelte MCP for Svelte development. Consult the installed SDK documentation and relevant Vercel and Neon MCP tools for framework and infrastructure work. Keep infrastructure tools out of the chat agent.
-- Put durable orchestration in `workflow/` and agent behavior in `chat/`. Use the Vercel Workflow SDK for ingestion and background analysis, and the Vercel AI SDK for streaming chat.
-- Route all model calls through `ai/` and Vercel AI Gateway. Use the root `.env.local` for local secrets and Vercel OIDC on deployment. Keep `.env.example` free of credentials.
+- Keep orchestration, prompts and model calls for each workflow together under `workflow/`. Reserve `ai/` for the chat agent and its tools. Use the Vercel Workflow SDK for ingestion and background analysis, and the Vercel AI SDK for streaming chat.
+- Scripts and experiments may import workflow code. Keep workflow code independent of scripts, experiments and fixture data.
+- Route all model calls through Vercel AI Gateway. Use the root `.env.local` for local secrets and Vercel OIDC on deployment. Keep `.env.example` free of credentials.
 
 ## Domain and storage
 
@@ -33,9 +41,12 @@ Use the [architecture](docs/01-architecture.md) for directory responsibilities a
 ## Lab evidence and chat
 
 - Use `bun run fixtures:download-labcorp-samples` for reviewed public Labcorp samples. Follow the [fixture conventions](fixtures/AGENTS.md). Keep uploaded PDFs private. Notify providers of duplicates and continue processing.
-- Have three models independently extract the same predefined schema. Reconcile fields against PDF evidence across reports, collection dates, and pages. Make retries idempotent and create a new version for provider-requested reprocessing.
+- Keep the [PDF extraction workflow](docs/pdf-extraction-workflow/01-design.md) independent of the issuing laboratory. Name each workflow for its action and input. Use the same name for `workflow/<name>/`, `scripts/fixtures/<name>.ts`, and `fixtures:<name>`. Use `debug:<name>` for fixture diagnostics and `experiment:<name>` for scripts in `scripts/experiments/`. Scope local fixture runs under `outputs/<name>/<fixture-set>/<fixture-id>/<run-id>/`.
+- Run three independently configured model slots concurrently per extraction window. Reconcile fields by original PDF page, then join related evidence across pages. Make retries idempotent and create a new version for provider-requested reprocessing.
 - Preserve exact text, comparators, units, and each observation’s reference range. Mark missing, unreadable, or ambiguous fields explicitly. Never guess a value or substitute a generic range.
+- Require 100% exact source-resolved fields and citations on reviewed fixture rows. Report unscored content separately. Never infer general accuracy from a passing sample.
 - Keep unit conversions, app-calculated biomarkers, provider corrections, and interpretation distinct from reported facts. Let providers see original units. Use established biomarker sources. Never present interpretation as a diagnosis or treatment plan.
+- Keep [admin extraction runs](docs/admin-extractions/01-design.md) separate from client records and standalone CLI runs. Use local files for development and private Vercel Blob in production.
 - Restrict extraction diagnostics and `/admin` to developers. Providers can see uncertainty, correct results, and request reprocessing.
 - Bind each resumable thread and its read-only tools to one authorized provider and client. Restore memory per thread. Render interactive citations for exact answers from verified PDF evidence, down to the page and row whenever possible.
 

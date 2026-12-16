@@ -1,0 +1,14 @@
+{
+  "pdf": "081950-vitamin-d.pdf",
+  "coverage": "selected rows",
+  "observations": [
+    {
+      "page": 1,
+      "name": "Vitamin D, 25−Hydroxy",
+      "value": "58.4",
+      "unit": "ng/mL",
+      "referenceRange": "30.0 − 100.0",
+      "cells": [[116], [115], null, [108], [110, 112, 114]]
+    }
+  ]
+}

@@ -5,6 +5,8 @@
 - Keep the provider journey and demo checks in [hot paths and milestones](06-hot-paths.md).
 - Describe directory responsibilities in [architecture](01-architecture.md), behavior in the [domain model](02-domain-model.md), and scope constraints in [limitations](03-limitations.md).
 - Keep proposals and unresolved choices in [open questions](05-open-questions.md). Move settled choices and their rationale to [decisions](04-decisions.md) and update affected references and examples.
+- Keep workflow-specific decisions, limitations, and open questions in the workflow’s documentation directory. Put testable proposals in its `ideas/` subdirectory and link to them from the design.
+- Keep the developer fixture runner, streaming progress, run history and related decisions in `admin-extractions/`. Link to the PDF workflow for extraction behavior.
 - Label proposed interfaces and commands clearly. Keep examples consistent with their schemas.
 - Use synthetic examples for lab reports and conversations.
 - Keep the project's only README at the repository root.

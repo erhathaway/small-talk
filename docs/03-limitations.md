@@ -2,6 +2,12 @@
 
 These constraints apply to the internal demo. See the [domain model](02-domain-model.md) for the design and [open questions](05-open-questions.md) for decisions still pending.
 
+## Major limitation — unassigned pages can leave reports incomplete
+
+**A provider can see an incomplete report even when extraction finds every result.** If a page lacks enough evidence to identify its specimen, its results stay outside the structured report and cannot support chat answers about that report. Providers can inspect the original PDF. Only developers can review the unassigned results.
+
+In the [Labcorp sample with an unassigned appendix](pdf-extraction-workflow/03-limitations.md#unassigned-pages), two printed results remain outside the report.
+
 ## Internal demo only
 
 The MVP is for internal showcases with synthetic data. It is not intended for real users or patient records. HIPAA compliance work and production privacy controls are deferred.

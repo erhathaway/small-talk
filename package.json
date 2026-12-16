@@ -9,10 +9,20 @@
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "lint": "prettier --check .",
     "format": "prettier --write .",
-    "fixtures:download-labcorp-samples": "bun scripts/download-labcorp-samples.ts",
     "db:migrate": "bun scripts/migrate.ts",
     "db:pull": "bun scripts/pull.ts",
-    "db:seed": "bun scripts/seed.ts"
+    "db:seed": "bun scripts/seed.ts",
+    "typecheck": "tsc --noEmit",
+    "fixtures:download-labcorp-samples": "bun scripts/fixtures/download-labcorp-samples.ts",
+    "debug:inspect-pdf-evidence": "bun scripts/fixtures/inspect-pdf-evidence.ts",
+    "fixtures:extract-lab-results-from-pdf": "workflow build && bun scripts/fixtures/extract-lab-results-from-pdf.ts",
+    "experiment:compare-pdf-inputs": "bun scripts/experiments/inputs/compare-pdf-inputs.ts",
+    "experiment:score-pdf-inputs": "bun scripts/experiments/inputs/score-pdf-inputs.ts",
+    "experiment:check-pdf-completeness": "bun scripts/experiments/completeness/check-pdf-completeness.ts",
+    "experiment:score-pdf-completeness": "bun scripts/experiments/completeness/score-pdf-completeness.ts",
+    "experiment:review-pdf-images": "bun scripts/experiments/images/review-pdf-images.ts",
+    "experiment:score-pdf-images": "bun scripts/experiments/images/score-pdf-images.ts",
+    "experiment:reconcile-pdf-reports": "bun scripts/experiments/reconciliation/reconcile-pdf-reports.ts"
   },
   "type": "module",
   "packageManager": "bun@1.4.3",
@@ -34,8 +44,13 @@
     "@fontsource-variable/oswald": "^5.3.1",
     "@fontsource/anton": "^5.3.1",
     "@lucide/svelte": "^1.93.0",
+    "@napi-rs/canvas": "^1.2.1",
+    "@vercel/blob": "^2.9.0",
+    "ai": "^7.1.7",
     "drizzle-orm": "^0.45.4",
+    "pdfjs-dist": "^6.5.438",
     "postgres": "^4.3.0",
+    "workflow": "^5.12.0",
     "zod": "^4.6.7"
   }
 }

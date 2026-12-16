@@ -1,0 +1,377 @@
+{
+  "pdf": "005009-cbc-with-differential.pdf",
+  "coverage": "selected rows",
+  "observations": [
+    {
+      "page": 1,
+      "name": "WBC",
+      "value": "1.1",
+      "flag": "Alert",
+      "unit": "x10E3/uL",
+      "referenceRange": "3.4-10.8",
+      "cells": [[70], [74], [76], [78], [80]]
+    },
+    {
+      "page": 1,
+      "name": "RBC",
+      "value": "2.73",
+      "flag": "Alert",
+      "unit": "x10E6/uL",
+      "referenceRange": "4.14-5.80",
+      "cells": [[82], [86], [88], [90], [92]]
+    },
+    {
+      "page": 1,
+      "name": "Hemoglobin",
+      "value": "8.9",
+      "flag": "Low",
+      "unit": "g/dL",
+      "referenceRange": "12.6-17.7",
+      "cells": [[98], [102], [104], [106], [108]]
+    },
+    {
+      "page": 1,
+      "name": "Hematocrit",
+      "value": "27.3",
+      "flag": "Low",
+      "unit": "%",
+      "referenceRange": "37.5-51.0",
+      "cells": [[110], [114], [116], [118], [120]]
+    },
+    {
+      "page": 1,
+      "name": "MCV",
+      "value": "100",
+      "flag": "High",
+      "unit": "fL",
+      "referenceRange": "79-97",
+      "cells": [[122], [126], [128], [130], [132]]
+    },
+    {
+      "page": 1,
+      "name": "MCH",
+      "value": "32.6",
+      "unit": "pg",
+      "referenceRange": "26.6-33.0",
+      "cells": [[133], [137], null, [139], [141]]
+    },
+    {
+      "page": 1,
+      "name": "MCHC",
+      "value": "32.6",
+      "unit": "g/dL",
+      "referenceRange": "31.5-35.7",
+      "cells": [[142], [146], null, [148], [150]]
+    },
+    {
+      "page": 1,
+      "name": "RDW",
+      "value": "17.0",
+      "flag": "High",
+      "unit": "%",
+      "referenceRange": "11.6-15.4",
+      "cells": [[152], [156], [158], [160], [162]]
+    },
+    {
+      "page": 1,
+      "name": "Platelets",
+      "value": "6",
+      "flag": "Critical",
+      "unit": "x10E3/uL",
+      "referenceRange": "150-450",
+      "cells": [[164], [168], [170], [172], [174]]
+    },
+    {
+      "page": 1,
+      "name": "Neutrophils",
+      "value": "10",
+      "unit": "%",
+      "referenceRange": "Not Estab.",
+      "cells": [[194], [198], null, [200], [202]]
+    },
+    {
+      "page": 1,
+      "name": "Lymphs",
+      "value": "79",
+      "unit": "%",
+      "referenceRange": "Not Estab.",
+      "cells": [[203], [207], null, [209], [211]]
+    },
+    {
+      "page": 1,
+      "name": "Monocytes",
+      "value": "1",
+      "unit": "%",
+      "referenceRange": "Not Estab.",
+      "cells": [[212], [216], null, [218], [220]]
+    },
+    {
+      "page": 1,
+      "name": "Eos",
+      "value": "0",
+      "unit": "%",
+      "referenceRange": "Not Estab.",
+      "cells": [[221], [225], null, [227], [229]]
+    },
+    {
+      "page": 1,
+      "name": "Basos",
+      "value": "2",
+      "unit": "%",
+      "referenceRange": "Not Estab.",
+      "cells": [[230], [234], null, [236], [238]]
+    },
+    {
+      "page": 1,
+      "name": "Immature Cells",
+      "value": "Note",
+      "unit": null,
+      "referenceRange": null,
+      "cells": [[239], [243], null, null, null]
+    },
+    {
+      "page": 1,
+      "name": "Metamyelocytes",
+      "value": "1",
+      "flag": "High",
+      "unit": "%",
+      "referenceRange": "0 - 0",
+      "cells": [[245], [249], [251], [253], [255]]
+    },
+    {
+      "page": 1,
+      "name": "Myelocytes",
+      "value": "1",
+      "flag": "High",
+      "unit": "%",
+      "referenceRange": "0 - 0",
+      "cells": [[257], [261], [263], [265], [267]]
+    },
+    {
+      "page": 1,
+      "name": "Blasts/blast like cells",
+      "value": "6",
+      "flag": "High",
+      "unit": "%",
+      "referenceRange": "0 - 0",
+      "cells": [[269], [273], [275], [277], [279]]
+    },
+    {
+      "page": 1,
+      "name": "Neutrophils (Absolute)",
+      "value": "0.1",
+      "flag": "Critical",
+      "unit": "x10E3/uL",
+      "referenceRange": "1.4-7.0",
+      "cells": [[281], [285], [287], [289], [291]]
+    },
+    {
+      "page": 1,
+      "name": "Lymphs (Absolute)",
+      "value": "0.9",
+      "unit": "x10E3/uL",
+      "referenceRange": "0.7-3.1",
+      "cells": [[292], [296], null, [298], [300]]
+    },
+    {
+      "page": 1,
+      "name": "Monocytes(Absolute)",
+      "value": "0.0",
+      "flag": "Low",
+      "unit": "x10E3/uL",
+      "referenceRange": "0.1-0.9",
+      "cells": [[302], [306], [308], [310], [312]]
+    },
+    {
+      "page": 1,
+      "name": "Eos (Absolute)",
+      "value": "0.0",
+      "unit": "x10E3/uL",
+      "referenceRange": "0.0-0.4",
+      "cells": [[313], [317], null, [319], [321]]
+    },
+    {
+      "page": 1,
+      "name": "Baso (Absolute)",
+      "value": "0.0",
+      "unit": "x10E3/uL",
+      "referenceRange": "0.0-0.3",
+      "cells": [[322], [326], null, [328], [330]]
+    },
+    {
+      "page": 3,
+      "name": "WBC",
+      "value": "35.2",
+      "flag": "Alert",
+      "unit": "x10E3/uL",
+      "referenceRange": "3.4-10.8",
+      "cells": [[68], [72], [74], [76], [78]]
+    },
+    {
+      "page": 3,
+      "name": "RBC",
+      "value": "4.45",
+      "unit": "x10E6/uL",
+      "referenceRange": "3.77-5.28",
+      "cells": [[79], [83], null, [85], [87]]
+    },
+    {
+      "page": 3,
+      "name": "Hemoglobin",
+      "value": "11.3",
+      "unit": "g/dL",
+      "referenceRange": "11.1-15.9",
+      "cells": [[88], [92], null, [94], [96]]
+    },
+    {
+      "page": 3,
+      "name": "Hematocrit",
+      "value": "36.7",
+      "unit": "%",
+      "referenceRange": "34.0-46.6",
+      "cells": [[97], [101], null, [103], [105]]
+    },
+    {
+      "page": 3,
+      "name": "MCV",
+      "value": "83",
+      "unit": "fL",
+      "referenceRange": "79-97",
+      "cells": [[106], [110], null, [112], [114]]
+    },
+    {
+      "page": 3,
+      "name": "MCH",
+      "value": "25.4",
+      "flag": "Low",
+      "unit": "pg",
+      "referenceRange": "26.6-33.0",
+      "cells": [[116], [120], [122], [124], [126]]
+    },
+    {
+      "page": 3,
+      "name": "MCHC",
+      "value": "30.8",
+      "flag": "Low",
+      "unit": "g/dL",
+      "referenceRange": "31.5-35.7",
+      "cells": [[128], [132], [134], [136], [138]]
+    },
+    {
+      "page": 3,
+      "name": "RDW",
+      "value": "16.0",
+      "flag": "High",
+      "unit": "%",
+      "referenceRange": "11.7-15.4",
+      "cells": [[140], [144], [146], [148], [150]]
+    },
+    {
+      "page": 3,
+      "name": "Platelets",
+      "value": "308",
+      "unit": "x10E3/uL",
+      "referenceRange": "150-450",
+      "cells": [[151], [155], null, [157], [159]]
+    },
+    {
+      "page": 3,
+      "name": "Neutrophils",
+      "value": "18",
+      "unit": "%",
+      "referenceRange": "Not Estab.",
+      "cells": [[160], [164], null, [166], [168]]
+    },
+    {
+      "page": 3,
+      "name": "Lymphs",
+      "value": "69",
+      "unit": "%",
+      "referenceRange": "Not Estab.",
+      "cells": [[169], [173], null, [175], [177]]
+    },
+    {
+      "page": 3,
+      "name": "Monocytes",
+      "value": "7",
+      "unit": "%",
+      "referenceRange": "Not Estab.",
+      "cells": [[178], [182], null, [184], [186]]
+    },
+    {
+      "page": 3,
+      "name": "Eos",
+      "value": "1",
+      "unit": "%",
+      "referenceRange": "Not Estab.",
+      "cells": [[187], [191], null, [193], [195]]
+    },
+    {
+      "page": 3,
+      "name": "Basos",
+      "value": "0",
+      "unit": "%",
+      "referenceRange": "Not Estab.",
+      "cells": [[196], [200], null, [202], [204]]
+    },
+    {
+      "page": 3,
+      "name": "Neutrophils (Absolute)",
+      "value": "6.5",
+      "unit": "x10E3/uL",
+      "referenceRange": "1.4-7.0",
+      "cells": [[205], [209], null, [211], [213]]
+    },
+    {
+      "page": 3,
+      "name": "Lymphs (Absolute)",
+      "value": "24.3",
+      "flag": "High",
+      "unit": "x10E3/uL",
+      "referenceRange": "0.7-3.1",
+      "cells": [[215], [219], [221], [223], [225]]
+    },
+    {
+      "page": 3,
+      "name": "Monocytes(Absolute)",
+      "value": "2.3",
+      "flag": "High",
+      "unit": "x10E3/uL",
+      "referenceRange": "0.1-0.9",
+      "cells": [[227], [231], [233], [235], [237]]
+    },
+    {
+      "page": 3,
+      "name": "Eos (Absolute)",
+      "value": "0.3",
+      "unit": "x10E3/uL",
+      "referenceRange": "0.0-0.4",
+      "cells": [[238], [242], null, [244], [246]]
+    },
+    {
+      "page": 3,
+      "name": "Baso (Absolute)",
+      "value": "0.1",
+      "unit": "x10E3/uL",
+      "referenceRange": "0.0-0.2",
+      "cells": [[247], [251], null, [253], [255]]
+    },
+    {
+      "page": 3,
+      "name": "Immature Granulocytes",
+      "value": "5",
+      "unit": "%",
+      "referenceRange": "Not Estab.",
+      "cells": [[256], [260], null, [262], [264]]
+    },
+    {
+      "page": 3,
+      "name": "Immature Grans (Abs)",
+      "value": "1.8",
+      "flag": "High",
+      "unit": "x10E3/uL",
+      "referenceRange": "0.0-0.1",
+      "cells": [[266], [270], [272], [274], [276]]
+    }
+  ]
+}

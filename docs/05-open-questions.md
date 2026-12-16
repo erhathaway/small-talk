@@ -2,6 +2,8 @@
 
 Small Talk’s MVP is an internal, report-first demo with chat on demand. See the [decisions](04-decisions.md) and [MVP limitations](03-limitations.md) for settled scope. Recommendations below are proposals.
 
+See [admin extraction questions](admin-extractions/04-open-questions.md) for run retention, configuration, imported history and developer controls.
+
 ## Where to start
 
 These five topics have the greatest impact on the initial schema and application boundaries. The order is suggested.
@@ -31,18 +33,9 @@ Other MVP topics include [background analysis](#5-background-analysis), [client 
 
 ## 2. Extraction consensus
 
-- [ ] Which PDF library, if any, should support evidence verification and highlighting?
-- [ ] Which three models should perform extraction?
-- [ ] Should the three extractions run concurrently?
-- [ ] Does agreement between two of three models constitute consensus?
-- [ ] What happens when all three disagree?
-- [ ] What happens when one model fails?
-- [ ] How should we reconcile differences in formatting, precision, and units?
-- [ ] What if models agree on a value but cite different sources?
-- [ ] Should we retain each model’s complete extraction output?
-- [ ] What happens to provider corrections when a report is reprocessed?
+See [workflow decisions](pdf-extraction-workflow/02-decisions.md) for the processing model and [workflow open questions](pdf-extraction-workflow/04-open-questions.md) for evidence verification, model selection, execution, consensus, and replay.
 
-**Recommendation.** Run the three models concurrently, retain their individual structured outputs, and reconcile each field against PDF evidence. Never silently overwrite a provider correction.
+- [ ] What happens to provider corrections when a report is reprocessed?
 
 ## 3. Report lifecycle
 

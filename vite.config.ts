@@ -2,12 +2,40 @@ import adapter from "@sveltejs/adapter-vercel";
 import { sveltekit } from "@sveltejs/kit/vite";
 import { defineConfig, loadEnv } from "vite";
 
+import { workflowPlugin } from "workflow/sveltekit";
+
+// The SDK defaults to src/routes and workflows. Both live elsewhere here.
+const workflowOptions = {
+  dirs: ["workflow"],
+  routesDir: "app/src/routes",
+  sourcemap: false,
+};
+
 export default defineConfig({
+  server: {
+    fs: {
+      deny: [
+        ".env",
+        ".env.*",
+        "*.{crt,pem}",
+        "**/.git/**",
+        "**/outputs/**",
+        "**/.workflow-data/**",
+        "**/fixtures/**/*.pdf",
+      ],
+    },
+  },
   ssr: { noExternal: ["@lucide/svelte"] },
   plugins: [
     {
       name: "local-auth",
       configResolved(config) {
+        // The SDK runs steps outside SvelteKit's virtual environment modules.
+        if (config.command === "serve") {
+          const models = loadEnv(config.mode, config.envDir, "AI_");
+          for (const [name, value] of Object.entries(models))
+            process.env[name] ??= value;
+        }
         const host = config.server.host;
         if (
           config.command === "serve" &&
@@ -24,5 +52,6 @@ export default defineConfig({
       adapter: adapter(),
       files: { src: "app/src", assets: "app/static" },
     }),
+    workflowPlugin(workflowOptions),
   ],
 });

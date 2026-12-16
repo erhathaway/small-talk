@@ -2,7 +2,14 @@
   "extends": "$app/tsconfig",
   "compilerOptions": {
     "strict": true,
-    "types": ["$app/types", "bun"]
+    "types": ["$app/types", "bun"],
+    "skipLibCheck": true,
+    "noEmit": true,
+    "plugins": [
+      {
+        "name": "workflow"
+      }
+    ]
   },
   "include": [
     "app/src",
@@ -13,6 +20,8 @@
     "domain",
     "db",
     "types",
-    "generated"
+    "generated",
+    "ai",
+    "workflow"
   ]
 }

@@ -1,0 +1,30 @@
+{
+  "pdf": "123638-nmr-lipoprofile.pdf",
+  "coverage": "selected rows",
+  "observations": [
+    {
+      "page": 9,
+      "name": "HDL-C",
+      "value": "34",
+      "unit": "mg/dL",
+      "referenceRange": "Desirable ≥ 40",
+      "cells": [[132], [114], null, [130], [119, 121, 123]]
+    },
+    {
+      "page": 9,
+      "name": "Triglycerides",
+      "value": "800",
+      "unit": "mg/dL",
+      "referenceRange": "Desirable < 150",
+      "cells": [[128], [113], null, [125], [118]]
+    },
+    {
+      "page": 9,
+      "name": "Total Cholesterol",
+      "value": "275",
+      "unit": "mg/dL",
+      "referenceRange": "Desirable < 200",
+      "cells": [[127], [112], null, [124], [117]]
+    }
+  ]
+}

@@ -1,3 +1,13 @@
+/**
+ * Check the downloader without contacting Labcorp. Each test gets an empty
+ * temporary folder and supplies its own pretend download. The tiny example
+ * only needs the PDF file signature and a known fingerprint because these
+ * checks happen before anyone tries to read a page.
+ *
+ * A failed download should leave no new report behind. An unexpected file
+ * already on disk should survive the check exactly as we found it.
+ */
+
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -25,6 +35,8 @@ afterEach(async () => {
 
 test("preserves leading zeroes and verifies existing files offline", async () => {
   let calls = 0;
+  // Count requests across both runs. The second run should verify the local
+  // copy without asking for the file again.
   const request = async (url: string) => {
     calls++;
     expect(url).toBe(

@@ -7,14 +7,160 @@
       "name": "Glucose",
       "value": "70",
       "unit": "mg/dL",
-      "referenceRange": "70-99"
+      "referenceRange": "70-99",
+      "cells": [[108], [110], null, [112], [114]]
+    },
+    {
+      "page": 1,
+      "name": "BUN",
+      "value": "15",
+      "unit": "mg/dL",
+      "referenceRange": "8-27",
+      "cells": [[117], [119], null, [121], [123]]
+    },
+    {
+      "page": 1,
+      "name": "Creatinine",
+      "value": "0.76",
+      "unit": "mg/dL",
+      "referenceRange": "0.76-1.27",
+      "cells": [[126], [128], null, [130], [132]]
+    },
+    {
+      "page": 1,
+      "name": "eGFR",
+      "value": "102",
+      "unit": "mL/min/1.73",
+      "referenceRange": ">59",
+      "cells": [[135], [137], null, [139], [141]]
+    },
+    {
+      "page": 1,
+      "name": "BUN/Creatinine Ratio",
+      "value": "20",
+      "unit": null,
+      "referenceRange": "10-24",
+      "cells": [[142], [144], null, null, [146]]
+    },
+    {
+      "page": 1,
+      "name": "Sodium",
+      "value": "134",
+      "unit": "mmol/L",
+      "referenceRange": "134-144",
+      "cells": [[147], [149], null, [151], [153]]
+    },
+    {
+      "page": 1,
+      "name": "Potassium",
+      "value": "3.5",
+      "unit": "mmol/L",
+      "referenceRange": "3.5-5.2",
+      "cells": [[156], [158], null, [160], [162]]
+    },
+    {
+      "page": 1,
+      "name": "Chloride",
+      "value": "96",
+      "unit": "mmol/L",
+      "referenceRange": "96-106",
+      "cells": [[165], [167], null, [169], [171]]
+    },
+    {
+      "page": 1,
+      "name": "Carbon Dioxide, Total",
+      "value": "20",
+      "unit": "mmol/L",
+      "referenceRange": "20-29",
+      "cells": [[174], [176], null, [178], [180]]
+    },
+    {
+      "page": 1,
+      "name": "Calcium",
+      "value": "8.7",
+      "unit": "mg/dL",
+      "referenceRange": "8.6-10.2",
+      "cells": [[183], [185], null, [187], [189]]
+    },
+    {
+      "page": 1,
+      "name": "Protein, Total",
+      "value": "6.0",
+      "unit": "g/dL",
+      "referenceRange": "6.0-8.5",
+      "cells": [[192], [194], null, [196], [198]]
+    },
+    {
+      "page": 1,
+      "name": "Albumin",
+      "value": "3.8",
+      "unit": "g/dL",
+      "referenceRange": "3.8-4.8",
+      "cells": [[201], [203], null, [205], [207]]
+    },
+    {
+      "page": 1,
+      "name": "Globulin, Total",
+      "value": "2.2",
+      "unit": "g/dL",
+      "referenceRange": "1.5-4.5",
+      "cells": [[210], [212], null, [214], [216]]
+    },
+    {
+      "page": 1,
+      "name": "A/G Ratio",
+      "value": "1.7",
+      "unit": null,
+      "referenceRange": "1.2-2.2",
+      "cells": [[217, 219], [221], null, null, [223]]
+    },
+    {
+      "page": 1,
+      "name": "Bilirubin, Total",
+      "value": "0.1",
+      "unit": "mg/dL",
+      "referenceRange": "0.0-1.2",
+      "cells": [[224], [226], null, [228], [230]]
+    },
+    {
+      "page": 1,
+      "name": "Alkaline Phosphatase",
+      "value": "44",
+      "unit": "IU/L",
+      "referenceRange": "44-121",
+      "cells": [[233], [235], null, [237], [239]]
+    },
+    {
+      "page": 1,
+      "name": "AST (SGOT)",
+      "value": "15",
+      "unit": "IU/L",
+      "referenceRange": "0-40",
+      "cells": [[242, 244], [246], null, [248], [250]]
+    },
+    {
+      "page": 1,
+      "name": "ALT (SGPT)",
+      "value": "12",
+      "unit": "IU/L",
+      "referenceRange": "0-44",
+      "cells": [[253, 255], [257], null, [259], [261]]
     },
     {
       "page": 2,
       "name": "Glucose",
       "value": "88",
       "unit": "mg/dL",
-      "referenceRange": "70-99"
+      "referenceRange": "70-99",
+      "cells": [[108], [110], null, [112], [114]]
+    },
+    {
+      "page": 2,
+      "name": "BUN",
+      "value": "15",
+      "unit": "mg/dL",
+      "referenceRange": "8-27",
+      "cells": [[117], [119], null, [121], [123]]
     },
     {
       "page": 2,
@@ -22,7 +168,8 @@
       "value": "1.50",
       "flag": "High",
       "unit": "mg/dL",
-      "referenceRange": "0.76-1.27"
+      "referenceRange": "0.76-1.27",
+      "cells": [[127], [129], [131], [133], [135]]
     },
     {
       "page": 2,
@@ -30,7 +177,122 @@
       "value": "52",
       "flag": "Low",
       "unit": "mL/min/1.73",
-      "referenceRange": ">59"
+      "referenceRange": ">59",
+      "cells": [[139], [141], [143], [145], [147]]
+    },
+    {
+      "page": 2,
+      "name": "BUN/Creatinine Ratio",
+      "value": "10",
+      "unit": null,
+      "referenceRange": "10-24",
+      "cells": [[148], [150], null, null, [152]]
+    },
+    {
+      "page": 2,
+      "name": "Sodium",
+      "value": "150",
+      "flag": "High",
+      "unit": "mmol/L",
+      "referenceRange": "134-144",
+      "cells": [[154], [156], [158], [160], [162]]
+    },
+    {
+      "page": 2,
+      "name": "Potassium",
+      "value": "3.8",
+      "unit": "mmol/L",
+      "referenceRange": "3.5-5.2",
+      "cells": [[165], [167], null, [169], [171]]
+    },
+    {
+      "page": 2,
+      "name": "Chloride",
+      "value": "100",
+      "unit": "mmol/L",
+      "referenceRange": "96-106",
+      "cells": [[174], [176], null, [178], [180]]
+    },
+    {
+      "page": 2,
+      "name": "Carbon Dioxide, Total",
+      "value": "25",
+      "unit": "mmol/L",
+      "referenceRange": "20-29",
+      "cells": [[183], [185], null, [187], [189]]
+    },
+    {
+      "page": 2,
+      "name": "Calcium",
+      "value": "9.0",
+      "unit": "mg/dL",
+      "referenceRange": "8.6-10.2",
+      "cells": [[192], [194], null, [196], [198]]
+    },
+    {
+      "page": 2,
+      "name": "Protein, Total",
+      "value": "7.5",
+      "unit": "g/dL",
+      "referenceRange": "6.0-8.5",
+      "cells": [[201], [203], null, [205], [207]]
+    },
+    {
+      "page": 2,
+      "name": "Albumin",
+      "value": "4.9",
+      "flag": "High",
+      "unit": "g/dL",
+      "referenceRange": "3.8-4.8",
+      "cells": [[211], [213], [215], [217], [219]]
+    },
+    {
+      "page": 2,
+      "name": "Globulin, Total",
+      "value": "2.6",
+      "unit": "g/dL",
+      "referenceRange": "1.5-4.5",
+      "cells": [[222], [224], null, [226], [228]]
+    },
+    {
+      "page": 2,
+      "name": "A/G Ratio",
+      "value": "1.9",
+      "unit": null,
+      "referenceRange": "1.2-2.2",
+      "cells": [[229, 231], [233], null, null, [235]]
+    },
+    {
+      "page": 2,
+      "name": "Bilirubin, Total",
+      "value": "1.2",
+      "unit": "mg/dL",
+      "referenceRange": "0.0-1.2",
+      "cells": [[236], [238], null, [240], [242]]
+    },
+    {
+      "page": 2,
+      "name": "Alkaline Phosphatase",
+      "value": "66",
+      "unit": "IU/L",
+      "referenceRange": "44-121",
+      "cells": [[245], [247], null, [249], [251]]
+    },
+    {
+      "page": 2,
+      "name": "AST (SGOT)",
+      "value": "25",
+      "unit": "IU/L",
+      "referenceRange": "0-40",
+      "cells": [[254, 256], [258], null, [260], [262]]
+    },
+    {
+      "page": 2,
+      "name": "ALT (SGPT)",
+      "value": "33",
+      "unit": "IU/L",
+      "referenceRange": "0-44",
+      "cells": [[265, 267], [269], null, [271], [273]]
     }
   ]
 }

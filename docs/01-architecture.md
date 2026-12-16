@@ -26,24 +26,13 @@ small-talk/
 │   └── AGENTS.md
 │
 ├── workflow/
-│   ├── src/
-│   │   ├── steps/
-│   │   ├── parsers/
-│   │   └── ingest-lab.ts
+│   ├── extract-lab-results-from-pdf/
 │   └── AGENTS.md
-│
-├── chat/
+├── ai/
 │   ├── src/
 │   │   ├── tools/
 │   │   ├── prompts/
 │   │   └── agent.ts
-│   └── AGENTS.md
-│
-├── ai/
-│   ├── src/
-│   │   ├── gateway.ts
-│   │   ├── models.ts
-│   │   └── index.ts
 │   └── AGENTS.md
 │
 ├── domain/
@@ -70,6 +59,10 @@ small-talk/
 │   ├── 04-decisions.md
 │   ├── 05-open-questions.md
 │   ├── 06-hot-paths.md
+│   ├── admin-extractions/
+│   │   └── 01-design.md
+│   ├── pdf-extraction-workflow/
+│   │   └── 01-design.md
 │   ├── sveltekit/
 │   │   ├── 01-scaffold.md
 │   │   └── 02-routing.md
@@ -87,18 +80,18 @@ small-talk/
 │   └── AGENTS.md
 │
 ├── types/
-│   ├── src/
-│   │   ├── auth.ts
-│   │   ├── labs.ts
-│   │   ├── chat.ts
-│   │   └── workflow.ts
-│   └── AGENTS.md
-│
 ├── scripts/
-│   ├── download-labcorp-samples.ts
-│   ├── download-labcorp-samples.test.ts
+│   ├── fixtures/
+│   │   ├── download-labcorp-samples.ts
+│   │   ├── inspect-pdf-evidence.ts
+│   │   └── extract-lab-results-from-pdf.ts
+│   ├── experiments/
+│   │   ├── inputs/
+│   │   ├── completeness/
+│   │   ├── images/
+│   │   └── reconciliation/
 │   ├── migrate.ts
-│   ├── introspect.ts
+│   ├── pull.ts
 │   ├── seed.ts
 │   └── AGENTS.md
 │
@@ -109,6 +102,7 @@ small-talk/
 │   │   └── expected/
 │   └── AGENTS.md
 │
+├── outputs/         # Gitignored
 ├── .env.example
 ├── .env.local       # Gitignored
 ├── .gitignore
@@ -137,9 +131,8 @@ flowchart TB
     Parser --> Extraction[AI Extraction]
 
     Chat --> Tools[Read-only Lab Tools]
-    Chat --> AI[Shared AI configuration]
-    Extraction --> AI
-    AI --> Gateway[Vercel AI Gateway]
+    Chat --> Gateway[Vercel AI Gateway]
+    Extraction --> Gateway
 
     Auth --> DB[(Neon Postgres)]
     App --> Domain[Domain operations]
@@ -152,8 +145,7 @@ flowchart TB
 |---|---|
 | `app/` | SvelteKit routes, HTTP requests, sessions, and report and chat UI |
 | `workflow/` | Durable ingestion, extraction consensus, and background analysis |
-| `chat/` | Agent instructions, conversation behavior, read-only lab tools, and citation references |
-| `ai/` | AI Gateway client, model selection, and provider routing for all model calls |
+| `ai/` | Chat agent, prompts, model selection, conversation behavior, read-only lab tools, and citations |
 | `domain/` | Client-scoped authorization, business rules, Drizzle queries, and result mapping |
 | `db/` | Database connections and transaction infrastructure |
 | `generated/` | Introspected Drizzle schema and relations |
@@ -163,11 +155,13 @@ flowchart TB
 
 Use Svelte 5 runes, component-scoped vanilla CSS, and global CSS custom properties. Use server load functions for initial data, form actions for mutations, and `+server.ts` endpoints for streaming and HTTP APIs. Keep server-only application code in server routes or `app/src/lib/server/`. SvelteKit 3 reads its settings from the Vite plugin in the [root configuration](../vite.config.ts). See the [application plan](sveltekit/01-scaffold.md) for the proposed UI phases.
 
-Resolve [request identities](sveltekit/03-authentication.md) in `hooks.server.ts` and populate request locals explicitly. Verify permissions on the server. Only developers may access extraction diagnostics at `/admin`, including its actions and endpoints.
+Resolve [request identities](sveltekit/03-authentication.md) in `hooks.server.ts` and populate request locals explicitly. Verify permissions on the server. Only developers may access extraction diagnostics at `/admin`, including its actions and endpoints. See the [admin extraction design](admin-extractions/01-design.md) for starting and inspecting individual runs.
 
-Store original PDFs in private Vercel Blob storage. Authorize downloads and citation links through the [provider and client scope](02-domain-model.md#providers-and-clients).
+Use private Vercel Blob for hosted PDFs. The admin runner stores both run records and files in the private store using `BLOB_READ_WRITE_TOKEN`. In development, admin runs use `outputs/admin-extractions/` on the local filesystem. Authorize downloads and citation links through the [provider and client scope](02-domain-model.md#providers-and-clients).
 
 ### Workflows and chat
+
+See the [PDF extraction design](pdf-extraction-workflow/01-design.md) for the directory layout, local runner, and consensus examples.
 
 Use the [Workflow SDK integration for SvelteKit](https://workflow-sdk.dev/docs/getting-started/sveltekit). Put orchestration in `"use workflow"` functions and external operations in `"use step"` functions. Pass opaque job and version IDs between steps where practical. Make writes idempotent within each [extraction version](02-domain-model.md#extraction-lifecycle).
 
@@ -183,7 +177,7 @@ Keep authorization, query, and mapping together in a focused operation. See the 
 
 SvelteKit and Bun scripts share a gitignored root `.env.local`. The [root environment template](../.env.example) lists service-specific keys. The sample route reads only fixture metadata and requires no credentials. Validate required settings with Zod at each server entry point. Keep secrets server-side.
 
-Use a development API key locally and Vercel OIDC for the internal deployment. The [AI Gateway credentials](https://vercel.com/docs/ai-gateway/authentication-and-byok) cover both chat and extraction. The three extraction slots select independent models. Keep prompts and tools in `workflow/` and `chat/`.
+Use a development API key locally and Vercel OIDC for the internal deployment. The [AI Gateway credentials](https://vercel.com/docs/ai-gateway/authentication-and-byok) cover both chat and extraction. Each extraction slot selects its model independently. The optional `AI_MODEL_VISUAL_REVIEW` selects a separate image reader and defaults to `openai/gpt-6.3-astra`. Keep extraction prompts and Gateway calls in `workflow/extract-lab-results-from-pdf/` and chat prompts and tools in `ai/`.
 
 ## Database changes
 
@@ -195,8 +189,8 @@ Handwritten SQL defines application tables, triggers, and constraints in `public
 4. Check inferred types and commit the migration and regenerated definitions together.
 
 ```ts
-// types/src/labs.ts
-import type { labReports } from "../../generated/schema";
+// types/lab-report.ts
+import type { labReports } from "../generated/schema";
 
 export type LabReport = typeof labReports.$inferSelect;
 export type NewLabReport = typeof labReports.$inferInsert;
@@ -216,7 +210,7 @@ For runtime inputs, define schemas with the latest stable Zod and derive TypeScr
 | `documents` | Original private PDFs, client, and uploading provider |
 | `document_pages` | Page content and source positions |
 | `extractions` | Versioned PDF processing runs, status, and coverage |
-| `model_extractions` | Three independent model attempts per version |
+| `model_extractions` | Model attempts by extraction version, window, and slot |
 | `collections` | Collection events within reports, including historical dates |
 | `result_corrections` | Immutable provider correction history recorded by PostgreSQL triggers |
 | `lab_results` | Observations from a particular extraction |
@@ -251,8 +245,6 @@ Use the [local setup instructions](../README.md#local-setup) for startup, checks
 bun run db:migrate
 bun run db:pull
 bun run db:seed
-
-bun run fixtures:parse
 ```
 
 ### Fixtures
