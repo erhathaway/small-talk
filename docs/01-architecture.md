@@ -202,7 +202,7 @@ For runtime inputs, define schemas with the latest stable Zod and derive TypeScr
 
 | Table | Purpose |
 |---|---|
-| `provider_invitations` | Admin-issued invitations required for provider registration |
+| `provider_invitations` | Admin approvals, requested permissions and direct account creation history |
 | `administrators` | Additional administrative access for an existing provider |
 | `providers` | Professional profiles keyed by the provider’s Better Auth user ID |
 | `clients` | Client records managed by a provider, independent of login accounts |

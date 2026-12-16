@@ -1,17 +1,17 @@
 # Authentication and provider invitations
 
-[Neon Auth](https://neon.com/docs/auth/overview) runs Better Auth for Small Talk. It owns credentials and sessions. Small Talk owns invitations, provider profiles, permissions, and client assignments.
+[Neon Auth](https://neon.com/docs/auth/overview) runs Better Auth on deployments. Local development runs Better Auth inside SvelteKit when the shortcut is disabled. It owns credentials and sessions. Small Talk owns invitations, provider profiles, permissions, and client assignments.
 
-See the [authentication design](../auth/01-design.md) for admin-created accounts, permission selection and the proposed local Better Auth mode.
+See the [authentication design](../auth/01-design.md) for admin-created accounts, permission selection and local Better Auth.
 
 ## Database setup
 
 Follow the [local setup](../../README.md#local-setup) from the repository root. Each checkout has a PostgreSQL 18 cluster under `.postgres/data/` and an owner-only socket directory under `.postgres/`. No system service, TCP port or Neon account is needed. The app and workflow workers use the same database. The server log is `.postgres/server.log`.
 
-- `bun run db:setup` runs `env:setup`, `db:start`, `db:migrate` and `db:seed` in order. It is safe to repeat. Local migrations first create the [synthetic identity table](../../db/local-identity.sql) that satisfies the same foreign keys as Neon Auth. Seeding adds an admin with eight sample clients and a separate provider. It never transfers existing clients.
+- `bun run db:setup` runs `env:setup`, `db:start`, `db:migrate` and `db:seed` in order. It is safe to repeat. Local migrations first create the [local Better Auth tables](../../db/local-identity.sql) that satisfies the same foreign keys as Neon Auth. Seeding adds an admin with eight sample clients and a separate provider. It never transfers existing clients.
 - `bun run dev` starts the cluster if stopped. Quit Vite before `bun run db:stop`. Stop the cluster before moving the checkout. Keep its data and the matching `outputs/` directory together.
 - After adding SQL, run `bun run db:migrate` on the running cluster, then `bun run db:pull` to refresh the committed definitions.
-- To change roles, see [local development](#local-development). Use a hosted environment to test password, invitation and session flows.
+- To change roles, see [local development](#local-development). Use a hosted environment to test Neon webhooks.
 
 ## Hosted database setup
 
@@ -75,24 +75,30 @@ DEV_AUTH_BYPASS=true
 DEV_AUTH_ROLE=admin
 ```
 
-The local bypass defaults to `admin` when `DEV_AUTH_ROLE` is omitted. To test a provider without admin access, set `DEV_AUTH_ROLE=provider` and restart the server. Remove that override to restore the default.
+The local bypass defaults to `admin` when `DEV_AUTH_ROLE` is omitted. To test a provider without admin access, set `DEV_AUTH_ROLE=provider` and restart the server. Remove that override to restore the default. Setup preserves existing passwords and permission changes. If a seed’s role no longer matches its shortcut, disable the shortcut and sign in as an admin to restore the original permissions. Local setup recreates deleted seeds with the documented credentials.
 
 - In `app/src/hooks.server.ts`, allow the shortcut only when [SvelteKit’s dev flag](https://svelte.dev/docs/kit/$app-env) is true, the server is bound to loopback, the request is local, and the bypass is enabled. Never rely on the Host header alone.
 - Resolve the chosen synthetic account by its seeded ID. Reject invalid settings, missing accounts and mismatched permissions. Never select a development user from a cookie, request header or form.
 - Set `event.locals.user` to the same identity shape in both modes. Resolve actual permissions from application records. Selecting the admin account grants only that account’s permissions.
-- The dev server defaults to the shortcut and disables managed Auth. Setting `DEV_AUTH_BYPASS=false` allows signed-out pages only. All deployed environments, including previews and internal demos, ignore both settings. A failed session check never falls back to a seeded user.
+- The dev server defaults to the shortcut and disables managed Auth. Set `DEV_AUTH_BYPASS=false` and restart Vite to sign in with the [local credentials](../../README.md#local-authentication). Setup keeps the signing secret in `.postgres/auth-secret` and preserves existing password hashes. All deployed environments, including previews and internal demos, ignore both settings. A failed session check never falls back to a seeded user.
 
-To check isolation, try opening another provider’s client URL as an admin. The client must remain inaccessible. A provider without admin access must also be denied on admin routes and actions. Use a hosted deployment to exercise registration and sign-in.
+To check isolation, try opening another provider’s client URL as an admin. The client must remain inaccessible. A provider without admin access must also be denied on admin routes and actions.
 
 ## Invitation and registration
 
 1. An admin enters a provider’s email at `/admin/invitations`. Store one pending approval per normalized address. Use the same normalization for approval and registration. The demo sends no email and uses no personalized invitation link or token.
 2. The provider opens `/register` and supplies their name, approved email, and password.
-3. Neon Auth calls a [blocking `user.before_create` webhook](https://neon.com/docs/auth/guides/webhooks) on the deployed SvelteKit app over HTTPS. Verify the signature, restrict both events to the credential provider, and require a pending approval before allowing creation, including direct requests to Neon Auth. Reject invalid or unavailable checks. Leave the approval pending if registration fails.
+3. Locally the server checks approval before signup and consumes it using the returned identity. On deployments Neon Auth calls a [blocking `user.before_create` webhook](https://neon.com/docs/auth/guides/webhooks) on the deployed SvelteKit app over HTTPS. Verify the signature, restrict both events to the credential provider, and require a pending approval before allowing creation, including direct requests to Neon Auth. Reject invalid or unavailable checks. Leave the approval pending if registration fails.
 4. When the signed `user.created` event arrives, lock the pending approval and create the provider profile keyed by the managed user ID. Mark the approval accepted by that ID in the same transaction. Retries for the same identity must be safe. A different identity cannot reuse the approval.
 5. On sign-in, require the provider profile before opening the workspace. An approved address conveys no admin or developer privileges.
 
-Registration uses the hosted app and its webhook. Seeded local accounts require no tunnel.
+For an invited admin, independently verify who controls the registered account and compare its ID before choosing **Verify access** in **Admin → Users**. The same action can repair a missing profile after an interrupted signup.
+
+### Direct account creation
+
+Sign in as an admin and select **Create account** in Users. Choose permissions, enter the email and password, then use **Copy login details** before closing the confirmation. The new user can sign in without resetting their password. Existing accounts keep their credentials and permissions. Replacing a pending invitation requires explicit confirmation.
+
+Hosted direct creation, password changes, session revocation and user deletion through [Users](../auth/01-design.md#managing-users) require the operator to have the [Neon Auth admin role](https://neon.com/docs/auth/guides/plugins/admin). This broader role is never granted by the Small Talk permissions selector. Check hosted webhook behavior before distributing credentials. Public registration cannot claim an address reserved for direct creation. If creation fails, refresh Users and check for an identity before retrying or changing the pending request to an invitation.
 
 ## Email ownership
 
@@ -100,7 +106,7 @@ See [invitation and sign-in limitations](04-limitations.md#invitations-and-sign-
 
 ## Account deletion
 
-Use **Account → Manage account** from a real provider session. The server derives the identity from the verified session. The local shortcut is blocked. Deleting a dual-role account also removes administrator access.
+Use **Account → Manage account** from a real provider session. The server derives the identity from the verified session. The local shortcut is blocked. A sole administrator must first promote another provider. Deleting a dual-role account also removes administrator access.
 
 By default the server sends the current password and managed session to [Better Auth self-service deletion](https://better-auth.com/docs/concepts/users-accounts#delete-user). This requires user deletion to be enabled on the Auth service. If the service requires email confirmation, the account remains until confirmation.
 

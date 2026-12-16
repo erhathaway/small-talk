@@ -8,10 +8,7 @@ export const load: LayoutServerLoad = async ({ locals }) => {
   // Never send a configured database URL to the browser. Only a loopback
   // development admin can see this checkout's password-free socket URL.
   // Import only in dev so the Vercel file tracer never follows .postgres.
-  const local =
-    dev && locals.development && admin
-      ? await import("../../../db/local")
-      : null;
+  const local = dev && admin ? await import("../../../db/local") : null;
   return {
     signedIn: !!locals.user,
     development: locals.development,

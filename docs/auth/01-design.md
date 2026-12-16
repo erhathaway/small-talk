@@ -58,9 +58,9 @@ Send the password to the authentication service for hashing. Never return it in 
 
 Every active user is a provider. **Provider + Admin** adds an administrator grant to the same provider ID. Both roles land on **Clients** and can access only their own clients and reports. Admins also have access to Users, Playground and the infrastructure shortcuts. See the [domain model](../02-domain-model.md).
 
-For both onboarding methods, the server checks the acting admin’s permissions and validates the requested role. For invitations, store the requested permissions with the approval. A registrant cannot choose or change them. An unverified email match alone must never grant admin access. Confirm ownership and bind the grant to the verified user ID.
+For both onboarding methods, the server checks the acting admin’s permissions and validates the requested role. For invitations, store the requested permissions with the approval. A registrant cannot choose or change them. An unverified email match alone must never grant admin access. For an invitation, check the registered account ID with the intended person independently and choose **Verify access** in Users. For direct creation, bind the grant to the ID returned by the admin API.
 
-Small Talk administrator access and the [Neon Auth admin role](https://neon.com/docs/auth/guides/plugins/admin) are separate permissions. Neon’s role includes session management, password changes and impersonation. Selecting **Provider + Admin** grants application permissions only. If using Neon’s Admin API, explicitly authorize the trusted operators who need its broader privileges.
+Small Talk administrator access and the [Neon Auth admin role](https://neon.com/docs/auth/guides/plugins/admin) are separate permissions. Neon’s role includes session management, password changes and impersonation. Selecting **Provider + Admin** grants application permissions only. For Neon’s Admin API, explicitly authorize the trusted operators who need its broader privileges.
 
 ## 3. Account creation and history
 
@@ -86,22 +86,42 @@ Small Talk domain operation
 Account ready → Copy login details
 ```
 
-With managed Neon Auth, use the [Admin plugin’s create-user operation](https://better-auth.com/docs/plugins/admin) through the server. With self-hosted Better Auth, use its server API inside SvelteKit. Keep application permissions and database queries in the domain operation.
+With managed Neon Auth, use the [Admin plugin’s create-user operation](https://better-auth.com/docs/plugins/admin) through the server. Local SvelteKit sends the same requests to the embedded Better Auth handler with the signed-in operator’s session. Authorize that ID only for the current management request. Keep application permissions and database queries in the domain operation.
 
-Reuse the identity, `providers`, `administrators`, `provider_invitations` and `access_audit` records. One option is to add a creation method to the invitation history, such as `self_registration` or `admin_created`. PostgreSQL triggers can record the acting admin and resulting grant without handling any password.
+Reuse the identity, `providers`, `administrators`, `provider_invitations` and `access_audit` records. Store the creation method in `created_by_admin` and permission selection in `requested_admin`. PostgreSQL triggers record the acting admin and resulting grant without handling any password.
 
 - **Existing account** — Never overwrite its password or change its permissions through account creation.
 - **Pending invitation** — Show the existing approval. Require an explicit choice before converting it to an admin-created account.
 - **Partial failure** — If the identity exists but profile creation fails, show that access is pending. A retry must reconcile the same verified identity without creating another user or silently granting privileges.
 - **Repeated events** — Keep profile creation and invitation acceptance idempotent. Check how [Neon’s signed creation webhooks](https://neon.com/docs/auth/guides/webhooks) interact with admin-created users before relying on their delivery.
 
+### Managing users
+
+**Admin → Users** lists directory accounts and pending invitations, including seeded providers. Registration is complete when a provider profile exists. The current account is labeled **You**. Use **Account** for self-deletion. Only a signed-in administrator can manage other accounts.
+
+| Action | Effect |
+|---|---|
+| Verify access | Check ownership and the account ID independently. Grant the requested permissions once. |
+| Make admin | Grant Small Talk administration to the selected provider. Verify the person’s identity before promoting them. |
+| Remove admin access | Keep the provider profile, clients and reports. The next request uses the updated permissions. |
+| Set password | Enter a replacement password and share privately. No change at next login is required. Revoke existing sessions after the update. |
+| Revoke sessions | Sign out all devices while preserving the current password. |
+| Revoke invitation | Cancel the selected pending request before registration. A later invitation gets a new ID. |
+| Delete user | Type `DELETE` to remove the login and cascade the provider’s data. Queue the matching private files for cleanup. |
+
+The final administrator cannot be removed. A PostgreSQL trigger serializes removals, including cascades from self-deletion. Admin grants consume the original permission request so replaying an old confirmation cannot undo a demotion. Changes to Small Talk permissions leave the separate Neon Auth role untouched. When removing an operator’s privileges, also check that role in Neon.
+
+The server binds account changes to the ID and email displayed. For an explicit rejection from Auth, restore the prior invitation only when the same reservation is still pending and no identity exists. After a timeout, check the directory before retrying. If a password changes but signing out fails, use **Revoke sessions** again.
+
+Application triggers record the signed-in operator for permission changes and confirmations. Auth runs on a separate database connection. For directory actions, the server records successful operations in `access_audit` with the operator and target IDs. Invitation cancellation keeps the request ID after the address is removed. Never log a password, token or request body.
+
 ## 4. Local authentication
 
 Keep `DEV_AUTH_BYPASS=true` as the local default. It selects a seeded identity and skips password and session checks. Provider authorization, admin permissions and client ownership checks still run.
 
-The design uses `DEV_AUTH_BYPASS=false` to run [Better Auth inside SvelteKit](https://www.better-auth.com/docs/integrations/svelte-kit) against [local PostgreSQL](https://www.better-auth.com/docs/adapters/postgresql). It needs no separate authentication server or Docker container. **Today, setting the flag to false only disables the shortcut.** It does not start a local authentication service.
+Use `DEV_AUTH_BYPASS=false` to run [Better Auth inside SvelteKit](https://www.better-auth.com/docs/integrations/svelte-kit) against [local PostgreSQL](https://www.better-auth.com/docs/adapters/postgresql). It needs no separate authentication server or Docker container.
 
-| Feature | Local bypass | Proposed authenticated development | Production |
+| Feature | Local bypass | Authenticated development | Production |
 |---|---|---|---|
 | Database | Local PostgreSQL | Local PostgreSQL | Neon PostgreSQL |
 | Identity | Seeded account | Better Auth | Managed Neon Auth |
@@ -118,7 +138,7 @@ Include local authentication in the standard setup even when the bypass is enabl
 3. Give the two existing seeded identities their [local credentials](#local-demo-credentials). Repeating setup must preserve existing passwords, user IDs and grants.
 4. `bun run dev` serves the app and local authentication in one SvelteKit process. With the bypass enabled, resolve the selected seeded identity. With it disabled, require a local Better Auth session for protected routes.
 
-These are design requirements for the bootstrap. Follow the [setup guide](../sveltekit/03-authentication.md#local-development) for currently supported behavior.
+The [setup guide](../sveltekit/03-authentication.md#local-development) explains how to switch modes.
 
 ### Keep the bypass removable
 
@@ -171,7 +191,7 @@ Keep local credentials and sessions in the checkout. Production and preview depl
 
 ## 6. MVP limits and checks
 
-The admin knows the initial password and the provider can keep it. Use a different account per person. Revisit this policy before handling real client data. Defer password resets, account suspension, impersonation, bulk creation and MFA for the internal demo.
+The admin knows the initial password and the provider can keep it. Use a different account per person. Revisit this policy before handling real client data. Defer self-service password recovery, account suspension, impersonation, bulk creation and MFA for the internal demo.
 
 Check both onboarding methods with both permission levels. Verify that the creator’s session stays active, a provider can sign in again with the original password, duplicate submissions preserve the existing account, and an ordinary provider cannot grant access. Confirm that admins cannot open another provider’s reports and that passwords never appear in history or action responses.
 

@@ -32,7 +32,7 @@ Use the [architecture](docs/01-architecture.md) for directory responsibilities a
 
 ## Domain and storage
 
-- Require admin approval of the registration email through [Neon Auth](docs/sveltekit/03-authentication.md), the managed Better Auth service. Require a verified session on every deployment. Check the provider profile and client assignment even with a local development identity.
+- Require a signed-in admin for [user management](docs/auth/01-design.md#managing-users). Preserve the last administrator. Use [Better Auth](docs/sveltekit/03-authentication.md) locally and managed Neon Auth on deployments. Restrict the loopback shortcut to the two seeded identities. Check provider access and client ownership in every mode.
 - Use a client-scoped functional API in `domain/`. A provider manages many clients. Each client has one provider and an independent ID. Clients need no login.
 - Write Drizzle queries inside domain operations. Keep connections and transaction infrastructure in `db/`. Keep application migrations and audit triggers out of the managed `neon_auth` schema. Database maintenance tools may access the database directly.
 - Use checkout-local PostgreSQL 18 for development. Run `bun install`, `bun run db:setup`, then `bun run dev`. Setup creates `.env.local` from `.env.example` only if missing. Preserve existing local settings. Keep the dev server, workflow steps and local database commands on the same private socket even when hosted credentials are present. Never use `--hosted` for development. Keep `.postgres/` private and out of version control.

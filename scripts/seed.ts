@@ -5,6 +5,7 @@
  * No model calls or uploads are made.
  */
 import { databaseUrl, hosted } from "./database-target";
+import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { connect } from "../db/connection";
 import {
@@ -56,11 +57,34 @@ try {
           })),
         )
         .onConflictDoNothing();
+
+      // Older demo checkouts have the same IDs but no password accounts.
+      // Only initialize those two synthetic users, never reset a password.
+      const { hashPassword } = await import("better-auth/crypto");
+      // Move the provider first. In legacy checkouts that ID can still
+      // own the admin email from before administrators became providers.
+      for (const { role, userId } of accounts.toReversed()) {
+        const existing = await tx.execute(sql`select 1 from neon_auth.account
+          where "userId" = ${userId} and "providerId" = 'credential'`);
+        if (existing.length) continue;
+        const updated = await tx.execute(sql`update neon_auth."user"
+          set email = ${role + "@example.invalid"}, name = ${"Demo " + role}
+          where id = ${userId} and email like '%@example.invalid'
+          returning id`);
+        if (!updated.length)
+          throw new Error("Expected a synthetic development user.");
+        const password = await hashPassword("smalltalk-" + role);
+        await tx.execute(sql`insert into neon_auth.account
+          ("userId", "providerId", "accountId", password)
+          values (${userId}, 'credential', ${userId}, ${password})
+          on conflict do nothing`);
+      }
     }
-    await tx
+    const added = await tx
       .insert(developmentIdentities)
       .values(accounts)
-      .onConflictDoNothing();
+      .onConflictDoNothing()
+      .returning();
     const saved = await tx.select().from(developmentIdentities);
     for (const { role, userId } of accounts) {
       if (!saved.some((row) => row.role === role && row.userId === userId))
@@ -70,7 +94,12 @@ try {
       .insert(providers)
       .values(accounts.map(({ userId }) => ({ id: userId })))
       .onConflictDoNothing();
-    await tx.insert(administrators).values({ id: admin }).onConflictDoNothing();
+    // A later setup run must respect an intentional demotion.
+    if (added.some((row) => row.userId === admin))
+      await tx
+        .insert(administrators)
+        .values({ id: admin })
+        .onConflictDoNothing();
 
     // Re-running setup must never reassign a previous provider's clients.
     await tx

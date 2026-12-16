@@ -3,7 +3,8 @@
  * Keep the local cluster under .postgres across server restarts. Only the
  * checkout owner can reach the socket. No hosted credentials or paid calls.
  */
-import { existsSync, mkdirSync, statSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import postgres from "postgres";
 import { directory, maintenanceUrl } from "../db/local";
@@ -41,6 +42,13 @@ if (statSync(directory).mode & 0o077)
   throw new Error(
     "The local database directory must be private. Run chmod 700 .postgres.",
   );
+// Keep the session signing key private to this checkout across restarts.
+const secret = join(directory, "auth-secret");
+if (!existsSync(secret))
+  writeFileSync(secret, randomBytes(32).toString("hex"), {
+    flag: "wx",
+    mode: 0o600,
+  });
 if (!initialized) {
   run(
     "initdb",

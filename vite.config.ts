@@ -52,7 +52,6 @@ export default defineConfig({
         const host = config.server.host;
         if (
           config.command === "serve" &&
-          process.env.DEV_AUTH_BYPASS === "true" &&
           host !== undefined &&
           host !== false &&
           !["localhost", "127.0.0.1", "::1"].includes(String(host))

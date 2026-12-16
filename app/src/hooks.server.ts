@@ -11,14 +11,13 @@ import { allowDevelopment } from "./lib/server/development";
 export const handle: Handle = async ({ event, resolve }) => {
   const route = event.route.id;
   if (!route || route === "/api/auth/webhook") return resolve(event);
-  const local =
+  // Both local modes have publicly documented demo credentials.
+  if (
     dev &&
-    allowDevelopment(
-      DEV_AUTH_BYPASS,
-      VERCEL,
-      event.getClientAddress(),
-      event.url.hostname,
-    );
+    !allowDevelopment(VERCEL, event.getClientAddress(), event.url.hostname)
+  )
+    error(403, "Local development requires a loopback connection.");
+  const local = dev && DEV_AUTH_BYPASS === "true";
   event.locals.development = local;
   // A local identity would mask the result of a real registration or sign-in.
   if (local && route.startsWith("/(auth)/")) redirect(303, "/");

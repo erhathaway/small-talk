@@ -1,5 +1,7 @@
+import { lastAdmin } from "../../../../../domain/users";
 /** Delete the authenticated identity through managed Auth. The resulting
  * database cascade is authoritative, including for dual-role accounts. */
+import { dev } from "$app/env";
 import { error, fail, redirect } from "@sveltejs/kit";
 import { z } from "zod";
 import { authRequest, signOutLocally } from "../../../lib/server/session";
@@ -23,11 +25,16 @@ export const actions: Actions = {
       .safeParse(Object.fromEntries(await event.request.formData()));
     if (!parsed.success)
       return fail(400, { message: "Enter your password and type DELETE." });
+    if (user.admin && (await lastAdmin(database(), user.id)))
+      return fail(409, {
+        message:
+          "Make another provider an administrator before deleting your account.",
+      });
     const { password } = parsed.data;
     // Save only the storage references. Once Auth deletes the identity,
     // its cascading foreign keys remove the rows we would need to look up.
     const uploads = await ownedUploads(database(), user);
-    if (NEON_AUTH_DELETE_KEY) {
+    if (!dev && NEON_AUTH_DELETE_KEY) {
       // Branches without self-service deletion use Neon's management API.
       // Verify the password against the same identity before using this
       // server credential. Never fall back to it on a rejected password.
@@ -69,7 +76,7 @@ export const actions: Actions = {
       if (!response.ok)
         return fail(400, {
           message:
-            "Neon Auth declined this request. Check your password and whether account deletion is enabled.",
+            "Account deletion failed. Check your password and whether account deletion is enabled.",
         });
     }
     // Some Auth configurations send a confirmation email. A successful

@@ -89,10 +89,7 @@ All profile fields are optional. Providers can add fields beyond the initial set
 Admins are providers with access to invitations and developer diagnostics. The [authentication design](auth/01-design.md) covers both invitation and direct account creation.
 
 - [ ] Which operators should be able to create accounts if Neon requires its separate admin role? Which signed events fire for admin-created accounts?
-- [ ] How should we verify ownership before applying **Provider + Admin** to an invitation or pre-created account?
-- [ ] Should invitation history record the creation method and requested permissions? How should a pending invitation convert to a pre-created account?
-- [ ] How should we finalize [provider registration](sveltekit/03-authentication.md#invitation-and-registration) if Neon creates the account but the application transaction fails?
-- [ ] Can admins revoke provider access?
+- [ ] Should admins be able to suspend access temporarily while preserving a provider’s data?
 - [ ] Can developers rerun individual model extractions or resolve disagreements?
 
 ## 8. Provider workspace

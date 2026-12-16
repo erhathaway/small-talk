@@ -17,7 +17,8 @@ Small Talk is an internal demo for providers to review Labcorp results and discu
 
 - **Start** with `bun run dev`. After pulling new SQL migrations, run `bun run db:setup` before starting the app. Repeating setup preserves existing reports.
 - **Stop** Vite with Ctrl+C. PostgreSQL keeps running until you run `bun run db:stop`.
-- **Switch roles** by setting `DEV_AUTH_ROLE=provider` in `.env.local` and restarting Vite. Remove the setting to return to the admin account. See [database setup](docs/sveltekit/03-authentication.md#database-setup) for hosted commands.
+- **Test password sign-in** with [local authentication](#local-authentication). The default shortcut previews Users with account changes disabled.
+- **Switch roles in preview** by setting `DEV_AUTH_ROLE=provider` in `.env.local` and restarting Vite. Remove the setting to return to the admin account. See [database setup](docs/sveltekit/03-authentication.md#database-setup) for hosted commands.
 
 ## Checks and production preview
 
@@ -94,7 +95,7 @@ Start the development server.
 bun run dev
 ```
 
-Open the URL printed by Vite, usually [localhost:5173](http://localhost:5173). You should land on **Clients** as an admin with provider access and see eight sample clients. No Neon credentials are required. If you see the sign-in page, check for `DEV_AUTH_BYPASS=false` in an older `.env.local`, remove that line and restart the dev server.
+Open the URL printed by Vite, usually [localhost:5173](http://localhost:5173). A fresh setup opens **Clients** as an admin with eight sample clients. No Neon credentials are required. If you see the sign-in page, use the [local demo credentials](#local-authentication). To return to the preview, set `DEV_AUTH_BYPASS=true` in `.env.local` and restart Vite.
 
 ### Local environment
 
@@ -104,9 +105,16 @@ Open the URL printed by Vite, usually [localhost:5173](http://localhost:5173). Y
 
 By default, `bun run dev` uses a seeded admin account with provider access. It skips password sign-in and session verification. **Permission checks still apply.** The app checks provider access, client ownership and admin privileges on the server.
 
-Local Postgres has a [minimal user table](db/local-identity.sql) so records can reference the seeded accounts. It stores no passwords or sessions. You don’t need to run Neon Auth locally.
+To test sign-in and manage accounts, run `bun run db:setup`, set `DEV_AUTH_BYPASS=false` in `.env.local` and restart Vite. Better Auth runs inside SvelteKit using the checkout’s PostgreSQL database.
 
-To test provider-only access, set `DEV_AUTH_ROLE=provider` in `.env.local` and restart Vite. Use a [hosted deployment](docs/sveltekit/03-authentication.md#hosted-configuration) to test registration and sign-in.
+| Local access | Email | Password |
+|---|---|---|
+| Provider + Admin | `admin@example.invalid` | `smalltalk-admin` |
+| Provider | `provider@example.invalid` | `smalltalk-provider` |
+
+Under **Admin → Users**, approve an email for registration or create a login directly. Choose **Provider** or **Provider + Admin**. Share the link and any credentials privately. No email is sent. Invited admins need [ownership confirmation](docs/sveltekit/03-authentication.md#invitation-and-registration).
+
+Use **⋯** beside another user to [manage access](docs/auth/01-design.md#managing-users), set a password, sign them out or delete the account. Use disposable accounts for deletion tests. Setup recreates missing local seeds.
 
 ### How the commands work
 
@@ -171,6 +179,8 @@ SEED_ADMIN_ID=your-managed-user-uuid
 bun run db:migrate --hosted
 bun run db:seed --hosted
 ```
+
+For account creation, password changes, session revocation and account removal, grant trusted operators the separate [Neon Auth admin role](https://neon.com/docs/auth/guides/plugins/admin). A Small Talk admin can approve invitations without it.
 
 The seed creates eight sample clients. It doesn’t set a password. See [first admin access](docs/sveltekit/03-authentication.md#hosted-administrator-access) if the managed user has no password.
 

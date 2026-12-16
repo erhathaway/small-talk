@@ -64,16 +64,19 @@ test.skipIf(!url)(
       expect(
         await sql`select id from providers where id=${legacyAdmin}`,
       ).toHaveLength(1);
-      await sql`delete from "user" where id=${legacyAdmin}`;
-      expect(await sql`select id from administrators`).toHaveLength(0);
+      await expect(
+        Promise.resolve(sql`delete from "user" where id=${legacyAdmin}`),
+      ).rejects.toThrow("Keep at least one administrator");
       const user = { id: randomUUID(), provider: true, admin: false };
       const other = { ...user, id: randomUUID(), admin: true };
       await sql`insert into "user" values (${user.id}),(${other.id})`;
       await expect(
         Promise.resolve(sql`insert into administrators values (${other.id})`),
       ).rejects.toThrow("foreign key");
-      await sql`insert into providers select id from "user"`;
+      await sql`insert into providers select id from "user" on conflict do nothing`;
       await sql`insert into administrators values (${other.id})`;
+      await sql`delete from "user" where id=${legacyAdmin}`;
+      expect(await sql`select id from administrators`).toHaveLength(1);
       const profile = { displayName: "Test", context: { fields: [] } };
       const a = (await saveClient(db, user, profile))!;
       const b = (await saveClient(db, user, profile))!;

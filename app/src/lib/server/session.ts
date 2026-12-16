@@ -1,3 +1,4 @@
+import { dev } from "$app/env";
 import { NEON_AUTH_BASE_URL } from "$app/env/private";
 import { error, type RequestEvent } from "@sveltejs/kit";
 import { z } from "zod";
@@ -16,12 +17,16 @@ export function authUrl() {
     .replace(/\/$/, "");
 }
 
-// Forward only the managed session cookie. Other app cookies stay on this origin.
+// Forward only the authentication session cookie. Other app cookies stay on this origin.
 export async function authRequest(
-  { cookies, url }: RequestEvent,
+  { cookies, url, locals }: RequestEvent,
   path:
     | "sign-in/email"
     | "sign-up/email"
+    | "admin/create-user"
+    | "admin/remove-user"
+    | "admin/set-user-password"
+    | "admin/revoke-user-sessions"
     | "get-session"
     | "sign-out"
     | "delete-user"
@@ -31,9 +36,12 @@ export async function authRequest(
   // Management deletion requires a password check. The resulting login
   // must not replace the browser session, even if it returns a different ID.
   const confirming = path === "confirm-password";
+  const managing = path.startsWith("admin/");
+  if (managing && (!locals.user?.admin || locals.development)) error(403);
   const saved = confirming ? undefined : cookies.get(cookieName);
   const endpoint = confirming ? "sign-in/email" : path;
-  const response = await fetch(authUrl() + "/" + endpoint, {
+  const base = dev ? url.origin + "/api/auth" : authUrl();
+  const request = new Request(base + "/" + endpoint, {
     method: body ? "POST" : "GET",
     headers: {
       origin: url.origin,
@@ -44,7 +52,15 @@ export async function authRequest(
     redirect: "error",
     signal: AbortSignal.timeout(8000),
   });
-  if (confirming) return response;
+  const response = dev
+    ? await (
+        await import("./local-auth")
+      )
+        .localAuth(url.origin, managing ? locals.user?.id : undefined)
+        .handler(request)
+    : await fetch(request);
+  // Provisioning must never adopt a session for the newly created user.
+  if (confirming || managing) return response;
   // A wrong password does not invalidate an otherwise valid session.
   if (
     path === "sign-out" ||

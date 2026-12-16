@@ -10,8 +10,8 @@ These limits apply to the [authentication design](03-authentication.md) for the 
 
 ## Invitations and sign-in
 
-- **Manual administrator grants.** A database operator grants [hosted administrator access](03-authentication.md#hosted-administrator-access) to an individual account.
+- **Separate directory privileges.** Hosted directory changes require the operator to have Neon Auth admin access as well as Small Talk admin access. The initial hosted admin needs [bootstrap access](03-authentication.md#hosted-administrator-access).
 - **An approved address is unverified.** Anyone who knows a pending address can register first. Require verified ownership for new and existing accounts before granting external access.
 - **No email delivery or MFA.** Providers need the registration URL and approved address from the admin. They sign in with a password and cannot request a reset by email.
-- **Registration depends on the deployed webhook.** If Neon cannot reach the approval endpoint or the app cannot validate the request, registration stops.Test webhook changes on a hosted deployment.
-- **Account creation and provider access can get out of sync.** If Neon creates the account but the profile transaction fails, the user cannot enter the workspace. The [recovery process](../05-open-questions.md#7-admin-and-provider-permissions) remains open.
+- **Hosted registration depends on signed webhooks.** If the approval endpoint is unreachable or signature verification fails, hosted registration stops.
+- **Partial account setup.** If an identity exists without a profile, an admin must [verify the account](03-authentication.md#invitation-and-registration) before granting access. Admins know passwords they set directly.
