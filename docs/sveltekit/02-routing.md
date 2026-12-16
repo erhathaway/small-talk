@@ -1,0 +1,76 @@
+# Application routing
+
+Client URLs start with `/clients/[clientId]`. The server resolves the provider from the session and verifies access to the client. Provider and organization identifiers stay out of the path. A client’s links can remain stable if practice membership changes later.
+
+The route map below is the proposed application structure. The [sample report](05-design-system.md) at `/sample` contains synthetic data only.
+
+## Entry points
+
+| Path | Destination |
+|---|---|
+| `/` | Open `/clients` for providers, `/admin` for admins, or `/login` for signed-out visitors. Show a pending message for accounts without a profile. |
+| `/clients` | Find or select a client |
+| `/clients/[clientId]` | Redirect to `/clients/[clientId]/reports` |
+| `/settings` | Redirect to `/settings/profile` |
+| `/admin` | Global Small Talk administration, independent of the selected client |
+
+## Route map
+
+Use SvelteKit route groups for shared layouts. Parenthesized directory names stay out of public URLs. The literal `admin/` directory inside `(admin)/` supplies the URL prefix.
+
+```text
+app/src/routes/
+├── +page.server.ts
+├── (auth)/
+│   ├── login/
+│   └── register/
+├── (provider)/
+│   ├── clients/
+│   │   └── [clientId]/
+│   │       ├── reports/
+│   │       │   └── [reportId]/
+│   │       ├── biomarkers/
+│   │       │   └── [biomarkerId]/
+│   │       ├── conversations/
+│   │       │   └── [conversationId]/
+│   │       └── notes/
+│   └── settings/
+│       ├── profile/
+│       ├── security/
+│       └── preferences/
+└── (admin)/
+    └── admin/
+        ├── providers/
+        ├── invitations/
+        ├── extractions/
+        │   └── [extractionId]/
+        └── issues/
+```
+
+## Report links
+
+Paths identify resources. Query parameters restore the view within a report. Use stable, opaque IDs and keep names, lab values, notes, and message text out of URLs.
+
+| Example | Opens |
+|---|---|
+| `/clients/cl_8k2m/reports/rp_3n7x` | Report review |
+| `/clients/cl_8k2m/reports/rp_3n7x?panel=source&page=2` | Page 2 of the original PDF, counting from 1 |
+| `/clients/cl_8k2m/reports/rp_3n7x?result=rs_4n2p` | A selected observation in this report |
+| `/clients/cl_8k2m/reports/rp_3n7x?panel=chat&conversation=cv_9p4b` | A thread beside the current report |
+| `/clients/cl_8k2m/conversations/cv_9p4b` | The same thread as a standalone destination |
+
+Opening a citation should preserve the thread so Back returns to the conversation. Refreshing a link should restore the selected client, report, and panel. Resolve the cited page and row from verified evidence. A page number in a URL cannot establish the source of a result.
+
+## Access boundaries
+
+- Resolve the provider from the [server-side identity](03-authentication.md). Redirect signed-out visitors to `/login` for protected pages. Check the requested client through the [client-scoped domain API](../02-domain-model.md#domain-operations) before returning data.
+- Resolve reports, biomarker history, and conversations within that client. Verify that any selected result belongs to the requested report. Apply the same checks to direct links, form actions, downloads, and streaming endpoints.
+- Require an admin invitation for registration. Only admins may issue invitations. Restrict extraction listings, details, and issues to developers. Enforce permissions on the server for every protected operation, including requests made outside the UI.
+- Keep privileged routes closed when authorization is unavailable. The [relationship between admin and developer roles](../05-open-questions.md#7-admin-and-provider-permissions) remains open.
+
+## Routing checks
+
+1. Open a client from the index and confirm the reports view is the default.
+2. Open a report, follow a citation, refresh, and use Back to return to the same thread.
+3. Change a URL to pair a client with another client’s report or conversation. Confirm the server returns no data from the other client.
+4. Open `/admin/extractions` as a provider. Confirm the server denies access without exposing diagnostics.

@@ -1,9 +1,8 @@
 {
+  "extends": "$app/tsconfig",
   "compilerOptions": {
     "strict": true,
-    "target": "ESNext",
-    "module": "Preserve",
-    "types": ["bun"],
+    "types": ["$app/types", "bun"],
     "skipLibCheck": true,
     "noEmit": true,
     "plugins": [
@@ -13,10 +12,16 @@
     ]
   },
   "include": [
-    "scripts/**/*.ts",
-    "fixtures/**/*.ts",
-    "ai/**/*.ts",
-    "types/**/*.ts",
-    "workflow/**/*.ts"
+    "app/src",
+    "scripts",
+    "fixtures",
+    "vite.config.ts",
+    "drizzle.config.ts",
+    "domain",
+    "db",
+    "types",
+    "generated",
+    "ai",
+    "workflow"
   ]
 }

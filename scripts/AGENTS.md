@@ -21,3 +21,7 @@
 - Use `fixtures:review-pdf-images` with a full layout run ID for paid review of automatically selected pages. Use `fixtures:score-pdf-images` with `--auto` for offline comparison. Keep selection independent of fixture answers. Omit the layout ID from review and `--auto` from scoring to repeat the fixed trial. Preserve both readings and report symbol differences separately.
 - Run `fixtures:check-pdf-completeness` in `consensus` mode for three concurrent calls per page. Score with `--slot=1`, `--slot=2`, `--slot=3` or `--consensus`. Preserve each slot and its response ID. Keep whole-note voting separate from passage support and image review separate from voting.
 - Run `fixtures:reconcile-pdf-reports labcorp <id|--all> <consensus-run-id>` offline against complete page sets. Keep uncertain pages in `review.json` outside `document.json`. Grade against fixture inventories only after grouping and evidence resolution.
+
+## Database maintenance
+
+- Run database maintenance against the direct Neon connection. Keep seeding idempotent and reject mismatched synthetic account IDs. Copy only introspected TypeScript files into `generated/`.

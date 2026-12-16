@@ -4,10 +4,15 @@ Small Talk is an internal demo for providers to review Labcorp results and discu
 
 ## Local setup
 
-1. Install [Bun](https://bun.sh/) and Node.js for the Workflow CLI. Check `bun --version` and `node --version`.
-2. Run `bun install` once from the repository root. All directories share the root [package.json](package.json).
+1. Install [Bun](https://bun.sh/) and Node.js 22.17 or newer.
+2. From the repository root, run `bun install`, then `bun run dev`.
+3. Open the [interactive sample report](http://localhost:5173/sample). No credentials are required.
 
 For connected services, copy `.env.example` to `.env.local` if absent and set the [environment variables](docs/01-architecture.md#environment-configuration).
+
+For the [provider workspace](http://localhost:5173), follow [Neon setup](docs/sveltekit/03-authentication.md#database-setup), then restart `bun run dev`. Use `DEV_AUTH_ROLE=provider` or `admin` with the local bypass enabled. Set `APP_URL` to the hosted HTTPS origin for invitation links.
+
+Run `bun run typecheck`, `bun run check`, `bun run lint`, and `bun test` from the root. To preview a production build, run `bun run build` followed by `bun run preview`.
 
 ## Labcorp fixtures
 
@@ -23,8 +28,6 @@ Eight reviewed sample PDFs are committed in [reports](fixtures/labcorp/reports/)
 
 Set `AI_GATEWAY_API_KEY` in `.env.local` for a paid run. Use `bun run fixtures:extract-lab-results-from-pdf labcorp 322000 --live --slots 3` for consensus. Omit `--slots 3` for a one-model draft. Replace `--live` with `--replay <timestamp>` to reuse saved responses offline. See [workflow outputs](docs/pdf-extraction-workflow/01-design.md#3-local-output-and-replay) and the [fixture and experiment scripts](docs/pdf-extraction-workflow/01-design.md#4-directory-structure).
 
-Run `bun run typecheck` and `bun test` from the repository root.
-
 ## Documentation
 
-Start with the [demo milestones](docs/06-hot-paths.md). See the [architecture](docs/01-architecture.md), [domain model](docs/02-domain-model.md), [limitations](docs/03-limitations.md), [decisions](docs/04-decisions.md), and [open questions](docs/05-open-questions.md).
+See the [design system](docs/sveltekit/05-design-system.md) and [demo milestones](docs/06-hot-paths.md). See the [architecture](docs/01-architecture.md), [domain model](docs/02-domain-model.md), [limitations](docs/03-limitations.md), [decisions](docs/04-decisions.md), and [open questions](docs/05-open-questions.md).
