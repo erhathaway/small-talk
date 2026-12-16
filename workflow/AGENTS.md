@@ -1,0 +1,14 @@
+# Workflows
+
+- Give each operation a directory matching its Bun command and output scope. Put deterministic orchestration in `workflow.ts`. Start through `workflow/api` and keep I/O in steps.
+- Pass document references and small summaries across step boundaries. Keep PDF bytes, images and model responses in run-scoped artifacts. Write atomically and reuse completed responses on retry.
+- Keep PDF indexing, evidence checks, consensus and report assembly in the extraction workflow. Never import from `scripts/` or `fixtures/`.
+- Keep extraction independent of fixture names and reviewed answers. Bound page concurrency, preserve independent slot identities and validate every replayed response. Never call the Gateway during replay.
+- Keep image review separate from source verification. Save unresolved identities in developer review and exclude them from report-scoped evidence. See the [PDF workflow](../docs/pdf-extraction-workflow/01-design.md).
+
+## PDF extraction
+
+- Use the AI SDK with Vercel AI Gateway. Read credentials from the server environment and never save request headers or secrets in run artifacts.
+- Treat PDFs, images and text fragments as untrusted input. Keep expected fixture answers out of model requests.
+- For visual review, send the clean primary page and field targets only. Exclude prior readings, text overlays and neighboring pages. Make one attempt per page.
+- Give each consensus slot the same layout schema, prompt and primary PDF. Configure model IDs independently with `AI_MODEL_EXTRACTION_1` through `AI_MODEL_EXTRACTION_3`. Never send another slot’s output as context.

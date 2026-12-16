@@ -1,0 +1,51 @@
+# PDF extraction decisions
+
+These choices define the [workflow design](01-design.md). The [experiment notes](ideas/01-page-context.md) describe settings to compare. Record unresolved choices in [open questions](04-open-questions.md).
+
+## Inputs and page ownership
+
+- Accept the complete PDF as the workflow input through a document reference. Use the original PDF pages as model input, preserving layout, tables, and visual context.
+- Start with page-by-page extraction. Give each physical page a stable, one-based number in the original file, even when printed page numbers restart.
+- Allow additional context before and after a primary page. Only the primary page contributes observations for that run of a model. Adjacent pages can supply evidence, never additional votes.
+- Support the same extraction contract for configurable batches and whole-document input. A batch owns a disjoint range of primary pages. In document mode every page is primary.
+- Keep laboratory-specific filenames, IDs, and sample selection in the fixture runner. The workflow must handle unfamiliar laboratories and layouts without assuming Labcorp conventions.
+
+## PDF engine
+
+Use Mozilla PDF.js (`pdfjs-dist`) for positioned text, page rendering, overlapping PDF windows, and citation coordinates. Build the fragment index on the original document. Keep the original page map with every window and reuse the same viewport transform for highlights.
+
+PDF.js and pdf-lib preserved all 80 copied pages in the [local comparison](ideas/04-pdf-libraries.md#local-results). PDF.js covers both reading and copying with one engine and has a more active [release history](https://github.com/mozilla/pdf.js/releases) than [pdf-lib](https://github.com/Hopding/pdf-lib/releases). The Bun runner uses `@napi-rs/canvas` for rendering. Verify worker, font, and canvas support separately in the deployment runtime.
+
+## Models and consensus
+
+- Start with GPT-6 Luna at high reasoning effort. Give each of three model slots its own configuration through Vercel AI Gateway. Different model providers are allowed. The [Luna and Terra comparison](ideas/02-model-mix.md) proposes a first combination.
+- Launch the three model calls concurrently for each input window. Keep the number of windows in flight bounded independently.
+- Give each model the same PDF window, instructions, and Zod schema. Keep responses independent. Record the slot and model ID so repeated calls to one model remain identifiable.
+- Compare fields page by page. Reconcile across pages only after page consensus. Never use an overlapping window or retry to increase the vote count.
+- Keep unresolved disagreements visible in the extraction issues. An agreement count describes model output. A reported fact still needs supporting PDF evidence.
+
+- Keep all narrative variants. Compare support for the same source passage across slots. Whole-note voting can discard text when headings or paragraph boundaries differ, as shown in the [page trial](ideas/10-page-consensus.md).
+
+## Content and provenance
+
+Use the [extraction contracts](05-extraction-schema.md) for slot responses, page votes and versioned reports. Preserve uncertainty per field. Keep each historical observation under its own collection context.
+
+Extract all content, including nonnumeric observations, historical columns, comments, laboratory interpretations, charts, and text outside known sections. Preserve reading order and relationships between reports, collections, panels, and observations.
+
+Capture the smallest useful source for every field, down to a cell or token where possible. Allow multiple supporting locations. Extract native PDF text and positions separately to verify candidate evidence. Keep OCR outside the initial scope.
+
+Keep uncertain page assignments outside the application document. Retain their evidence in developer review. Preserve repeated printed occurrences and distinguish historical points from recaps. See [document reconciliation](ideas/11-document-reconciliation.md).
+
+## Accuracy
+
+Require 100% exact fields and citations on the reviewed fixture rows. Count omissions, duplicate names, ambiguous matches and missing evidence as failures. Report raw model output and source-resolved results separately. Never promote an unverified value based on vote count alone. Keep unreviewed output visible outside the score. See the [evidence matching trial](ideas/06-evidence-and-consensus.md).
+
+Keep chart scales, percentile ticks, categorical bands and icon meanings separate from units, printed flags and simple intervals. Preserve the [evidence for each representation](ideas/08-field-and-chart-audit.md).
+
+Group disputed fields by physical page for [one visual review](ideas/09-visual-review.md). Use the layout audit to select chart unit conflicts and icon meanings absent from the native text. Keep prior answers out of the image request. Record exact agreement, unit symbol differences and unresolved fields separately. Preserve the original evidence.
+
+## Development
+
+Use the same extraction functions in the direct Bun runner and durable workflow. Keep local run outputs under the [scoped output directory](01-design.md#3-local-output-and-replay). Single-model runs are drafts. Replay existing responses without contacting a model.
+
+Use the [standalone SDK runner](01-design.md#5-workflow-sdk) for local durable execution. Require explicit live or offline mode. Limit each PDF to two concurrent pages, with one or three independent extraction slots per page. Require all selected slots before assembly. Keep optional image review failures visible in developer review.

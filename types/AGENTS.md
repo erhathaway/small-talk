@@ -1,0 +1,7 @@
+# Types
+
+- Define shared runtime contracts with Zod and derive TypeScript types with `z.infer`.
+- Keep model responses separate from resolved evidence and verified reported facts.
+- Use `extraction.ts` for model and consensus envelopes. Keep the model's layout response in `pdf-page-extraction.ts`. Use `lab-report.ts` for application reports and parse the complete document to enforce source ownership.
+- Preserve exact reported strings. Keep unverified fields explicit and separate model agreement from evidence verification. Scope every observation to its report, collection and panel.
+- Use `pdf-workflow.ts` for local job settings. A one-slot draft has no votes and cannot satisfy the three-source consensus contract.

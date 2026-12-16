@@ -1,12 +1,27 @@
+/**
+ * A fixture is a sample file we can use again and again to test the reader.
+ *   bun run fixtures:download-labcorp-samples
+ *
+ * Check every PDF listed in fixtures/labcorp/samples.ts. Append sample IDs to
+ * check just those files.
+ *
+ * The reviewed PDFs live in fixtures/labcorp/reports/. We contact Labcorp
+ * only for missing files. An existing file that has changed stays untouched
+ * so someone can review the difference. This command makes no AI calls.
+ */
+
 import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { samples } from "../fixtures/labcorp/samples";
+import { samples } from "../../fixtures/labcorp/samples";
 
-const reports = join(import.meta.dir, "../fixtures/labcorp/reports");
+const reports = join(import.meta.dir, "../../fixtures/labcorp/reports");
 
 type Sample = { id: string; name: string; sha256: string };
 
+// The first five bytes should spell “%PDF-”. This catches a website returning
+// an error page instead of a report. The SHA-256 checksum then checks that
+// every byte matches the copy we reviewed, including its page layout.
 function verify(bytes: Uint8Array, sample: Sample) {
   if (!Buffer.from(bytes.subarray(0, 5)).equals(Buffer.from("%PDF-"))) {
     throw new Error("Expected a PDF");
@@ -43,6 +58,9 @@ export async function downloadSample(
 }
 
 async function main() {
+  // Keep IDs as text. The leading zeros in 001453 are part of both the
+  // download address and the filename. Check the entire list before making
+  // any requests.
   const ids = Bun.argv.slice(2);
   const unknown = ids.filter(
     (id) => !samples.some((sample) => sample.id === id),
@@ -57,6 +75,8 @@ async function main() {
   for (const sample of samples) {
     if (ids.length && !ids.includes(sample.id)) continue;
     try {
+      // Give each download 30 seconds. A slow or missing file should not
+      // prevent the rest of the selected samples from being checked.
       const status = await downloadSample(sample, reports, (url) =>
         fetch(url, { signal: AbortSignal.timeout(30_000) }),
       );

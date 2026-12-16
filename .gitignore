@@ -19,7 +19,11 @@ dist/
 /fixtures/labcorp/reports/*.pdf
 
 # Local workflow data and caches
+/outputs/
 .workflow/
+/.workflow-data/
+/.well-known/workflow/
+/.swc
 .cache/
 
 # Test coverage and diagnostics

@@ -1,0 +1,14 @@
+{
+  "pdf": "120766-cardiac-crp.pdf",
+  "coverage": "selected rows",
+  "observations": [
+    {
+      "page": 1,
+      "name": "C−Reactive Protein, Cardiac",
+      "value": "1.22",
+      "unit": "mg/L",
+      "referenceRange": "0.00 − 3.00",
+      "cells": [[116], [115], null, [108], [110, 112, 114]]
+    }
+  ]
+}

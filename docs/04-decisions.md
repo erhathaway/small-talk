@@ -17,9 +17,9 @@ This record covers settled choices for the internal demo. The [architecture](01-
 
 | Decision | Rationale |
 |---|---|
-| Start with Labcorp PDFs. Allow multiple reports and collection dates per file. | A PDF can contain both current and historical observations. |
+| Keep PDF extraction independent of the issuing laboratory. Start with Labcorp fixtures and allow multiple reports and collection dates per file. | The same workflow can handle different layouts and historical observations. |
 | Notify the provider of duplicate uploads and continue processing. | Providers retain control over which uploads to keep. |
-| Have three independent models extract the same predefined schema and reconcile by field. | Disagreements can be isolated without discarding unrelated results. |
+| Use three concurrent model slots per [PDF window](pdf-extraction-workflow/02-decisions.md). Reconcile fields per page before joining pages. | Disagreements can be isolated without discarding unrelated results. |
 | Require granular PDF evidence and show uncertainty. | A provider can verify a value, unit, or reference interval at its source. |
 | Restrict extraction diagnostics to developers at `/admin`. | Providers review results and source evidence without managing model disagreements. |
 | Version reprocessing and record provider corrections separately. | Earlier extractions and the history of amendments remain traceable. |

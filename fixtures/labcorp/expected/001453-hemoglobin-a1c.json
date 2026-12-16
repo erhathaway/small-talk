@@ -1,0 +1,14 @@
+{
+  "pdf": "001453-hemoglobin-a1c.pdf",
+  "coverage": "selected rows",
+  "observations": [
+    {
+      "page": 1,
+      "name": "Hemoglobin A1c",
+      "value": "4.9",
+      "unit": "%",
+      "referenceRange": "4.8 - 5.6",
+      "cells": [[112], [114], null, [116], [118, 120, 122]]
+    }
+  ]
+}

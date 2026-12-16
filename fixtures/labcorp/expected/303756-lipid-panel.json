@@ -1,0 +1,89 @@
+{
+  "pdf": "303756-lipid-panel.pdf",
+  "coverage": "selected rows",
+  "observations": [
+    {
+      "page": 1,
+      "name": "Cholesterol, Total",
+      "value": "100",
+      "unit": "mg/dL",
+      "referenceRange": "100-199",
+      "cells": [[68], [72], null, [74], [76]]
+    },
+    {
+      "page": 1,
+      "name": "Triglycerides",
+      "value": "75",
+      "unit": "mg/dL",
+      "referenceRange": "0-149",
+      "cells": [[77], [81], null, [83], [85]]
+    },
+    {
+      "page": 1,
+      "name": "HDL Cholesterol",
+      "value": "60",
+      "unit": "mg/dL",
+      "referenceRange": ">39",
+      "cells": [[86], [90], null, [92], [94]]
+    },
+    {
+      "page": 1,
+      "name": "VLDL Cholesterol Cal",
+      "value": "16",
+      "unit": "mg/dL",
+      "referenceRange": "5-40",
+      "cells": [[95], [97], null, [99], [101]]
+    },
+    {
+      "page": 1,
+      "name": "LDL Chol Calc (NIH)",
+      "value": "24",
+      "unit": "mg/dL",
+      "referenceRange": "0-99",
+      "cells": [[102], [104], null, [106], [108]]
+    },
+    {
+      "page": 2,
+      "name": "Cholesterol, Total",
+      "value": "292",
+      "flag": "High",
+      "unit": "mg/dL",
+      "referenceRange": "100-199",
+      "cells": [[68], [72], [74], [76], [78]]
+    },
+    {
+      "page": 2,
+      "name": "Triglycerides",
+      "value": "200",
+      "flag": "High",
+      "unit": "mg/dL",
+      "referenceRange": "0-149",
+      "cells": [[80], [84], [86], [88], [90]]
+    },
+    {
+      "page": 2,
+      "name": "HDL Cholesterol",
+      "value": "40",
+      "unit": "mg/dL",
+      "referenceRange": ">39",
+      "cells": [[91], [95], null, [97], [99]]
+    },
+    {
+      "page": 2,
+      "name": "VLDL Cholesterol Cal",
+      "value": "39",
+      "unit": "mg/dL",
+      "referenceRange": "5-40",
+      "cells": [[100], [102], null, [104], [106]]
+    },
+    {
+      "page": 2,
+      "name": "LDL Chol Calc (NIH)",
+      "value": "213",
+      "flag": "High",
+      "unit": "mg/dL",
+      "referenceRange": "0-99",
+      "cells": [[108], [110], [112], [114], [116]]
+    }
+  ]
+}

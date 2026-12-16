@@ -2,8 +2,30 @@
   "name": "small-talk",
   "private": true,
   "scripts": {
-    "fixtures:download-labcorp-samples": "bun scripts/download-labcorp-samples.ts"
+    "typecheck": "tsc --noEmit",
+    "fixtures:download-labcorp-samples": "bun scripts/fixtures/download-labcorp-samples.ts",
+    "fixtures:inspect-pdf-evidence": "bun scripts/fixtures/inspect-pdf-evidence.ts",
+    "fixtures:extract-lab-results-from-pdf": "workflow build && bun scripts/fixtures/extract-lab-results-from-pdf.ts",
+    "fixtures:compare-pdf-inputs": "bun scripts/experiments/inputs/compare-pdf-inputs.ts",
+    "fixtures:score-pdf-inputs": "bun scripts/experiments/inputs/score-pdf-inputs.ts",
+    "fixtures:check-pdf-completeness": "bun scripts/experiments/completeness/check-pdf-completeness.ts",
+    "fixtures:score-pdf-completeness": "bun scripts/experiments/completeness/score-pdf-completeness.ts",
+    "fixtures:review-pdf-images": "bun scripts/experiments/images/review-pdf-images.ts",
+    "fixtures:score-pdf-images": "bun scripts/experiments/images/score-pdf-images.ts",
+    "fixtures:reconcile-pdf-reports": "bun scripts/experiments/reconciliation/reconcile-pdf-reports.ts"
   },
   "type": "module",
-  "packageManager": "bun@1.4.3"
+  "packageManager": "bun@1.4.3",
+  "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "@types/bun": "^1.4.5",
+    "pdfjs-dist": "^6.5.438",
+    "prettier": "^3.10.3",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "ai": "^7.1.7",
+    "workflow": "^5.12.0",
+    "zod": "^4.6.7"
+  }
 }

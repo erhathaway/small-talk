@@ -116,7 +116,7 @@ erDiagram
 | `LabReport` | One of potentially many reports in a PDF |
 | `Collection` | A specimen collection event with its own date and supporting evidence |
 | `Extraction` | One version of the PDF extraction, including consensus results |
-| `ModelExtraction` | One of the three independent model attempts for a version |
+| `ModelExtraction` | One model slot’s attempt for a window within an extraction version |
 | `ResultCorrection` | Provider amendment to a result with immutable history |
 | `LabResult` | An individual reported observation |
 | `Biomarker` | Mapping to an established source and external identifier |
@@ -127,24 +127,9 @@ erDiagram
 
 Check for identical file hashes within the selected client’s uploads. Notify the provider and continue processing both files. A duplicate upload is a separate document. Reprocessing an existing PDF creates a new version of that document’s extraction. A workflow retry resumes the same version.
 
-```mermaid
-flowchart TD
-    A[Validate PDF and check for duplicates] --> B[Create extraction version]
-    B --> C[Model A]
-    B --> D[Model B]
-    B --> E[Model C]
-    C --> F[Validate each output and its sources]
-    D --> F
-    E --> F
-    F --> G[Match reports, collection events, and results]
-    G --> H[Reconcile fields by consensus]
-    H --> I[Save results and uncertainty]
-    H --> J[Record issues for developer review]
-```
+The [PDF extraction workflow](pdf-extraction-workflow/01-design.md#1-extraction-pipeline) compares three concurrent model responses per window. Resolve field agreement by primary page, then reconcile the document across pages. Never combine one collection’s value with another’s reference range. Check each claim against its sources. Leave unresolved fields uncertain.
 
-Send the PDF to three independent high-capability models through AI Gateway. Validate each response against the same predefined Zod contract. Match reports, collection dates, and observations before reconciling fields. Never combine one collection’s value with another’s reference range. Check each claim against its sources. Leave unresolved fields uncertain.
-
-A model attempt records which model ran for a version. Whether to store the complete response and how to handle disagreement or failed calls are [consensus questions](05-open-questions.md#2-extraction-consensus).
+A model attempt identifies the extraction version, window, slot, and model. See [workflow open questions](pdf-extraction-workflow/04-open-questions.md) for response retention and failure handling.
 
 ### Version status
 
@@ -174,57 +159,13 @@ Persist results transactionally and make writes idempotent per version. Preserve
 
 ## Field contract
 
-The proposed schema describes the reported fields of a result. The enclosing extraction associates them with their report, collection, and evidence.
-
-```ts
-import { z } from "zod";
-
-export const reportedFieldSchema = z.discriminatedUnion("status", [
-  z.object({
-    status: z.literal("reported"),
-    value: z.string().min(1),
-    sourceIds: z.array(z.string()).min(1),
-  }),
-
-  z.object({
-    status: z.literal("missing"),
-  }),
-
-  z.object({
-    status: z.literal("unreadable"),
-    sourceIds: z.array(z.string()),
-  }),
-
-  z.object({
-    status: z.literal("ambiguous"),
-    candidates: z.array(z.string()).min(2),
-    sourceIds: z.array(z.string()),
-  }),
-
-  z.object({
-    status: z.literal("extraction_failed"),
-  }),
-  z.object({
-    status: z.literal("not_applicable"),
-  }),
-]);
-
-export const labResultSchema = z.object({
-  name: reportedFieldSchema,
-  value: reportedFieldSchema,
-  unit: reportedFieldSchema,
-  referenceRange: reportedFieldSchema,
-  flag: reportedFieldSchema,
-});
-
-export type LabResult = z.infer<typeof labResultSchema>;
-export type ReportedField = z.infer<typeof reportedFieldSchema>;
-```
+[ReportedField and LabResult](../types/lab-report.ts) define the application contract. Parse the enclosing [LabDocument](pdf-extraction-workflow/05-extraction-schema.md) to check page bounds, ID uniqueness and citation ownership. Only a reported field carries an accepted value.
 
 | Status | What the user sees |
 |---|---|
 | Reported | 92 mg/dL |
 | Missing | Not provided in the report |
+| Unverified | The reading could not be verified |
 | Unreadable | Unable to read this value |
 | Ambiguous | Multiple possible values found |
 | Not applicable | Not applicable |
@@ -239,18 +180,20 @@ A reported field references one or more verified sources in the same document an
 For example, a synthetic result on page 3 has no printed flag.
 
 ```ts
-const source = {
-  id: "src_01",
-  page: 3,
-  text: "Glucose 92 mg/dL 70-99",
-  bounds: { x: 0.12, y: 0.34, width: 0.76, height: 0.025 },
-};
+const sources = [
+  { id: "src_name", page: 3, verification: "native_text", text: "Glucose" },
+  { id: "src_value", page: 3, verification: "native_text", text: "92" },
+  { id: "src_unit", page: 3, verification: "native_text", text: "mg/dL" },
+  { id: "src_range", page: 3, verification: "native_text", text: "70-99" },
+];
 
 const result: LabResult = {
-  name: { status: "reported", value: "Glucose", sourceIds: [source.id] },
-  value: { status: "reported", value: "92", sourceIds: [source.id] },
-  unit: { status: "reported", value: "mg/dL", sourceIds: [source.id] },
-  referenceRange: { status: "reported", value: "70-99", sourceIds: [source.id] },
+  id: "result_123",
+  role: "current",
+  name: { status: "reported", value: "Glucose", sourceIds: ["src_name"] },
+  value: { status: "reported", value: "92", sourceIds: ["src_value"] },
+  unit: { status: "reported", value: "mg/dL", sourceIds: ["src_unit"] },
+  referenceRange: { status: "reported", value: "70-99", sourceIds: ["src_range"] },
   flag: { status: "missing" },
 };
 ```
@@ -286,7 +229,7 @@ For exact answers, resolve the result and evidence from the authorized thread’
 ```ts
 const citation = {
   resultId: "result_123",
-  sourceIds: ["src_01"],
+  sourceIds: ["src_name", "src_value", "src_unit", "src_range"],
 };
 ```
 
