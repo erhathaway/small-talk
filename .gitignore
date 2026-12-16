@@ -15,6 +15,9 @@ vite.config.*.timestamp-*
 build/
 dist/
 
+# Only explicitly reviewed sample PDFs belong in Git.
+/fixtures/labcorp/reports/*.pdf
+
 # Local workflow data and caches
 .workflow/
 .cache/

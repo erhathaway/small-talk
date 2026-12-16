@@ -92,6 +92,8 @@ small-talk/
 │   └── AGENTS.md
 │
 ├── scripts/
+│   ├── download-labcorp-samples.ts
+│   ├── download-labcorp-samples.test.ts
 │   ├── migrate.ts
 │   ├── introspect.ts
 │   ├── seed.ts
@@ -99,6 +101,7 @@ small-talk/
 │
 ├── fixtures/
 │   ├── labcorp/
+│   │   ├── samples.ts
 │   │   ├── reports/
 │   │   └── expected/
 │   └── AGENTS.md
@@ -260,4 +263,8 @@ bun run fixtures:parse
 
 ### Fixtures
 
-Use synthetic Labcorp-style reports in `fixtures/labcorp/reports/`. Include multi-page reports, multiple collection dates, ambiguous fields, and inequalities. Reserve `fixtures/labcorp/expected/` for manually verified reference outputs. See [demo limitations](03-limitations.md#internal-demo-only) for testing scope.
+Git tracks reviewed PDFs in `fixtures/labcorp/reports/` for offline replay. The [sample list](../fixtures/labcorp/samples.ts) pins each PDF’s SHA-256. New PDFs are ignored until explicitly staged. See [fixture commands](../README.md#labcorp-fixtures) for verification, recovery, and extension. Test IDs correspond to the sample links on Labcorp’s test pages, such as the [comprehensive metabolic panel](https://www.labcorp.com/tests/322000/metabolic-panel-14-comprehensive).
+
+Some PDFs bundle separate sample cases. Use physical PDF page numbers even when printed page numbering restarts. The [metabolic panel checks](../fixtures/labcorp/expected/322000-comprehensive-metabolic-panel.json) cover selected rows only. Omitted fields and rows make no assertion about missing data.
+
+On a checksum mismatch, inspect the local file and the publisher’s sample before updating the hash or expected rows. The downloader never overwrites an existing file.
