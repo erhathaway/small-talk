@@ -27,7 +27,6 @@ Use the [decisions](02-decisions.md) as the baseline. Each experiment should ans
 - [ ] Does a diverse model mix improve verified accuracy on unseen reports over the [three-Luna baseline](ideas/10-page-consensus.md)?
 - [ ] Which models should occupy slots two and three? Compare [Luna and Terra](ideas/02-model-mix.md).
 - [ ] How many page windows should run concurrently? Start by trying three windows, with up to nine model calls in flight.
-- [ ] Which model errors and schema failures should retry? What timeouts and retry limits apply?
 - [ ] How many failed slots make a page incomplete? When should a partial document fail entirely?
 - [ ] Can a provider cancel an extraction? Can a developer rerun just one failed page and slot?
 

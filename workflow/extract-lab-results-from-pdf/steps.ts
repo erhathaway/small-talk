@@ -24,6 +24,7 @@
  * test but could not connect it to a particular sample.
  */
 
+import { modelFailure } from "./retries";
 import { readingUsage, summarizeUsage } from "./usage";
 import type { Usage } from "../../types/extraction-run";
 import { publish } from "./progress";
@@ -61,7 +62,7 @@ const pageDir = (job: PdfJob, page: number) =>
 // to the AI.
 export async function indexPdf(job: PdfJob) {
   "use step";
-  pdfJob.parse(job);
+  if (!pdfJob.safeParse(job).success) throw new FatalError("Invalid PDF job");
   if (job.streamProgress) {
     // For a batch, this is the child execution whose stream belongs to this PDF.
     await save(join(job.dir, "execution.json"), {
@@ -86,7 +87,14 @@ export async function indexPdf(job: PdfJob) {
     ),
   });
   try {
-    const doc = await task.promise;
+    const doc = await task.promise.catch((error: unknown) => {
+      if (
+        error instanceof Error &&
+        ["InvalidPDFException", "PasswordException"].includes(error.name)
+      )
+        throw new FatalError("Invalid or password-protected PDF");
+      throw error;
+    });
     for (let page = 1; page <= doc.numPages; page++) {
       const dir = pageDir(job, page);
       const { canvas, fragments, geometry } = await inspectPage(
@@ -128,6 +136,17 @@ export async function extractSlot(job: PdfJob, page: number, slot: number) {
   else if (source.mode === "replay") raw = await read(join(source.dir, key));
   else {
     const data = await bytesAt(join(pageDir(job, page), "page.pdf"));
+    const reading = await inventoryPage(
+      model,
+      page,
+      [page],
+      data,
+      [],
+      true,
+    ).catch(async (error) => {
+      const reason = await modelFailure(job, page, slot, error);
+      throw new FatalError("Page " + page + ", reader " + slot + ": " + reason);
+    });
     raw = {
       model,
       slot,
@@ -135,7 +154,7 @@ export async function extractSlot(job: PdfJob, page: number, slot: number) {
       pages: [page],
       sha256,
       context: "layout",
-      ...(await inventoryPage(model, page, [page], data, [], true)),
+      ...reading,
     };
   }
   // A perfectly readable answer for page 2 would still be wrong here if we
@@ -163,10 +182,8 @@ export async function extractSlot(job: PdfJob, page: number, slot: number) {
   });
   return usage;
 }
-// The SDK counts retries after the first attempt. A limit of 1 gives this
-// slot up to two attempts. The AI request inside it has its own retries
-// turned off so the two retry limits do not multiply.
-extractSlot.maxRetries = 1;
+// Three retries after the initial request. A permanent failure stops sooner.
+extractSlot.maxRetries = 3;
 
 // Compare the readings and decide whether to ask about a detail in the
 // picture. A return value of true means “take another look”. We decide which
@@ -255,15 +272,15 @@ export async function reviewImage(job: PdfJob, page: number) {
         targets,
         ...(await reviewPdfImage(model, image, targets)),
       };
-    } catch {
+    } catch (error) {
+      const reason = await modelFailure(job, page, undefined, error);
       // If the second reader fails, keep what we could confirm from the PDF
       // and record the failed request for review.
       await save(join(dir, "review.json"), {
         page,
         targets,
-        error: "Image review failed",
+        error: reason,
       });
-      await publish(job, { stage: "review-failed", page });
       return;
     }
   }
@@ -292,10 +309,8 @@ export async function reviewImage(job: PdfJob, page: number) {
   });
   return usage;
 }
-// Zero still allows the first attempt. We record a failed live image request
-// for review instead of paying for another look. Missing or mismatched replay
-// files still fail the run because we cannot reproduce it.
-reviewImage.maxRetries = 0;
+// The optional second look has a smaller budget than a required reader.
+reviewImage.maxRetries = 1;
 
 // Put pages back in order, even if page 2 finished first. Read the saved
 // pictures again to check chart markings. Keep pages with uncertain ownership

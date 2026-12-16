@@ -12,6 +12,24 @@
       (e) => e.stage === "read" || e.stage === "reviewed",
     ),
   );
+  // Keep the latest retry for each reader, separate from its eventual
+  // answer. Replaying the stream replaces the same event on reconnect.
+  let failures = $derived(
+    Object.values(events).filter(
+      (e) =>
+        e.stage === "read-failed" ||
+        e.stage === "review-failed" ||
+        (e.stage === "retrying" &&
+          !events[
+            key(e.slot ? "read-failed" : "review-failed", e.page, e.slot)
+          ]),
+    ),
+  );
+  function recovered(event: Progress) {
+    return !!events[
+      key(event.slot ? "read" : "reviewed", event.page, event.slot)
+    ];
+  }
   let pages = $derived(events.indexed?.pages ?? run.summary?.pages ?? 0);
   let checked = $derived(
     Object.values(events).filter((e) => e.stage === "checked").length,
@@ -88,9 +106,15 @@
               <td title={model} class={{ done: !!reading }}>
                 {reading
                   ? ((reading.elapsedMs ?? 0) / 1000).toFixed(1) + "s"
-                  : events[key("reading", page, j + 1)]
-                    ? "Reading…"
-                    : "—"}
+                  : events[key("read-failed", page, j + 1)]
+                    ? "Failed"
+                    : run.status === "failed" || finished
+                      ? "—"
+                      : events[key("retrying", page, j + 1)]
+                        ? "Retrying…"
+                        : events[key("reading", page, j + 1)]
+                          ? "Reading…"
+                          : "—"}
               </td>
             {/each}
             <td>{events[key("checked", page)] ? "Checked" : "—"}</td>
@@ -99,15 +123,39 @@
                 ? "Reviewed"
                 : events[key("review-failed", page)]
                   ? "Failed"
-                  : events[key("reviewing", page)]
-                    ? "Reading…"
-                    : "—"}
+                  : run.status === "failed" || finished
+                    ? "—"
+                    : events[key("retrying", page)]
+                      ? "Retrying…"
+                      : events[key("reviewing", page)]
+                        ? "Reading…"
+                        : "—"}
             </td>
           </tr>
         {/each}
       </tbody>
     </table>
   </div>
+{/if}
+{#if failures.length}
+  <ul aria-label="Model request issues" aria-live="polite">
+    {#each failures as event (key(event.stage, event.page, event.slot))}
+      <li class={{ recovered: recovered(event) }}>
+        Page {event.page} · {event.slot
+          ? "Reader " + event.slot
+          : "Image review"} · {event.reason ?? "Request failed"}
+        {#if recovered(event)}
+          · Recovered after {event.attempt}
+          {event.attempt === 1 ? "retry" : "retries"}
+        {:else if event.retryAt && run.status !== "failed" && !finished}
+          · Attempt {(event.attempt ?? 0) + 1} of {event.maxAttempts} scheduled for
+          {new Date(event.retryAt).toLocaleTimeString()}
+        {:else if event.attempt}
+          · {event.retryAt ? "Interrupted" : "Stopped"} after attempt {event.attempt}
+        {/if}
+      </li>
+    {/each}
+  </ul>
 {/if}
 {#if readings.length}
   <small>
@@ -134,6 +182,18 @@
     width: 100%;
     accent-color: var(--gold);
     margin: 0.5rem 0;
+  }
+  ul {
+    list-style: none;
+    padding: 0;
+    font-size: 0.82rem;
+    color: #874d0c;
+  }
+  li {
+    margin: 0.5rem 0;
+  }
+  .recovered {
+    color: #326049;
   }
   .scroll {
     overflow: auto;

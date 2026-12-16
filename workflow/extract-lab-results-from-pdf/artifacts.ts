@@ -30,7 +30,12 @@ export const hash = (bytes: Uint8Array | string) =>
 const hosted = (path: string) => path.startsWith("admin-extractions/");
 
 export async function bytesAt(path: string) {
-  if (!hosted(path)) return readFile(path);
+  if (!hosted(path))
+    return readFile(path).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === "ENOENT")
+        throw new FatalError("Missing extraction file " + path);
+      throw error;
+    });
   const result = await get(path, { access: "private", useCache: false });
   if (result?.statusCode !== 200)
     throw new FatalError("Missing private extraction file");
@@ -78,9 +83,12 @@ export async function save(path: string, value: unknown) {
 }
 
 export async function read(path: string) {
+  // Let temporary network and disk errors reach the SDK. Once the bytes
+  // have arrived, retrying the same broken JSON cannot repair it.
+  const bytes = await bytesAt(path);
   try {
-    return JSON.parse((await bytesAt(path)).toString("utf8"));
+    return JSON.parse(bytes.toString("utf8"));
   } catch {
-    throw new FatalError("Missing or invalid artifact " + path);
+    throw new FatalError("Invalid artifact " + path);
   }
 }

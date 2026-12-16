@@ -49,3 +49,20 @@ Group disputed fields by physical page for [one visual review](ideas/09-visual-r
 Use the same extraction functions in the direct Bun runner and durable workflow. Keep local run outputs under the [scoped output directory](01-design.md#3-local-output-and-replay). Single-model runs are drafts. Replay existing responses without contacting a model.
 
 Use the [standalone SDK runner](01-design.md#5-workflow-sdk) for local durable execution. Require explicit live or offline mode. Default to four concurrent PDFs and four concurrent pages per PDF. Set the limits independently with `--concurrency` and `--page-concurrency`, with one or three independent extraction slots per page. Require all selected slots before assembly. Keep optional image review failures visible in developer review.
+
+## Automatic retries
+
+The [Workflow SDK](https://workflow-sdk.dev/docs/foundations/errors-and-retries) owns retries. The AI SDK makes one request per live attempt with a 180-second timeout. Each required reader has up to four step attempts per page. Each optional image review has up to two. These limits include the first attempt and any retries for file access in the same step.
+
+| Failure | Action |
+| --- | --- |
+| Rate limit, temporary Gateway outage or recognized network interruption | Retry within the step budget. Wait 5, 15 and 45 seconds with up to one second of jitter. |
+| Timeout, including HTTP 408 or 504, or invalid structured model output | Retry only if this was the first attempt. |
+| Rejected credentials, invalid request or unknown model error | Stop the request immediately. |
+| Missing required file, corrupt saved JSON, checksum mismatch or invalid or password-protected PDF | Stop the step immediately. |
+| Temporary file access error | Let the SDK retry the step within its budget. |
+| Unreadable evidence or disagreement | Preserve the issue. A new reading cannot resolve an evidence gap by voting again. |
+
+When an HTTP response provides a longer `Retry-After` delay, wait at least that long. Stop if it exceeds five minutes. A successful retry occupies the same page and slot. Reuse a saved answer when the step repeats. A failed required reader blocks assembly. A failed optional model request leaves a review issue.
+
+For example, if reader 2 on page 4 receives a rate limit and then succeeds, only that reader needs another request. The saved answer counts once toward consensus and usage. A timeout or an interruption before saving can incur charges that the usage pills cannot measure.
