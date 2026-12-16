@@ -9,7 +9,10 @@
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "lint": "prettier --check .",
     "format": "prettier --write .",
-    "fixtures:download-labcorp-samples": "bun scripts/download-labcorp-samples.ts"
+    "fixtures:download-labcorp-samples": "bun scripts/download-labcorp-samples.ts",
+    "db:migrate": "bun scripts/migrate.ts",
+    "db:pull": "bun scripts/pull.ts",
+    "db:seed": "bun scripts/seed.ts"
   },
   "type": "module",
   "packageManager": "bun@1.4.3",
@@ -18,11 +21,17 @@
     "@sveltejs/kit": "^3.5.3",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@types/bun": "^1.4.5",
+    "drizzle-kit": "^0.31.11",
     "prettier": "^3.10.3",
     "prettier-plugin-svelte": "^4.2.0",
     "svelte": "^5.61.1",
     "svelte-check": "^4.8.1",
     "typescript": "^6.0.3",
     "vite": "^8.4.4"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.45.4",
+    "postgres": "^4.3.0",
+    "zod": "^4.6.7"
   }
 }

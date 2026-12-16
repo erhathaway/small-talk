@@ -10,7 +10,7 @@ The MVP omits Neon branch management, CI/CD, deploy previews, smoke tests, evalu
 
 ## Provider access
 
-- **No multifactor authentication.** Only admin-invited providers can register. Sign-in uses email and password.
+- **Email and password only.** Admin approval is required. The demo omits email verification, password reset emails, and MFA. See [SvelteKit limitations](sveltekit/04-limitations.md) for registration risks and local testing constraints.
 - **One provider per client.** A provider can manage many clients. Two providers cannot share a client record or jointly manage its reports.
 - **No practices or organizations.** There are no shared practice workspaces, organization memberships, or practice-wide permissions.
 - **Provider-only workspace.** Clients cannot sign in to review results or chat. A white-label client portal is a future option.

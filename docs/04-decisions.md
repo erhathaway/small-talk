@@ -7,9 +7,11 @@ This record covers settled choices for the internal demo. The [architecture](01-
 | Decision | Rationale |
 |---|---|
 | Use synthetic data in a single internal deployment. | The demo showcases the provider workflow without real patient records. |
-| Require an admin invitation and email/password sign-in through Better Auth. | An invitation controls entry to the provider workspace. |
+| Use [Neon Auth](sveltekit/03-authentication.md) for managed Better Auth with email and password. | Neon owns credentials and sessions. Admin approval gates registration without email delivery for the internal demo. |
+| Allow a seeded identity on the local development server. | Developers can exercise real permission checks without signing in or running a webhook tunnel. |
 | Assign each client to one provider. Keep the client ID independent of login accounts. | Providers can review a client’s history without creating credentials for them. |
 | Open reports first and offer chat on demand. | The provider can inspect a source, ask a question, and return to the same report. |
+| Use [client-scoped URLs](sveltekit/02-routing.md) with a separate global `/admin` area. | The session identifies the provider. Client links stay independent of provider and organization membership. |
 | Make all descriptive client fields optional and support custom fields. | Providers can start with a PDF and add context as needed. |
 | Let providers delete their accounts and owned data. | Ownership determines the scope of deletion. |
 

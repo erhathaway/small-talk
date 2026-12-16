@@ -4,11 +4,11 @@ A PDF records what the laboratory reported. An extraction is a versioned reading
 
 ## Providers and clients
 
-The internal MVP opens reports first and offers chat on demand. Provider registration requires an admin invitation. Use Better Auth email and password sign-in without MFA for this demo. A provider signs in, selects a client, reviews that client’s reports, and chats about the results. The person using Small Talk and the person whose bloodwork appears in the PDF have distinct identities.
+The internal MVP opens reports first and offers chat on demand. Provider registration requires an admin invitation. Use [Neon Auth](sveltekit/03-authentication.md) for email and password sign-in without MFA. A provider signs in, selects a client, reviews that client’s reports, and chats about the results. The person using Small Talk and the person whose bloodwork appears in the PDF have distinct identities.
 
 | Identifier | Meaning | How the server resolves it |
 |---|---|---|
-| `userId` | The ID Better Auth assigns to a user when they sign up | Read the user ID from the verified session. |
+| `userId` | The ID Better Auth assigns to a user when they sign up | Read the user ID from the server-resolved identity. |
 | `providerId` | The professional managing the client record | Verify that a provider profile exists for the signed-in user. |
 | `clientId` | The person whose labs are under review | Load the selected client within the provider’s authorized records. |
 
@@ -18,9 +18,9 @@ A report belongs to a client. Record who uploaded it separately. A conversation 
 
 ### One login, many clients
 
-The proposed schema uses `providers.id` as both its primary key and a foreign key to `users.id`. The same value identifies the login as `userId` and the professional profile as `providerId`. A valid session alone doesn't grant provider access.
+The proposed schema uses `providers.id` as both its primary key and a foreign key to the managed Neon Auth user ID. The same value identifies the login as `userId` and the professional profile as `providerId`. A valid session alone doesn't grant provider access.
 
-Jane accepts an admin invitation, registers as a provider, and adds Michael as one of her clients.
+An admin approves Jane’s email. Jane registers as a provider and adds Michael as one of her clients.
 
 | Person | Better Auth `userId` | Provider `providerId` | Client `clientId` |
 |---|---|---|---|
@@ -304,9 +304,9 @@ See [reprocessing questions](05-open-questions.md#2-extraction-consensus) for co
 
 ### Deletion and audit history
 
-Providers can delete their own accounts. Use foreign keys with `ON DELETE CASCADE` for owned database rows, including authentication records, provider profiles, clients, context, reports, extraction versions, results, corrections, conversations, messages, and audit entries. Shared biomarker references survive. Deleting a client removes only that client’s dependent data.
+Providers can delete their own accounts. Delete the managed identity through Neon Auth. Use foreign keys with `ON DELETE CASCADE` for owned application rows, including provider profiles, clients, context, reports, extraction versions, results, corrections, conversations, messages, and audit entries. Shared biomarker references survive. Deleting a client removes only that client’s dependent data.
 
-Use database triggers for all MVP auditing. Correction history stays immutable while the parent exists. A cascade removes that history along with the parent. Triggers must allow these cascades and avoid recreating deleted data in the audit log.
+Use database triggers for application write auditing. Correction history stays immutable while the parent exists. A cascade removes that history along with the parent. Triggers must allow these cascades and avoid recreating deleted data in the audit log.
 
 Collect private file keys before deleting their database references. Remove the corresponding Blob files separately and handle failed removals. In-flight workflows must check that their owner still exists before saving results.
 

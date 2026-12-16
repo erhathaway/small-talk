@@ -24,10 +24,10 @@ Use the [architecture](docs/01-architecture.md) for directory responsibilities a
 
 ## Domain and storage
 
-- Require an admin invitation for provider registration. Use Better Auth with email and password. Resolve the provider from the verified session and check the provider profile before opening a client.
+- Require admin approval of the registration email through [Neon Auth](docs/sveltekit/03-authentication.md), the managed Better Auth service. Require a verified session on every deployment. Check the provider profile and client assignment even with a local development identity.
 - Use a client-scoped functional API in `domain/`. A provider manages many clients. Each client has one provider and an independent ID. Clients need no login.
-- Write Drizzle queries inside domain operations. Keep connections and transaction infrastructure in `db/`. Better Auth and database maintenance tools may access the database directly.
-- Handwrite SQL in `migrations/`. Apply migrations manually, then introspect Neon with `drizzle-kit pull`. Commit the resulting schema in `generated/` alongside the SQL. Never hand-edit generated definitions or use Drizzle to generate, push, or apply migrations.
+- Write Drizzle queries inside domain operations. Keep connections and transaction infrastructure in `db/`. Keep application migrations and audit triggers out of the managed `neon_auth` schema. Database maintenance tools may access the database directly.
+- Handwrite SQL in `migrations/`. Run `bun run db:migrate` manually, then `bun run db:pull` for Drizzle introspection. Commit the resulting schema in `generated/` alongside the SQL. Never hand-edit generated definitions or use Drizzle to generate, push, or apply migrations.
 - Use PostgreSQL triggers for write auditing and immutable provider correction history. Preserve original extractions. On account deletion, cascade owned rows, including audit and correction history, and remove private Blob files separately.
 
 ## Lab evidence and chat
