@@ -4,6 +4,7 @@
 - Pass document references and small summaries across step boundaries. Keep PDF bytes, images and model responses in run-scoped artifacts. Write atomically and reuse completed responses on retry.
 - Keep PDF indexing, evidence checks, consensus and report assembly in the extraction workflow. Never import from `scripts/` or `fixtures/`.
 - Keep extraction independent of fixture names and reviewed answers. Read the page limit from `job.pageConcurrency` (default 4), preserve independent slot identities and validate every replayed response. Never call the Gateway during replay.
+- Publish small, typed progress events from steps for admin runs. Release each writer and close the stream when the workflow ends. Route all artifact reads and writes through `artifacts.ts` so steps on separate machines share private files.
 - Keep image review separate from source verification. Save unresolved identities in developer review and exclude them from report-scoped evidence. See the [PDF workflow](../docs/pdf-extraction-workflow/01-design.md).
 
 ## PDF extraction

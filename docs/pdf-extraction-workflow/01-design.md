@@ -2,7 +2,7 @@
 
 The workflow turns a lab PDF into structured JSON with evidence for each reported field. The first development loop runs on the committed Labcorp samples without authentication, database migrations, file storage services, or a provider UI.
 
-[Follow one glucose result](06-follow-one-result.md) · [Decisions](02-decisions.md) · [Limitations](03-limitations.md) · [Open questions](04-open-questions.md)
+[Admin extraction runs](../admin-extractions/01-design.md) · [Follow one glucose result](06-follow-one-result.md) · [Decisions](02-decisions.md) · [Limitations](03-limitations.md) · [Open questions](04-open-questions.md)
 
 Compare [page context](ideas/01-page-context.md), [model mix](ideas/02-model-mix.md), and [source fragment references](ideas/03-fragment-references.md) on the same fixtures. The [four-page comparison](ideas/05-input-comparison.md) measures exact rows, citations, cost, and latency for each input.
 

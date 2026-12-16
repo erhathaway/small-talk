@@ -46,6 +46,7 @@ Use the [architecture](docs/01-architecture.md) for directory responsibilities a
 - Preserve exact text, comparators, units, and each observation’s reference range. Mark missing, unreadable, or ambiguous fields explicitly. Never guess a value or substitute a generic range.
 - Require 100% exact source-resolved fields and citations on reviewed fixture rows. Report unscored content separately. Never infer general accuracy from a passing sample.
 - Keep unit conversions, app-calculated biomarkers, provider corrections, and interpretation distinct from reported facts. Let providers see original units. Use established biomarker sources. Never present interpretation as a diagnosis or treatment plan.
+- Keep [admin extraction runs](docs/admin-extractions/01-design.md) separate from client records and standalone CLI runs. Use local files for development and private Vercel Blob in production.
 - Restrict extraction diagnostics and `/admin` to developers. Providers can see uncertainty, correct results, and request reprocessing.
 - Bind each resumable thread and its read-only tools to one authorized provider and client. Restore memory per thread. Render interactive citations for exact answers from verified PDF evidence, down to the page and row whenever possible.
 

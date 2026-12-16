@@ -24,11 +24,10 @@
  * test but could not connect it to a particular sample.
  */
 
-import { readFile } from "node:fs/promises";
-import { existsSync } from "node:fs";
+import { publish } from "./progress";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { FatalError } from "workflow";
+import { getWorkflowMetadata, FatalError } from "workflow";
 
 import { pdfJob, type PdfJob } from "../../types/pdf-workflow";
 import {
@@ -50,7 +49,7 @@ import { pageConsensus } from "./page-consensus";
 import { selectVisualTargets, compareReading } from "./visual";
 import { continuationHeader, separateSubtitle } from "./evidence";
 import { reconcile } from "./reconcile";
-import { hash, read, save } from "./artifacts";
+import { hash, read, save, bytesAt, exists } from "./artifacts";
 
 const pageDir = (job: PdfJob, page: number) =>
   join(job.dir, "pages", String(page));
@@ -61,7 +60,15 @@ const pageDir = (job: PdfJob, page: number) =>
 export async function indexPdf(job: PdfJob) {
   "use step";
   pdfJob.parse(job);
-  const bytes = await readFile(job.file);
+  if (job.streamProgress) {
+    // For a batch, this is the child execution whose stream belongs to this PDF.
+    await save(join(job.dir, "execution.json"), {
+      id: getWorkflowMetadata().workflowRunId,
+      started: Date.now(),
+    });
+  }
+  await publish(job, { stage: "indexing" });
+  const bytes = await bytesAt(job.file);
   // Two PDFs can have the same filename. The checksum is a fingerprint of the
   // file’s contents, so replacing the file would invalidate our old page
   // references.
@@ -89,6 +96,7 @@ export async function indexPdf(job: PdfJob) {
       if (job.source.mode === "live")
         await save(join(dir, "page.pdf"), await extractWindow(doc, [page]));
     }
+    await publish(job, { stage: "indexed", pages: doc.numPages });
     return doc.numPages;
   } finally {
     await task.destroy();
@@ -103,6 +111,8 @@ export async function extractSlot(job: PdfJob, page: number, slot: number) {
   // Slots are numbered from 1 in filenames and settings. JavaScript lists
   // start at 0, so slot 2 uses models[1]. For page 4 its answer lives in
   // slots/2/4.json, even if slot 1 uses the same model.
+  const started = Date.now();
+  await publish(job, { stage: "reading", page, slot });
   const model = job.models[slot - 1];
   const key = join("slots", String(slot), page + ".json");
   const path = join(job.dir, key);
@@ -112,10 +122,10 @@ export async function extractSlot(job: PdfJob, page: number, slot: number) {
   // with it. Check the file first to avoid paying twice on retry. If the
   // interruption happened before the write, a second charge is still
   // possible.
-  if (existsSync(path)) raw = await read(path);
+  if (await exists(path)) raw = await read(path);
   else if (source.mode === "replay") raw = await read(join(source.dir, key));
   else {
-    const data = await readFile(join(pageDir(job, page), "page.pdf"));
+    const data = await bytesAt(join(pageDir(job, page), "page.pdf"));
     raw = {
       model,
       slot,
@@ -140,6 +150,14 @@ export async function extractSlot(job: PdfJob, page: number, slot: number) {
   )
     throw new FatalError("Invalid response for " + key);
   await save(path, raw);
+  await publish(job, {
+    stage: "read",
+    page,
+    slot,
+    elapsedMs: Date.now() - started,
+    tokens: raw.usage?.totalTokens,
+    cost: raw.costUsd == null ? undefined : Number(raw.costUsd),
+  });
 }
 // The SDK counts retries after the first attempt. A limit of 1 gives this
 // slot up to two attempts. The AI request inside it has its own retries
@@ -178,6 +196,7 @@ export async function verifyPage(job: PdfJob, page: number) {
   );
   await save(join(dir, "candidate.json"), candidate);
   await save(join(dir, "targets.json"), targets);
+  await publish(job, { stage: "checked", page });
   return targets.length > 0;
 }
 
@@ -205,17 +224,19 @@ function draft(
 export async function reviewImage(job: PdfJob, page: number) {
   "use step";
   const dir = pageDir(job, page);
+  const started = Date.now();
+  await publish(job, { stage: "reviewing", page });
   const targets = visualTarget
     .array()
     .parse(await read(join(dir, "targets.json")));
-  const image = await readFile(join(dir, "image.png"));
+  const image = await bytesAt(join(dir, "image.png"));
   // The same PDF can look different after a change in how we draw it. Check
   // the exact picture the reader saw before reusing an old image review.
   const imageHash = hash(image);
   const { visualModel: model, sha256, source } = job;
   const path = join(job.dir, "images", page + ".json");
   let raw;
-  if (existsSync(path)) raw = await read(path);
+  if (await exists(path)) raw = await read(path);
   else if (source.mode === "replay")
     raw = await read(
       join(source.images ?? join(source.dir, "images"), page + ".json"),
@@ -238,6 +259,7 @@ export async function reviewImage(job: PdfJob, page: number) {
         targets,
         error: "Image review failed",
       });
+      await publish(job, { stage: "review-failed", page });
       return;
     }
   }
@@ -256,6 +278,13 @@ export async function reviewImage(job: PdfJob, page: number) {
     page,
     readings: targets.map((t) => compareReading(t, output, layout)),
   });
+  await publish(job, {
+    stage: "reviewed",
+    page,
+    elapsedMs: Date.now() - started,
+    tokens: raw.usage?.totalTokens,
+    cost: raw.costUsd == null ? undefined : Number(raw.costUsd),
+  });
 }
 // Zero still allows the first attempt. We record a failed live image request
 // for review instead of paying for another look. Missing or mismatched replay
@@ -271,12 +300,13 @@ export async function assembleDocument(
   reviews: number[],
 ) {
   "use step";
+  await publish(job, { stage: "assembling" });
   const pages = [];
   const single = job.models.length === 1;
   for (let n = 1; n <= count; n++) {
     const dir = pageDir(job, n);
     const { fragments, geometry } = await read(join(dir, "index.json"));
-    const image = await loadImage(await readFile(join(dir, "image.png")));
+    const image = await loadImage(await bytesAt(join(dir, "image.png")));
     const canvas = createCanvas(image.width, image.height);
     canvas.getContext("2d").drawImage(image, 0, 0);
     const candidate = (
@@ -296,6 +326,18 @@ export async function assembleDocument(
   );
   await save(join(job.dir, "review.json"), { groups, unassigned, visual });
   await save(join(job.dir, single ? "draft.json" : "document.json"), document);
+  if (job.streamProgress)
+    await save(join(job.dir, "completed.json"), {
+      finished: Date.now(),
+      pages: count,
+      reports: document.reports.length,
+      issues:
+        groups.reduce(
+          (n, g) => n + g.issues.length + g.unmatchedNotes.length,
+          0,
+        ) + unassigned.length,
+    });
+  await publish(job, { stage: "saved" });
   return {
     pages: count,
     reports: document.reports.length,

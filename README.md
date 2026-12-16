@@ -14,6 +14,8 @@ For the [provider workspace](http://localhost:5173), follow [Neon setup](docs/sv
 
 Run `bun run typecheck`, `bun run check`, `bun run lint`, and `bun test` from the root. To preview a production build, run `bun run build` followed by `bun run preview`.
 
+For [admin extractions](http://localhost:5173/admin/extractions), use the seeded admin with `DEV_AUTH_BYPASS=true`, `DEV_AUTH_ROLE=admin` and `AI_GATEWAY_API_KEY` in `.env.local`. Restart `bun run dev`. Choose a fixture or upload a synthetic PDF. Runs incur Gateway charges. Development saves runs under `outputs/admin-extractions/`. See [run history and private production storage](docs/admin-extractions/01-design.md).
+
 ## Labcorp fixtures
 
 Eight reviewed sample PDFs are committed in [reports](fixtures/labcorp/reports/) for reproducible, offline parser runs. A normal clone includes them.

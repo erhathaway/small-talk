@@ -3,3 +3,5 @@ generated/
 
 # Preserve hand-aligned Markdown tables and diagrams.
 *.md
+
+app/src/routes/.well-known/workflow/

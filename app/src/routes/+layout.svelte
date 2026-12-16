@@ -2,6 +2,7 @@
   import "../app.css";
   import Users from "@lucide/svelte/icons/users";
   import User from "@lucide/svelte/icons/user";
+  import Files from "@lucide/svelte/icons/files";
   import Shield from "@lucide/svelte/icons/shield";
   import { page } from "$app/state";
   import type { LayoutProps } from "./$types";
@@ -18,7 +19,11 @@
   <nav>
     {#if data.admin}<a class="inline" href="/admin" aria-label="Admin">
         <Shield /><span>Admin</span>
-      </a>{/if}
+      </a>
+      <a class="inline" href="/admin/extractions" aria-label="Extractions">
+        <Files /><span>Extractions</span>
+      </a>
+    {/if}
     {#if data.provider || !data.admin}<a
         class="inline"
         href="/clients"
@@ -37,7 +42,13 @@
 </aside>
 <main>
   {#if workspace}{@render children()}{:else}<div
-      class={["page", { admin: page.route.id?.startsWith("/(admin)/") }]}
+      class={[
+        "page",
+        {
+          extractions: page.url.pathname.startsWith("/admin/extractions"),
+          admin: page.route.id?.startsWith("/(admin)/"),
+        },
+      ]}
     >
       {@render children()}
     </div>{/if}
@@ -99,6 +110,10 @@
   }
   .page.admin {
     max-width: 54rem;
+  }
+  .page.extractions {
+    max-width: 78rem;
+    padding-block: clamp(1.5rem, 5vh, 3.5rem);
   }
   .page :global(p) {
     margin-block: 1rem;

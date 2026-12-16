@@ -2,6 +2,8 @@
 
 Small Talk’s MVP is an internal, report-first demo with chat on demand. See the [decisions](04-decisions.md) and [MVP limitations](03-limitations.md) for settled scope. Recommendations below are proposals.
 
+See [admin extraction questions](admin-extractions/04-open-questions.md) for run retention, configuration, imported history and developer controls.
+
 ## Where to start
 
 These five topics have the greatest impact on the initial schema and application boundaries. The order is suggested.

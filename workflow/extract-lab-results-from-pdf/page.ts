@@ -14,6 +14,7 @@
  * keep its original place in the file.
  */
 
+import { hash } from "./artifacts";
 import { createRequire } from "node:module";
 import type {
   PDFDocumentProxy,
@@ -26,6 +27,10 @@ const load = createRequire(import.meta.url);
 export const { createCanvas, loadImage } = load(
   "@napi-rs/canvas",
 ) as typeof import("@napi-rs/canvas");
+// Loading the worker registers its message handler with PDF.js in Node.
+// The literal package path also lets Vercel include this file in the
+// function. PDF.js normally finds it through a computed dynamic import.
+load("pdfjs-dist/legacy/build/pdf.worker.mjs");
 export const { getDocument, Util } = load(
   "pdfjs-dist/legacy/build/pdf.mjs",
 ) as typeof import("pdfjs-dist/legacy/build/pdf.mjs");
@@ -97,9 +102,9 @@ export async function inspectPage(page: PDFPageProxy, originalPage: number) {
   return {
     canvas,
     fragments,
-    textHash: Bun.SHA256.hash(JSON.stringify(fragments), "hex"),
+    textHash: hash(JSON.stringify(fragments)),
     geometry: { width, height, rotation, scale },
-    pixels: Bun.SHA256.hash(canvas.data(), "hex"),
+    pixels: hash(canvas.data()),
     indexMs: indexed - start,
     renderMs: rendered - indexed,
   };

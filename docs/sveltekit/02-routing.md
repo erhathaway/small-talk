@@ -13,6 +13,8 @@ The route map below is the proposed application structure. The [sample report](0
 | `/clients/[clientId]` | Redirect to `/clients/[clientId]/reports` |
 | `/settings` | Redirect to `/settings/profile` |
 | `/admin` | Global Small Talk administration, independent of the selected client |
+| `/admin/extractions` | Developer-only [extraction history and fixture runner](../admin-extractions/01-design.md) |
+| `/admin/extractions/[extractionId]` | The selected run’s activity, results and issues |
 
 ## Route map
 
@@ -43,7 +45,10 @@ app/src/routes/
         ├── providers/
         ├── invitations/
         ├── extractions/
-        │   └── [extractionId]/
+        │   ├── [[extractionId]]/
+        │   └── [id]/
+        │       ├── stream/
+        │       └── file/
         └── issues/
 ```
 

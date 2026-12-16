@@ -23,6 +23,7 @@ dist/
 .workflow/
 /.workflow-data/
 /.well-known/workflow/
+/app/src/routes/.well-known/workflow/
 /.swc
 .cache/
 

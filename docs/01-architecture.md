@@ -59,6 +59,8 @@ small-talk/
 │   ├── 04-decisions.md
 │   ├── 05-open-questions.md
 │   ├── 06-hot-paths.md
+│   ├── admin-extractions/
+│   │   └── 01-design.md
 │   ├── pdf-extraction-workflow/
 │   │   └── 01-design.md
 │   ├── sveltekit/
@@ -153,9 +155,9 @@ flowchart TB
 
 Use Svelte 5 runes, component-scoped vanilla CSS, and global CSS custom properties. Use server load functions for initial data, form actions for mutations, and `+server.ts` endpoints for streaming and HTTP APIs. Keep server-only application code in server routes or `app/src/lib/server/`. SvelteKit 3 reads its settings from the Vite plugin in the [root configuration](../vite.config.ts). See the [application plan](sveltekit/01-scaffold.md) for the proposed UI phases.
 
-Resolve [request identities](sveltekit/03-authentication.md) in `hooks.server.ts` and populate request locals explicitly. Verify permissions on the server. Only developers may access extraction diagnostics at `/admin`, including its actions and endpoints.
+Resolve [request identities](sveltekit/03-authentication.md) in `hooks.server.ts` and populate request locals explicitly. Verify permissions on the server. Only developers may access extraction diagnostics at `/admin`, including its actions and endpoints. See the [admin extraction design](admin-extractions/01-design.md) for starting and inspecting individual runs.
 
-Store original PDFs in private Vercel Blob storage. Authorize downloads and citation links through the [provider and client scope](02-domain-model.md#providers-and-clients).
+Use private Vercel Blob for hosted PDFs. The admin runner stores both run records and files in the private store using `BLOB_READ_WRITE_TOKEN`. In development, admin runs use `outputs/admin-extractions/` on the local filesystem. Authorize downloads and citation links through the [provider and client scope](02-domain-model.md#providers-and-clients).
 
 ### Workflows and chat
 
