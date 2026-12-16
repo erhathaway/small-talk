@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Usage } from "../../../../../../../types/extraction-run";
+  import type { Usage } from "../../../../types/extraction-run";
   let {
     usage,
     scope = "Run",

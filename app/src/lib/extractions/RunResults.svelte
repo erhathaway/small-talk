@@ -1,15 +1,21 @@
 <script lang="ts">
+  // Admin and provider views share exactly the same reported values and
+  // citations. The provider supplies the correction control separately so
+  // editing a value cannot change what the source drawer highlights.
   import UsagePills from "./UsagePills.svelte";
-  import type { Usage } from "../../../../../../../types/extraction-run";
+  import type { Usage } from "../../../../types/extraction-run";
   import SourceDrawer from "./SourceDrawer.svelte";
-  import type { PageData } from "./$types";
+  import type { reportTable } from "../server/extraction-results";
+  import type { Snippet } from "svelte";
   let {
     document,
     source,
     usage,
+    amend,
   }: {
-    document: NonNullable<PageData["document"]>;
-    source: string;
+    document: Pick<ReturnType<typeof reportTable>, "reports">;
+    amend?: Snippet<[row: Row, report: number, collected: string]>;
+    source: string | undefined;
     usage?: Record<string, Usage>;
   } = $props();
   type Row =
@@ -27,7 +33,7 @@
 
 {#snippet cell(row: Row, field: Field, pageLink = false)}
   {@const citation = row.citations[field][0]}
-  {#if citation}
+  {#if citation && source}
     <button
       title="View in source PDF"
       aria-label={pageLink
@@ -38,11 +44,11 @@
       {pageLink ? "p. " + citation.page : row[field]}
     </button>
   {:else}
-    {pageLink ? "—" : row[field]}
+    {pageLink ? (citation ? "p. " + citation.page : "—") : row[field]}
   {/if}
 {/snippet}
 
-{#if selected}
+{#if selected && source}
   <SourceDrawer
     {source}
     name={selected.row.name}
@@ -60,7 +66,7 @@
         Report {i + 1}
         {report.laboratory ? " · " + report.laboratory : ""}
       </h3>
-      <UsagePills usage={usage?.[report.id]} scope="Report" />
+      {#if !amend}<UsagePills usage={usage?.[report.id]} scope="Report" />{/if}
     </div>
     {#each report.collections as collection (collection.id)}
       <div class="date">Collected {collection.collected}</div>
@@ -72,7 +78,7 @@
               <tr>
                 <th>Biomarker</th><th>Result</th><th>Unit</th><th>Range</th><th>
                   Flag
-                </th><th>Page</th>
+                </th><th>Page</th>{#if amend}<th>Provider</th>{/if}
               </tr>
             </thead>
             <tbody>
@@ -86,19 +92,29 @@
                         {row.role}
                       </small>{/if}
                   </th>
-                  <td><strong>{@render cell(row, "value")}</strong></td>
-                  <td class={{ uncertain: row.unit === "unverified" }}>
+                  <td data-label="Result">
+                    <strong>{@render cell(row, "value")}</strong>
+                  </td>
+                  <td
+                    data-label="Unit"
+                    class={{ uncertain: row.unit === "unverified" }}
+                  >
                     {@render cell(row, "unit")}
                   </td>
-                  <td>{@render cell(row, "referenceRange")}</td>
-                  <td>{@render cell(row, "flag")}</td>
-                  <td>
+                  <td data-label="Range">
+                    {@render cell(row, "referenceRange")}
+                  </td>
+                  <td data-label="Flag">{@render cell(row, "flag")}</td>
+                  <td data-label="Page">
                     {@render cell(
                       row,
                       row.citations.value.length ? "value" : "name",
                       true,
                     )}
                   </td>
+                  {#if amend}<td data-label="Provider">
+                      {@render amend(row, i + 1, collection.collected)}
+                    </td>{/if}
                 </tr>
               {/each}
             </tbody>
@@ -108,7 +124,7 @@
     {/each}
   </section>
 {:else}
-  <p>No reports could be assigned. Check Issues and the original PDF.</p>
+  <p>No reports could be assigned. Check the original PDF.</p>
 {/each}
 
 <style>
@@ -148,6 +164,7 @@
     overflow: auto;
   }
   table {
+    overflow-wrap: normal;
     border-collapse: collapse;
     width: 100%;
     font-size: 0.84rem;
@@ -179,5 +196,46 @@
   .uncertain {
     color: #874d0c;
     background: var(--selected);
+  }
+  /* On a phone, repeat the labels beside each observation. This keeps
+     comparators, units and reference ranges together at reading size. */
+  @media (max-width: 680px) {
+    table,
+    caption,
+    tbody,
+    tr {
+      display: block;
+    }
+    thead {
+      position: absolute;
+      clip-path: inset(50%);
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
+    tbody th {
+      display: block;
+      background: var(--paper);
+      font-weight: 650;
+      overflow-wrap: anywhere;
+    }
+    td,
+    td:not(:nth-child(4)) {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 1rem;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    td::before {
+      content: attr(data-label);
+      color: var(--muted);
+      font-size: 0.78rem;
+      flex-shrink: 0;
+    }
+    tr + tr {
+      margin-top: 1rem;
+    }
   }
 </style>

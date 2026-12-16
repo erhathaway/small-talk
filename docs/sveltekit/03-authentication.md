@@ -58,3 +58,13 @@ Local registration against Neon uses the deployed webhook. Everyday work with se
 ## Email ownership
 
 See [invitation and sign-in limitations](04-limitations.md#invitations-and-sign-in) for the risks of unverified addresses. Require verified email ownership before granting access outside the internal showcase, including for existing unverified accounts. See [Neon email verification](https://neon.com/docs/auth/guides/email-verification).
+
+## Account deletion
+
+Use **Account → Manage account** from a real provider session. The server derives the identity from the verified session. The local shortcut is blocked. Deleting a dual-role account also removes administrator access.
+
+By default the server sends the current password and managed session to [Better Auth self-service deletion](https://better-auth.com/docs/concepts/users-accounts#delete-user). This requires user deletion to be enabled on the Auth service. If the service requires email confirmation, the account remains until confirmation.
+
+For a branch without self-service deletion, set all three server variables `NEON_PROJECT_ID`, `NEON_BRANCH_ID` and `NEON_AUTH_DELETE_KEY` for the same database and Auth directory. Use a project-scoped credential authorized for [Delete auth user](https://neon.com/docs/reference/api/auth/delete-branch-neon-auth-user). Keep the key private. Before contacting the management API, the app matches the configured project and branch against the active database connection. A missing or mismatched setting blocks deletion. A rejected password leaves the current session intact. The app confirms the password by signing in with the provider's directory email, compares the returned user ID with the active session, then requests deletion for that ID only.
+
+The server checks that the directory row has disappeared before reporting success. PostgreSQL cascades remove owned application data. See [private file cleanup](06-provider-reports.md#removal).

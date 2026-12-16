@@ -15,10 +15,20 @@
  * alone.
  */
 
-import { get, put, list } from "@vercel/blob";
+import { workerDatabase } from "../../db/connection";
+import { writeIfOwned } from "../../domain/extraction-jobs";
+import { z } from "zod";
+import { get, put, list, del } from "@vercel/blob";
 import { existsSync } from "node:fs";
-import { readdir, mkdir, rename, readFile, writeFile } from "node:fs/promises";
-import { dirname } from "node:path";
+import {
+  rm,
+  readdir,
+  mkdir,
+  rename,
+  readFile,
+  writeFile,
+} from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { FatalError } from "workflow";
 
@@ -27,7 +37,8 @@ export const hash = (bytes: Uint8Array | string) =>
 
 // Hosted jobs use private object keys. Local jobs always use absolute
 // paths. Keep this choice in the job so a retry uses the same storage.
-const hosted = (path: string) => path.startsWith("admin-extractions/");
+const hosted = (path: string) =>
+  path.startsWith("admin-extractions/") || path.startsWith("provider-reports/");
 
 export async function bytesAt(path: string) {
   if (!hosted(path))
@@ -66,6 +77,19 @@ export async function recordNames(dir: string) {
 // program stops halfway through, the next run cannot mistake a partial answer
 // for a complete one.
 export async function save(path: string, value: unknown) {
+  // A cancelled worker may still receive a model answer. Hold a shared
+  // lock during storage so cleanup cannot race with a late write.
+  const owner = path.match(/(?:^|\/)provider-reports\/([^/]+)\//);
+  if (!owner) return write(path, value);
+  const saved = await writeIfOwned(
+    workerDatabase(),
+    z.uuid().parse(owner[1]),
+    () => write(path, value),
+  );
+  if (!saved) throw new FatalError("Upload removed");
+}
+
+async function write(path: string, value: unknown) {
   const body =
     value instanceof Uint8Array ? value : JSON.stringify(value, null, 2);
   if (hosted(path)) {
@@ -91,4 +115,17 @@ export async function read(path: string) {
   } catch {
     throw new FatalError("Invalid artifact " + path);
   }
+}
+
+export function reportDirectory(id: string, local: boolean) {
+  const key = join("provider-reports", z.uuid().parse(id));
+  return local ? join(process.cwd(), "outputs", key) : key;
+}
+
+export async function removeReportFiles(id: string, local: boolean) {
+  const dir = reportDirectory(id, local);
+  if (local) return rm(dir, { recursive: true, force: true });
+  // The trailing slash confines deletion to this one upload.
+  const keys = (await recordNames(dir)).map((name) => dir + "/" + name);
+  for (let i = 0; i < keys.length; i += 100) await del(keys.slice(i, i + 100));
 }

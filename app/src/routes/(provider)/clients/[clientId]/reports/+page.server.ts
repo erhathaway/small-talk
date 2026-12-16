@@ -1,16 +1,252 @@
-import { error } from "@sveltejs/kit";
+/** The URL selects a version, never an owner. Server actions validate the
+ * current provider and client again even when the browser has stale data. */
+import { dev } from "$app/env";
+import { error, fail, redirect } from "@sveltejs/kit";
+import { getRun } from "workflow/api";
 import { z } from "zod";
 import { getClient } from "../../../../../../../domain/access";
+import {
+  saveClient,
+  deleteClient,
+  ownedUploads,
+} from "../../../../../../../domain/clients";
+import { clientReports } from "../../../../../../../domain/reports";
 import { demoClientId } from "../../../../../../../types/auth";
+import {
+  clientContext,
+  clientProfile,
+  correction,
+  newDocument,
+  maxPdfBytes,
+} from "../../../../../../../types/client";
+import { join } from "node:path";
+import {
+  hash,
+  exists,
+  reportDirectory,
+} from "../../../../../../../workflow/extract-lab-results-from-pdf/artifacts";
 import { database } from "../../../../../lib/server/database";
-import type { PageServerLoad } from "./$types";
-export const load: PageServerLoad = async ({ locals, params }) => {
-  if (!locals.user?.provider) error(403);
+import { cleanup, launch } from "../../../../../lib/server/provider-reports";
+import { reportTable } from "../../../../../lib/server/extraction-results";
+import type { Actions, PageServerLoad, RequestEvent } from "./$types";
+
+async function open({ locals, params }: RequestEvent) {
+  const user = locals.user;
+  if (!user?.provider) error(403);
   if (!z.uuid().safeParse(params.clientId).success) error(404);
-  const client = await getClient(database(), locals.user, params.clientId);
+  const db = database();
+  const client = await getClient(db, user, params.clientId);
   if (!client) error(404);
+  return { db, client, user, reports: clientReports(db, user, client.id) };
+}
+
+// A storage outage is different from a missing file. Keep history and
+// removal available, and avoid asking someone to upload a second copy.
+async function originalStatus(documentId: string) {
+  try {
+    const path = join(reportDirectory(documentId, dev), "original.pdf");
+    return (await exists(path)) ? "available" : "missing";
+  } catch {
+    return "unavailable";
+  }
+}
+
+export const load: PageServerLoad = async (event) => {
+  const { client, reports } = await open(event);
+  // The database is authoritative for saved results. An SDK cancellation
+  // can bypass the workflow's catch block, leaving Reprocess disabled.
+  // After binding, only explicit SDK failures or cancellation justify
+  // marking a pending version failed here.
+  const storageHere = dev ? "local" : "blob";
+  let history = await reports.list();
+  if (
+    history.some(
+      (row) =>
+        row.status === "processing" &&
+        !row.executionId &&
+        row.storage === storageHere,
+    )
+  ) {
+    await reports.expireUnstarted(storageHere);
+    history = await reports.list();
+  }
+  const versions = await Promise.all(
+    history.map(async ({ executionId, storage, ...row }) => {
+      const version = { ...row, available: storage === storageHere };
+      if (version.status === "processing" && executionId && version.available) {
+        let state;
+        try {
+          state = await getRun(executionId).status;
+        } catch {
+          // A temporary SDK outage says nothing about the result.
+          return version;
+        }
+        if (
+          (state === "failed" || state === "cancelled") &&
+          (await reports.markInterrupted(version.id, executionId))
+        )
+          version.status = "failed";
+      }
+      return version;
+    }),
+  );
+  const id = event.url.searchParams.get("version") ?? versions[0]?.id;
+  const selected = versions.find((v) => v.id === id);
+  if (id && !selected) error(404);
+  const current = id ? await reports.find(id) : null;
+  if (id && !current) error(404);
+  // A worker may finish between the history query and the result query.
+  // Show the warning from the same snapshot as the values on screen.
+  if (selected && current) selected.status = current.status;
+  // An interrupted initial upload can leave a reservation without bytes.
+  // Only failed runs need this check. A missing original requires a new upload.
+  const original =
+    current && selected?.available && current.status === "failed"
+      ? await originalStatus(current.documentId)
+      : undefined;
+  const table = current?.result ? reportTable(current.result) : null;
   return {
-    name: client.displayName ?? "Unnamed client",
-    sample: client.id === demoClientId,
+    client: {
+      id: client.id,
+      name: client.displayName ?? "",
+      context: clientContext.parse(client.context),
+      sample: client.id === demoClientId,
+    },
+    versions,
+    original,
+    selected: id,
+    document: table
+      ? { reports: table.reports, uncertain: !!table.issues.length }
+      : null,
+    corrections: current?.result ? await reports.history(current.id) : [],
   };
+};
+
+function configured() {
+  if (dev && !process.env.AI_GATEWAY_API_KEY)
+    return "The AI Gateway key is missing.";
+  if (!dev && !process.env.BLOB_READ_WRITE_TOKEN)
+    return "Private PDF storage is unavailable.";
+}
+
+export const actions: Actions = {
+  upload: async (event) => {
+    const { reports } = await open(event);
+    const problem = configured();
+    if (problem) return fail(503, { message: problem });
+    const file = (await event.request.formData()).get("pdf");
+    if (!(file instanceof File) || !file.size || file.size > maxPdfBytes)
+      return fail(400, { message: "Choose a PDF up to 4 MB." });
+    const bytes = Buffer.from(await file.arrayBuffer());
+    const input = newDocument.safeParse({
+      storage: dev ? "local" : "blob",
+      filename: file.name,
+      sha256: hash(bytes),
+    });
+    if (!input.success || bytes.subarray(0, 5).toString() !== "%PDF-")
+      return fail(400, { message: "Choose a valid lab report PDF." });
+    const reserved = await reports.upload(input.data);
+    if (!reserved) error(404);
+    if ((await launch(reserved, bytes)) === "upload-failed") {
+      await reports.remove(reserved.document.id);
+      await cleanup([reserved.document]);
+      return fail(503, {
+        message: "The PDF could not be saved. Please upload it again.",
+      });
+    }
+    redirect(303, event.url.pathname + "?version=" + reserved.run.id);
+  },
+  reprocess: async (event) => {
+    const { reports } = await open(event);
+    const problem = configured();
+    if (problem) return fail(503, { message: problem });
+    const id = z
+      .uuid()
+      .safeParse((await event.request.formData()).get("documentId"));
+    if (!id.success) error(404);
+    const latest = (await reports.list()).find((v) => v.documentId === id.data);
+    if (!latest || latest.storage !== (dev ? "local" : "blob"))
+      return fail(409, {
+        message: "Open this PDF in the workspace where it was uploaded.",
+      });
+    if (latest.status === "failed") {
+      const original = await originalStatus(id.data);
+      if (original === "unavailable")
+        return fail(503, {
+          message: "PDF storage is temporarily unavailable. Try again later.",
+        });
+      if (original === "missing")
+        return fail(409, {
+          message: "The original is missing. Upload the PDF again.",
+        });
+    }
+    const reserved = await reports.reprocess(id.data);
+    if (!reserved)
+      return fail(409, {
+        message: "This PDF is unavailable or already processing.",
+      });
+    await launch(reserved);
+    redirect(303, event.url.pathname + "?version=" + reserved.run.id);
+  },
+  correct: async (event) => {
+    const { reports } = await open(event);
+    const change = correction.safeParse(
+      Object.fromEntries(await event.request.formData()),
+    );
+    if (!change.success)
+      return fail(400, { message: "Enter a corrected value and a reason." });
+    if (!(await reports.correct(change.data))) error(404);
+    redirect(303, event.url.pathname + "?version=" + change.data.extractionId);
+  },
+  edit: async (event) => {
+    const { db, user, client, reports } = await open(event);
+    const form = await event.request.formData();
+    const values = form.getAll("value");
+    const fields = form
+      .getAll("label")
+      .map((label, i) => ({ label, value: values[i] }))
+      .filter((f) => f.label || f.value);
+    const profile = clientProfile.safeParse({
+      displayName: form.get("name"),
+      context: {
+        birthDate: form.get("birthDate"),
+        sex: form.get("sex"),
+        notes: form.get("notes"),
+        fields,
+      },
+    });
+    if (!profile.success)
+      return fail(400, {
+        message: "Check the date and label each additional client field.",
+      });
+    if (!(await saveClient(db, user, profile.data, client.id))) error(404);
+    // Keep the reviewed version selected, unless another tab removed it.
+    const version = z.uuid().safeParse(form.get("version"));
+    if (
+      version.success &&
+      (await reports.list()).some((row) => row.id === version.data)
+    )
+      redirect(303, event.url.pathname + "?version=" + version.data);
+    redirect(303, event.url.pathname);
+  },
+  remove: async (event) => {
+    const { reports } = await open(event);
+    const form = await event.request.formData();
+    const id = z.uuid().safeParse(form.get("documentId"));
+    if (!id.success || form.get("confirm") !== "remove") error(404);
+    const removed = await reports.remove(id.data);
+    if (!removed) error(404);
+    await cleanup([removed]);
+    redirect(303, event.url.pathname);
+  },
+  deleteClient: async (event) => {
+    const { db, user, client } = await open(event);
+    const form = await event.request.formData();
+    if (form.get("confirm") !== "DELETE")
+      return fail(400, { message: "Type DELETE to confirm." });
+    const uploads = await ownedUploads(db, user, client.id);
+    if (!(await deleteClient(db, user, client.id))) error(404);
+    await cleanup(uploads);
+    redirect(303, "/clients");
+  },
 };

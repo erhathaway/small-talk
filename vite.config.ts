@@ -32,8 +32,14 @@ export default defineConfig({
       configResolved(config) {
         // The SDK runs steps outside SvelteKit's virtual environment modules.
         if (config.command === "serve") {
-          const models = loadEnv(config.mode, config.envDir, "AI_");
-          for (const [name, value] of Object.entries(models))
+          const serverEnv = loadEnv(config.mode, config.envDir, [
+            "AI_",
+            "DATABASE_URL",
+            "NEON_AUTH_DELETE_KEY",
+            "NEON_PROJECT_ID",
+            "NEON_BRANCH_ID",
+          ]);
+          for (const [name, value] of Object.entries(serverEnv))
             process.env[name] ??= value;
         }
         const host = config.server.host;

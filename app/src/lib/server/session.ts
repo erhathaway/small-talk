@@ -19,11 +19,21 @@ export function authUrl() {
 // Forward only the managed session cookie. Other app cookies stay on this origin.
 export async function authRequest(
   { cookies, url }: RequestEvent,
-  path: "sign-in/email" | "sign-up/email" | "get-session" | "sign-out",
+  path:
+    | "sign-in/email"
+    | "sign-up/email"
+    | "get-session"
+    | "sign-out"
+    | "delete-user"
+    | "confirm-password",
   body?: object,
 ) {
-  const saved = cookies.get(cookieName);
-  const response = await fetch(authUrl() + "/" + path, {
+  // Management deletion requires a password check. The resulting login
+  // must not replace the browser session, even if it returns a different ID.
+  const confirming = path === "confirm-password";
+  const saved = confirming ? undefined : cookies.get(cookieName);
+  const endpoint = confirming ? "sign-in/email" : path;
+  const response = await fetch(authUrl() + "/" + endpoint, {
     method: body ? "POST" : "GET",
     headers: {
       origin: url.origin,
@@ -34,7 +44,12 @@ export async function authRequest(
     redirect: "error",
     signal: AbortSignal.timeout(8000),
   });
-  if (path === "sign-out" || response.status === 401)
+  if (confirming) return response;
+  // A wrong password does not invalidate an otherwise valid session.
+  if (
+    path === "sign-out" ||
+    (path === "get-session" && response.status === 401)
+  )
     cookies.delete(cookieName, { path: "/" });
   if (response.ok && path !== "sign-out") {
     for (const header of response.headers.getSetCookie()) {

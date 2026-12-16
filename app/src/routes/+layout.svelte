@@ -60,6 +60,9 @@
       <h2>Account</h2>
       <button class="inline" onclick={() => account?.close()}>Close</button>
     </div>
+    {#if data.provider}<p>
+        <a href="/account" onclick={() => account?.close()}>Manage account</a>
+      </p>{/if}
     {#if data.development}<p>
         Local development · {data.admin ? "Administrator" : "Provider"}
       </p>

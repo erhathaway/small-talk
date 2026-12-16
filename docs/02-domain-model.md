@@ -42,7 +42,7 @@ A provider can start a client record without entering any descriptive details. T
 | Collection | Collection dates and fasting status, associated with the relevant collection |
 | Provider context | Symptoms, health goals, medications, supplements, dietary history, provider notes |
 
-Use Zod schemas for known fields and allow provider-defined fields with a label, value type, and value. For example, a provider could add “Usual breakfast time” without a schema migration. Preserve the source of each entry so a provider note cannot silently overwrite a fact extracted from the PDF.
+Use Zod schemas for known fields. Provider-defined fields have a label and a text value. For example, a provider could add “Usual breakfast time” without a schema migration. Preserve the source of each entry so a provider note cannot silently overwrite a fact extracted from the PDF.
 
 ### Conversation memory
 
@@ -55,12 +55,10 @@ Chat opens from report review. Selecting a citation opens the relevant PDF page 
 Use a client-scoped functional API. The following TypeScript examples illustrate the proposed interface. See [application boundaries](01-architecture.md#application-boundaries) for directory responsibilities.
 
 ```ts
-const provider = await createProviderDomain(session);
-const client = await provider.clients.open(clientId);
-
-const report = await client.labReports.get(reportId);
-const results = await client.labReports.getResults(reportId);
-const history = await client.biomarkers.getHistory(biomarkerId);
+const reports = clientReports(database(), locals.user, clientId);
+const versions = await reports.list();
+const result = await reports.find(extractionId);
+const corrections = await reports.history(extractionId);
 ```
 
 The server verifies the selected client when opening the record. Every subsequent query must stay within that scope, even when the caller supplies a valid report ID for a different client.
@@ -133,13 +131,16 @@ The [PDF extraction workflow](pdf-extraction-workflow/01-design.md#1-extraction-
 
 A model attempt identifies the extraction version, window, slot, and model. See [workflow open questions](pdf-extraction-workflow/04-open-questions.md) for response retention and failure handling.
 
+### Provider storage
+
+The [provider workspace](sveltekit/06-provider-reports.md) stores one `lab_documents` row per upload. Each `lab_extractions` row holds a validated JSON report tree with its collections, panels, observations and citations. The extraction UUID plus the observation ID identifies a result. Corrections append to `result_corrections` and remain local to that version. Database triggers protect terminal results, audit writes and queue file cleanup on cascades. The original file and per-version evidence live in private storage.
+
 ### Version status
 
 Track processing on each extraction version. A failed or incomplete run may have no report rows. A completed report from a previous run must never prevent a new version from running.
 
 ```ts
 export const extractionStatusSchema = z.enum([
-  "uploaded",
   "processing",
   "ready",
   "ready_with_issues",

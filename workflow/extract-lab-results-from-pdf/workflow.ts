@@ -31,6 +31,7 @@ import { finishProgress } from "./progress";
 import type { Usage } from "../../types/extraction-run";
 import type { PdfJob } from "../../types/pdf-workflow";
 import {
+  failProviderExtraction,
   indexPdf,
   extractSlot,
   verifyPage,
@@ -88,6 +89,9 @@ export async function extractLabResultsFromPdf(job: PdfJob) {
     // A page may finish before the page that explains its headings. Wait for
     // the whole stack before deciding which answers go together.
     return await assembleDocument(job, count, reviews, readings);
+  } catch (error) {
+    if (job.extraction) await failProviderExtraction(job);
+    throw error;
   } finally {
     if (job.streamProgress) await finishProgress();
   }

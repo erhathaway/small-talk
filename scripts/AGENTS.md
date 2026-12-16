@@ -25,3 +25,4 @@
 ## Database maintenance
 
 - Run database maintenance against the direct Neon connection. Keep seeding idempotent and reject mismatched synthetic account IDs. Copy only introspected TypeScript files into `generated/`.
+- Run `bun run db:remove-deleted-report-files` with an explicit `--local` or `--blob` storage choice. Remove only folders queued by database triggers. Leave failed entries for retry.

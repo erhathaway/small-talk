@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { userInNeonAuth, administrators, providers, providerInvitations, clients, developmentIdentities, accessAudit } from "./schema";
+import { userInNeonAuth, administrators, providers, providerInvitations, clients, developmentIdentities, accessAudit, labDocuments, labExtractions, resultCorrections, labAudit } from "./schema";
 
 export const administratorsRelations = relations(administrators, ({one, many}) => ({
 	userInNeonAuth: one(userInNeonAuth, {
@@ -23,6 +23,7 @@ export const providersRelations = relations(providers, ({one, many}) => ({
 	}),
 	providerInvitations: many(providerInvitations),
 	clients: many(clients),
+	resultCorrections: many(resultCorrections),
 }));
 
 export const providerInvitationsRelations = relations(providerInvitations, ({one}) => ({
@@ -36,11 +37,13 @@ export const providerInvitationsRelations = relations(providerInvitations, ({one
 	}),
 }));
 
-export const clientsRelations = relations(clients, ({one}) => ({
+export const clientsRelations = relations(clients, ({one, many}) => ({
 	provider: one(providers, {
 		fields: [clients.providerId],
 		references: [providers.id]
 	}),
+	labAudits: many(labAudit),
+	labDocuments: many(labDocuments),
 }));
 
 export const developmentIdentitiesRelations = relations(developmentIdentities, ({one}) => ({
@@ -54,5 +57,44 @@ export const accessAuditRelations = relations(accessAudit, ({one}) => ({
 	userInNeonAuth: one(userInNeonAuth, {
 		fields: [accessAudit.ownerId],
 		references: [userInNeonAuth.id]
+	}),
+}));
+
+export const labExtractionsRelations = relations(labExtractions, ({one, many}) => ({
+	labDocument: one(labDocuments, {
+		fields: [labExtractions.documentId],
+		references: [labDocuments.id]
+	}),
+	resultCorrections: many(resultCorrections),
+}));
+
+export const labDocumentsRelations = relations(labDocuments, ({one, many}) => ({
+	labExtractions: many(labExtractions),
+	labAudits: many(labAudit),
+	client: one(clients, {
+		fields: [labDocuments.clientId],
+		references: [clients.id]
+	}),
+}));
+
+export const resultCorrectionsRelations = relations(resultCorrections, ({one}) => ({
+	labExtraction: one(labExtractions, {
+		fields: [resultCorrections.extractionId],
+		references: [labExtractions.id]
+	}),
+	provider: one(providers, {
+		fields: [resultCorrections.correctedBy],
+		references: [providers.id]
+	}),
+}));
+
+export const labAuditRelations = relations(labAudit, ({one}) => ({
+	client: one(clients, {
+		fields: [labAudit.clientId],
+		references: [clients.id]
+	}),
+	labDocument: one(labDocuments, {
+		fields: [labAudit.documentId],
+		references: [labDocuments.id]
 	}),
 }));
