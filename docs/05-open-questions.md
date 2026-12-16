@@ -50,9 +50,8 @@ See [workflow decisions](pdf-extraction-workflow/02-decisions.md) for the proces
 
 ## 4. Chat and memory
 
-See the [AI chat plan](ai/01-plan.md) for the proposed interaction model and execution options.
+See the [AI chat plan](ai/01-plan.md) for the interaction model and [coordinator tradeoffs](ai/05-alternatives.md).
 
-- [ ] Should a refresh restore saved messages only or also reconnect to a response still being generated?
 - [ ] Should the main agent automatically combine parallel findings into a new reply or wait for a comparison question?
 - [ ] How much report metadata should accompany the first question before the agent uses its read-only lab tools?
 - [ ] Can a thread compare multiple reports for the same client?

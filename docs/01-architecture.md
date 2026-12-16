@@ -27,6 +27,8 @@ small-talk/
 │   └── AGENTS.md
 │
 ├── workflow/
+│   ├── ai-conversation/
+│   ├── ai-agent-turn/
 │   ├── ai-research-question/
 │   ├── extract-lab-results-from-pdf/
 │   └── AGENTS.md
@@ -64,7 +66,9 @@ small-talk/
 │   ├── admin-extractions/
 │   │   └── 01-design.md
 │   ├── ai/
-│   │   └── 01-plan.md
+│   │   ├── 01-plan.md
+│   │   ├── 02-implementation.md
+│   │   └── ideas/
 │   ├── pdf-extraction-workflow/
 │   │   └── 01-design.md
 │   ├── sveltekit/
@@ -171,13 +175,13 @@ Use private Vercel Blob for hosted PDFs. The admin runner stores both run record
 
 ### Workflows and chat
 
-See the [AI chat plan](ai/01-plan.md) for conversation memory, streaming, independent research and notifications.
+See the [AI chat plan](ai/01-plan.md) for conversation memory, streaming, independent research and notifications. See the [coordinator architecture](ai/04-architecture.md) for event delivery and recovery. Follow the [implementation guide](ai/02-implementation.md) for SDK integration patterns.
 
 See the [PDF extraction design](pdf-extraction-workflow/01-design.md) for the directory layout, local runner, and consensus examples.
 
 Use the [Workflow SDK integration for SvelteKit](https://workflow-sdk.dev/docs/getting-started/sveltekit). Put orchestration in `"use workflow"` functions and external operations in `"use step"` functions. Pass opaque job and version IDs between steps where practical. Make writes idempotent within each [extraction version](02-domain-model.md#extraction-lifecycle).
 
-Stream chat through the [Vercel AI SDK](https://ai-sdk.dev/docs/agents/building-agents). Bind read-only tools to the conversation’s client on the server. Route background analysis through the Workflow SDK. Keep infrastructure MCP tools outside the runtime agent.
+Use a persistent coordinator per active thread. Dispatch independent child workflows for replies and research. Stream each reply through the [Vercel AI SDK](https://ai-sdk.dev/docs/agents/building-agents). Bind read-only tools to the conversation’s client on the server. Route background analysis through the Workflow SDK. Keep infrastructure MCP tools outside the runtime agent.
 
 ### Domain access
 

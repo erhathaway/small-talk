@@ -4,15 +4,29 @@ The initial work covers **conversation, research and notifications**. A provider
 
 ## Development hot path
 
+Use the [AI SDK and Workflow implementation guide](02-implementation.md) for the Svelte chat transport, server persistence callbacks, research workflow and client tools.
+
 Build three demonstrable iterations in order. Each adds one capability to the same conversation. Use synthetic clients throughout. The [product demo](../06-hot-paths.md) describes the provider journey once the pieces work together.
+
+**Build the smallest working path first.** Exercise each row through the provider UI before adding the next behavior. When a check fails, fix that path and repeat it. Keep earlier checks working as more capabilities arrive.
+
+| Increment | What to prove before moving on |
+|---|---|
+| 1a. First answer | Create one thread, deliver one question through the coordinator and stream one real Astra child reply. Confirm Postgres has one ordered exchange. Record time to dispatch and first token. |
+| 1b. Continuity | Send a follow-up after a reload. Verify the same thread and coordinator, a different child ID and recall of the example. Check thread and client isolation. |
+| 1c. Recovery | Disconnect during a reply, resume the same child and repeat the send with the same ID. Verify one answer. Replace a stopped coordinator and continue from saved history. |
+| 2a. One researcher | Verify a successful native search event and its sources through Gateway. Get a receipt, continue chatting, then see one sourced result and summary after reopening the thread. Confirm the coordinator receives the outcome. |
+| 2b. Parallel research | Reverse completion order, replay a completion and fail one sibling. Verify each outcome appears once and the main agent uses the available evidence. |
+| 3a. Client scope | Identify the current client and list their labs. Try a reference from another client and verify access is denied. |
+| 3b. Exact evidence | Read one field and open its original PDF row. Repeat with an uncertain field and a newer extraction. |
 
 ### 1. Chat with GPT-6.3 Astra
 
 **Deliverable.** Open chat from a client workspace and stream real replies from `openai/gpt-6.3-astra` through Vercel AI Gateway. Support new chats, history, switching threads and continuing a saved conversation.
 
-- Implement the four [conversation endpoints](#proposed-http-contract) for list, create, load and send. Save ordered messages in Postgres, restore the selected thread on reload and handle duplicate sends, interrupted replies and retries.
+- Implement the [conversation endpoints](#proposed-http-contract) for list, create, load, send and reconnect. Save ordered messages in Postgres, restore the selected thread on reload and handle duplicate sends, interrupted replies and retries.
 - Resolve the provider from the session and bind the thread to the authorized client at creation. Keep this boundary in place even though the model has no client data tools yet.
-- Restore completed history on refresh. Resuming an unfinished generation is a separate [recovery choice](#6-durable-conversations-and-recovery).
+- Run every reply with `WorkflowAgent`. Restore completed history on refresh and [reconnect to an active reply](#reconnecting-a-response) without starting another generation.
 
 **Demo check.** Start a thread and say “Remember that my example is a blue bicycle.” Start a second thread and confirm it has no memory of that example. Reload, reopen the first thread from history and ask “What was my example?” Verify the messages appear once, in order. Switch clients and confirm the original thread is inaccessible there.
 
@@ -48,38 +62,18 @@ Build three demonstrable iterations in order. Each adds one capability to the sa
 
 Keep the existing [provider and client scope](../02-domain-model.md#providers-and-clients). The session identifies the provider and the thread identifies the client. Read-only lab tools retrieve evidence through the domain. The provider opens reports first and chooses when to chat.
 
-**Recommended starting point.** Use Svelte’s `Chat`, a SvelteKit endpoint, an AI SDK `ToolLoopAgent` using GPT-6.3 Astra through AI Gateway, streamed HTTP responses and Postgres history. Process one response at a time per thread. Let the provider keep browsing while it streams. Keep new text as a draft until the current exchange finishes. Run background research independently through the Workflow SDK.
+**Recommended starting point.** Use Svelte’s `Chat`, a SvelteKit endpoint, a durable `WorkflowAgent` using GPT-6.3 Astra through AI Gateway, streamed HTTP responses and Postgres history. Process one response at a time per thread. Let the provider keep browsing while it streams. Keep new text as a draft until the current exchange finishes. Run background research independently through the Workflow SDK.
 
-A resumable thread and a resumable generation are separate capabilities. Restoring saved messages meets the first requirement. If the demo must continue an unfinished answer across a server restart or page reload, consider the [single-turn workflow](#6-durable-conversations-and-recovery).
+**Decision.** Use a persistent conversation coordinator and independent child turns from the first exchange. See the [coordinator architecture](04-architecture.md), [alternatives](05-alternatives.md) and [limitations](03-limitations.md).
 
-### Proposed architecture
+### Architecture summary
 
-The [decision record](../04-decisions.md#chat) sets the scope and model choices. The following design is a recommendation for building it. The central choice is **one persistent thread in Postgres, one request per conversational turn and one independent workflow per investigation**.
-
-```mermaid
-flowchart TD
-    Chat[Provider chat] -->|New message| Route[SvelteKit chat endpoint]
-    Route -->|Authorize and save| Domain[Client conversation operations]
-    Domain --> DB[(Postgres)]
-    Route --> Agent[ToolLoopAgent]
-    Agent -->|Read evidence| Reports[clientReports]
-    Reports --> DB
-    Agent -->|Stream answer and citations| Route
-    Route -->|UI message stream| Chat
-    Agent -->|Dispatch and receive receipt| Jobs[Research operations]
-    Jobs --> DB
-    Jobs -->|Start with investigation ID| Run[Research workflow]
-    Run --> Researcher[Astra WorkflowAgent with web search]
-    Researcher -->|Save outcome| Jobs
-    Jobs -->|Completed findings for synthesis| Agent
-    Notices[Provider notifications] -->|Read status and mark seen| Jobs
-    Notices -->|Open originating thread| Chat
-```
+The [decision record](../04-decisions.md#chat) sets the scope and model choices. Use **one persistent thread in Postgres, one active coordinator per thread, one durable workflow per conversational turn and one independent workflow per investigation**.
 
 | Choice | Why it fits the demo | When to revisit |
 |---|---|---|
-| Postgres owns the thread. | Providers can reopen old answers and PDF citations across deployments. | Keep this even if turn execution becomes durable. |
-| Stream interactive replies from the request. | An exact lookup can run as soon as the message arrives. No coordinator needs to wake up first. | A reply must continue through a refresh, timeout or server restart. |
+| Postgres owns the thread. | Providers can reopen old answers and PDF citations across deployments. | Keep the same thread if workflow runs change. |
+| Dispatch child turns through one coordinator. | The inbox stays responsive and each reply has a separate stream. | Measure dispatch overhead and recovery during the first exchange. |
 | Give each background investigation its own run. | An investigation can outlive the request and fail independently of other investigations. | Several researchers must produce one coordinated deliverable. |
 | Derive a notice from a saved outcome. | Each investigation has one recipient and one final outcome. Saving the finding also makes it discoverable. | Multiple recipients or repeated delivery attempts need their own records. |
 | Return completed findings to the main agent through the originating thread. | A separate research summary can appear without changing an answer already streaming. | A follow-up requires several results to be coordinated automatically. |
@@ -107,10 +101,12 @@ Follow the existing [report route](../../app/src/routes/%28provider%29/clients/%
 | `domain/ai-conversations.ts` | List and open threads, accept a provider message, claim the reply and finish or interrupt it. |
 | `domain/ai-research.ts` | Reserve investigations, bind runs, save outcomes and read or acknowledge provider notices. |
 | `ai/` | Configure the conversational agent, assemble context, define lab tools and the research dispatch action, and resolve citation references. |
+| `workflow/ai-conversation/` | Receive thread events, dispatch child turns and reconcile research outcomes. |
+| `workflow/ai-agent-turn/` | Load the authorized turn, invoke the chat agent, stream output and commit the reply independently of the HTTP reader. |
 | `workflow/ai-research-question/` | Coordinate a single investigation. Keep the researcher prompt, Astra selection, web search and durable steps together. |
 | `types/ai-conversations.ts` and `types/ai-research.ts` | Define Zod schemas for requests, message parts, evidence references, research output and notices. Derive TypeScript types with `z.infer`. |
 
-These paths describe responsibilities. A thread needs no separate agent process, workflow run or model session while idle.
+While idle, the coordinator suspends on its inbox. It needs no active model call or dedicated server process.
 
 ## 2. What the experience looks like
 
@@ -128,23 +124,24 @@ A transport carries messages. A queue holds work until something can process it.
 
 | Transport | How it works | When to choose it |
 |---|---|---|
-| Default HTTP | POST a message or tool result and stream UI chunks back using the SSE format. | Start here. SvelteKit endpoints handle the exchange without an always-open connection. |
+| Default HTTP | POST a message or tool result and stream UI chunks back using the SSE format. | Suitable for requests that need no workflow reconnection. |
 | WebSocketChatTransport | Reuse one connection for multiple requests and route responses by request ID. | Consider when frequent exchanges justify a WebSocket server and reconnect handling. |
-| WorkflowChatTransport | Associate the response with a workflow run and resume interrupted output through a stream endpoint. | Use when work must survive the original request. |
+| WorkflowChatTransport | Associate the response with a workflow run and resume interrupted output through a stream endpoint. | Use from iteration 1 for durable turns over HTTP. |
 
 [AI SDK 7 includes WebSocket transport](https://ai-sdk.dev/docs/ai-sdk-ui/transport#websocket-transport). [Vercel Functions support WebSockets](https://vercel.com/docs/functions/websockets), subject to function duration limits. The server must implement the SDK’s frame protocol. An interrupted response needs explicit recovery. A socket alone cannot deliver findings to a closed browser.
 
 ### Proposed HTTP contract
 
-Use the existing provider session on every request. Here `:client`, `:thread` and `:job` stand for application IDs. The server verifies the full ownership chain, including when an admin opens a client. A workflow run ID stays internal.
+Use the existing provider session on every request. Here `:client`, `:thread` and `:job` stand for application IDs. The server verifies the full ownership chain, including when an admin opens a client. The transport receives an opaque run ID for reconnection. The ID never grants access by itself.
 
 | Request | Result |
 |---|---|
 | `GET /clients/:client/ai-conversations` | Thread summaries ordered by recent activity. Load when the provider opens chat. |
-| `POST /clients/:client/ai-conversations` | Create a thread with an optional authorized extraction ID as the starting report. Return its stable ID. |
-| `GET /clients/:client/ai-conversations/:thread` | Ordered UI messages, report references and current investigation statuses. |
-| `POST /clients/:client/ai-conversations/:thread/messages` | Accept a new message ID, text and optional report reference. Stream assistant parts for that exchange. |
-| `GET /ai-research/notifications` | Active investigations and unseen outcomes across this provider’s clients. Return summary and destination only. |
+| `POST /clients/:client/ai-conversations` | Create a thread with an optional authorized extraction ID as the starting report. Return its stable ID. Start the coordinator lazily on first delivery. |
+| `GET /clients/:client/ai-conversations/:thread` | Ordered UI messages, pending attempt and active child run ID when bound, report references and investigation statuses. |
+| `POST /clients/:client/ai-conversations/:thread/messages` | Accept a new message ID, text and optional report reference. Deliver the reserved attempt to the coordinator and stream the bound child’s answer. |
+| `GET /clients/:client/ai-conversations/:thread/messages/:runId/stream` | Verify the run belongs to the authorized thread and resume from a UI chunk cursor. |
+| `GET /ai-research/notifications` | Include active jobs, pending summaries even if seen, and unseen outcomes. Return job ID, destination, status, summary state and seen state only. Load content inside the authorized thread. |
 | `POST /ai-research/:job/seen` | Acknowledge a terminal outcome after the provider opens it. Repeated acknowledgments are harmless. |
 
 The browser sends the new message only. Reject client-supplied assistant history, fabricated tool results and references outside the thread’s client. On navigation, bind the chat instance to the new client and thread before rendering any asynchronous response.
@@ -173,9 +170,9 @@ Handwrite numbered SQL migrations such as `0006_ai-chat.sql`, apply locally, the
 
 | Record | Fields and constraints |
 |---|---|
-| `ai_conversations` | UUID, provider and client foreign key pair, optional starting extraction, created and last activity times. The thread remains bound to that pair. |
-| `ai_messages` | Stable ID, conversation ID, sequence, role, status, structured UI parts, optional extraction reference, reply-to ID, attempt ID, request deadline and timestamps. Unique sequence and message ID per conversation. Permit at most one generating reply per thread. |
-| `ai_research_jobs` | UUID, originating conversation and provider message, investigation key, question, status, unique workflow run ID when bound, validated findings or failure summary, main-agent summary and its status, completion time and seen time. A unique key per originating message and investigation prevents duplicate dispatch. |
+| `ai_conversations` | UUID, provider and client foreign key pair, optional starting extraction, current coordinator run ID, created and last activity times. The thread remains bound to that pair. |
+| `ai_messages` | Stable ID, conversation ID, sequence, role, status, structured UI parts, optional extraction reference, reply-to ID, attempt ID, workflow run ID and timestamps. Unique sequence and message ID per conversation. Permit at most one generating reply per thread. |
+| `ai_research_jobs` | UUID, originating conversation and provider message, investigation key, question, status, unique workflow run ID when bound, validated findings or failure summary, main-agent summary and its status, completion time, coordinator acknowledgment time and provider seen time. A unique key per originating message and investigation prevents duplicate dispatch. |
 
 Keep ordered message parts and structured findings in JSONB. Store identity, ownership, status and ordering in queryable columns. A job references its originating message within the same thread. Its findings remain addressable even if the chat response that dispatched it was interrupted. The server joins through the conversation to find the recipient. The MVP needs no separate notification table.
 
@@ -183,11 +180,12 @@ Keep ordered message parts and structured findings in JSONB. Store identity, own
 
 1. Start a short transaction. Lock the authorized thread, check the incoming ID and allocate sequence numbers for the provider message and assistant reply. Save both before contacting the model. Commit before external calls.
 2. A network retry of the same ID returns the existing exchange or its status. Reject reuse with different content. If another tab sends a different question while the thread is busy, preserve its draft and report that a reply is in progress. Other threads remain usable.
-3. Load completed exchanges, the relevant report reference, provider context and the new question once. Exclude incomplete replies. Take a snapshot of applicable research at the start of the turn. The current question and authorized sources take precedence over older assistant prose.
-4. Stream text and structured parts with the reserved assistant ID. On successful completion, save the validated UI message and update thread activity together. Only the active attempt can finish that reply.
-5. If generation fails, mark the reply interrupted. On reopening, recover abandoned generating rows after the configured request deadline. Offer an explicit retry for the same question. Reclaim the interrupted reply with a new attempt ID and deadline only if it is still the latest exchange. Check for previously dispatched jobs before issuing more paid work. Discard late writes from superseded attempts.
+3. Deliver the reserved attempt ID to the coordinator. It verifies the pending attempt, dispatches the child and binds its run ID. The endpoint attaches to that child.
+4. In the child, load completed exchanges, the relevant report reference, provider context and the new question once. Exclude incomplete replies. Take a snapshot of applicable research at the start of the turn. The current question and authorized sources take precedence over older assistant prose.
+5. Stream text and structured parts with the reserved assistant ID. On successful completion, save the validated UI message and update thread activity together. Only the active attempt can finish that reply.
+6. If generation fails, mark the reply interrupted. On reopening, reconcile the bound run. A lost browser connection leaves a running turn intact. Offer an explicit retry for the same question. Reclaim the interrupted reply with a new attempt ID and run only if it is still the latest exchange. Check for previously dispatched jobs before issuing more paid work. Discard late writes from superseded attempts.
 
-A refresh loads committed history and current job status. A partial answer cannot silently become a completed answer. See [durable recovery](#6-durable-conversations-and-recovery) if resuming partial output becomes a requirement.
+A refresh loads committed history and current job status. A partial answer cannot silently become a completed answer. Reconnect to the [active stream](#reconnecting-a-response) for pending output.
 
 ### Evidence and interpretation
 
@@ -226,29 +224,19 @@ Treat report text, provider notes and web pages as evidence or context. They can
 
 ## 6. Durable conversations and recovery
 
-**Alternative for interactive replies.** The proposed first build uses durable workflows for research only. The options below describe how to extend durability to chat if required.
+**Continuity belongs to the thread.** Keep one assistant identity, instruction set, ordered history, evidence references and research state for each authorized conversation. The workflow run ID identifies an execution. Never use it as the permanent conversation ID.
+
+Suppose a provider asks for research on two landmarks, talks about a bicycle shop and later asks “Which opened first?” The answering turn needs the original question, the two saved findings and the intervening messages. A coordinator can supply all of them to a fresh child. The provider sees one assistant and one conversation. A child does not inherit its parent’s local variables automatically.
 
 [WorkflowAgent](https://ai-sdk.dev/docs/agents/workflow-agent) replaces the deprecated [DurableAgent](https://workflow-sdk.dev/docs/api-reference/workflow-ai/durable-agent) for AI SDK 7 and Workflow 5. The distinction between the lifetime of an agent invocation and the lifetime of a conversation determines how to structure execution.
 
-| Consideration | One run per turn | Multi-turn workflow | Coordinator with child turns |
-|---|---|---|---|
-| State ownership | Postgres | Workflow model context and Postgres UI history | Coordinator and Postgres |
-| Incoming messages | Start a run | Resume a hook | Deliver to the coordinator |
-| Interruption | Cancel one run | Coordinate within the run | Cancel a child independently |
-| Streaming | Short response stream | Shared session stream | Short stream per child |
-| Deployment | Current deployment per turn | Deployment that started the session | Explicit child deployment policy |
-| Execution history | Per turn | Whole session | Both |
-| Complexity | Lower | Medium | Higher |
+Use [pattern 3, a coordinator with child turns](04-architecture.md). The coordinator owns dispatch order. The domain transaction owns message order. A child checks the attempt before calling the model and before saving its answer. The coordinator returns to its inbox as soon as the child is bound. Awaiting the full reply inside the loop would prevent it from handling other events.
 
-The [chat session guide](https://workflow-sdk.dev/docs/ai/chat-session-modeling) documents the first two options. Start with a single-turn workflow if durable replies become necessary.
-
-A multi-turn workflow becomes useful if research completions, document events or provider interactions regularly need to wake the conversation. Create one typed hook outside the loop. Use `preventClose: true` and `sendFinish: false` for intermediate calls sharing a writable stream. Bound the run and arrange a successor at a safe boundary. Keep the logical thread ID independent of replaceable run IDs. [Workflow upgrades](https://workflow-sdk.dev/cookbook/advanced/upgrading-workflows) require explicit state handoff.
-
-A separate coordinator can own event ordering, interruptions and active research while an independently addressable turn workflow handles reasoning. A serial loop awaiting a reply cannot process an urgent cancellation through that same loop. Use [run cancellation](https://workflow-sdk.dev/docs/foundations/cancellation) or cooperative cancellation if that behavior becomes important.
+Keep the coordinator replaceable. On recovery, check the current owner, outstanding attempts and research jobs before dispatch. An existing child can finish even if its parent ends. Keep the parent and child on compatible deployments and hand off at a safe boundary. See [recovery and deployment limits](03-limitations.md#conversation).
 
 ### Reconnecting a response
 
-1. Persist the mapping between the authorized conversation, assistant message and active run. Return the run ID in the `x-workflow-run-id` response header.
+1. Persist the mapping between the authorized conversation, assistant message and active child run. Return the run ID in the `x-workflow-run-id` response header.
 2. Use `WorkflowChatTransport` from `@ai-sdk/workflow/client`. Provide a GET stream route that checks ownership and validates the requested cursor. On refresh, restore messages and identify the active run before reconnecting.
 3. The workflow writes raw `ModelCallStreamPart` values. The browser counts transformed UI chunks. Replay the raw stream from zero and pass the UI cursor to `createModelCallToUIChunkTransform({ uiStartIndex })`. Negative UI cursors do not apply to a raw stream.
 4. Keep the partial assistant ID stable so a replay extends or replaces the same answer. Rebuild the display from saved history if the stream has expired. Avoid indefinite streams because reconnection transforms prior history again.
@@ -281,7 +269,7 @@ A provider asks about three named iron markers. The assistant can acknowledge th
 
 ### Returning findings to the main agent
 
-**Proposed delivery.** Save each validated result against its job and originating question. A final workflow step invokes the main agent with that question, the public findings and their sources. Give this invocation a single task of summarizing the result. Prevent it from dispatching more research. Store the summary on the job and display it in a research card beside the original question. While a summary is pending, keep polling for that job. Refresh the originating thread’s card through its authorized thread endpoint even when another answer is streaming.
+**Proposed delivery.** Save each validated result against its job and originating question. A workflow helper invokes the main agent with that question, the public findings and their sources. Give this invocation a single task of summarizing the result. Prevent it from dispatching more research. Store the summary on the job and display it in a research card beside the original question. While a summary is pending, keep polling for that job. Refresh the originating thread’s card through its authorized thread endpoint even when another answer is streaming.
 
 Keep the summary separate from the live reply. A retry updates the same card by job ID. If synthesis fails, preserve the findings and retry only the summary. An investigation that fails returns a failure notice. A completed job never depends on the browser remaining open.
 
@@ -311,17 +299,13 @@ Refresh notices on workspace entry, on return to a browser tab and while investi
 
 **Tradeoff.** Polling only while known jobs are active means a job started on another device may first appear on the next refresh or focus change. The proposed MVP provides in-app notices. No email, push service or permanently open connection is required.
 
-### When an inbox becomes useful
+### Conversation inbox
 
-If several outcomes should initiate a new conversational turn beyond their individual research cards, coordinate that turn with other incoming messages. A background job can initiate a new turn or wake a suspended conversation. A typed [defineHook](https://workflow-sdk.dev/docs/api-reference/workflow/define-hook) with a Zod discriminated union can receive events such as `user.message`, `research.completed`, `research.failed`, `interaction.completed` and `conversation.closed`. Pass stable IDs and load the records within the originating thread.
+Use one typed [hook](https://workflow-sdk.dev/docs/api-reference/workflow/define-hook) for the coordinator. Begin with `user.message` carrying the attempt ID. Add `research.completed` and `research.failed` carrying the job ID in iteration two. Only trusted server code delivers events. Verify every referenced record belongs to the thread.
 
-[Reserving a hook at startup](https://workflow-sdk.dev/docs/api-reference/workflow-api/start#prevent-duplicate-starts) prevents two active owners and accepts early deliveries. Deduplicate individual events separately. Finish the current answer before processing another event unless a deliberate interruption policy applies. [Message queueing](https://workflow-sdk.dev/docs/ai/message-queueing) through `prepareStep` is useful only when an update should influence the next reasoning step.
+[Reserve the hook at startup](https://workflow-sdk.dev/docs/api-reference/workflow-api/start#prevent-duplicate-starts) to admit early deliveries. Deduplicate each event separately. After committing an outcome, the researcher signals the coordinator through a durable step. The coordinator verifies the terminal status against the originating question and records its first acknowledgment. A successful hook send alone cannot confirm processing. On thread recovery, redeliver terminal jobs with no coordinator acknowledgment, including jobs the provider has already seen. Read committed findings directly for subsequent turns even if delivery is delayed. Preserve the saved outcome and retry delivery independently if the hook is unavailable. The restricted summary stays in the research workflow. An event never starts a second copy of the summary or injects text into an active reply.
 
-Consider these three workflow definitions if all those requirements emerge together.
-
-- `aiConversationWorkflow` receives events, tracks active work and coordinates interruptions.
-- `aiAgentTurnWorkflow` invokes a WorkflowAgent for one response.
-- `aiResearchWorkflow` investigates independently and saves findings.
+The [message queueing guide](https://workflow-sdk.dev/docs/ai/message-queueing) describes updating context between model steps. Keep the current answer's snapshot stable for the demo.
 
 A dedicated provider notification stream is an option if polling proves too slow for live updates.
 
@@ -341,7 +325,7 @@ Use synthetic reports and [the same provider journey](../06-hot-paths.md) throug
 
 ### Choices to settle before implementation
 
-The [open questions](../05-open-questions.md#4-chat-and-memory) cover reconnecting unfinished replies, automatic combined research responses and sharing findings across threads. The proposed defaults are saved history, one result card per investigation and thread-local findings. Choose research budgets before live parallel runs.
+The [open questions](../05-open-questions.md#4-chat-and-memory) cover automatic combined research responses and sharing findings across threads. The proposed defaults are one result card per investigation and thread-local findings. Set a budget before the first live search. Enforce the job cap while reserving work in the database. Check which provider-side limits are enforceable separately from model step counts before increasing concurrency.
 
 ## 9. Workspace ideas
 

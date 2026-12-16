@@ -1,5 +1,7 @@
 # Workflows
 
+- Keep the [AI conversation coordinator](../docs/ai/04-architecture.md) responsive while independent reply and research workflows run. Bind each reply stream to its child run.
+
 - Give each operation a directory matching its Bun command and output scope. Put deterministic orchestration in `workflow.ts`. Start through `workflow/api` and keep I/O in steps.
 - Pass document references and small summaries across step boundaries. Keep PDF bytes, images and model responses in run-scoped artifacts. Write atomically and reuse completed responses on retry.
 - Keep PDF indexing, evidence checks, consensus and report assembly in the extraction workflow. Never import from `scripts/` or `fixtures/`.

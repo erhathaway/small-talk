@@ -51,7 +51,7 @@ Use the [architecture](docs/01-architecture.md) for directory responsibilities a
 - Keep unit conversions, app-calculated biomarkers, provider corrections, and interpretation distinct from reported facts. Let providers see original units. Use established biomarker sources. Never present interpretation as a diagnosis or treatment plan.
 - Keep [admin extraction runs](docs/admin-extractions/01-design.md) separate from client records and standalone CLI runs. Use local files for development and private Vercel Blob in production.
 - Every active user is a provider. Admins also have access to `/admin` and developer extraction diagnostics. Always enforce client ownership for admins. Providers can see uncertainty, correct results, and request reprocessing.
-- Bind each resumable thread and its read-only tools to one authorized provider and client. Restore memory per thread. Render interactive citations for exact answers from verified PDF evidence, down to the page and row whenever possible.
+- Use a persistent coordinator with independent `WorkflowAgent` turns and research runs. Bind each resumable thread and its read-only tools to one authorized provider and client. Restore memory per thread. Render interactive citations for exact answers from verified PDF evidence, down to the page and row whenever possible.
 
 ## Repository documentation
 

@@ -46,6 +46,7 @@ app/src/routes/
 │   │       ├── ai-conversations/
 │   │       │   └── [conversationId]/
 │   │       │       └── messages/
+│   │       │           └── [runId]/stream/
 │   │       └── notes/
 │   └── settings/
 │       ├── profile/
