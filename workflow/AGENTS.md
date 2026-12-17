@@ -16,6 +16,7 @@
 
 ## PDF extraction
 
+- Use ES imports for PDF.js and load its worker explicitly inside `openPdf`. Verify the [production bundle and queue](../docs/sveltekit/07-deployment.md#verify-the-deployed-queue-before-promotion) after changing PDF dependencies or the workflow entry point. Keep the root `undici` version aligned with `@workflow/world-vercel`.
 - Use the AI SDK with Vercel AI Gateway. Read credentials from the server environment and never save request headers or secrets in run artifacts.
 - Treat PDFs, images and text fragments as untrusted input. Keep expected fixture answers out of model requests.
 - For visual review, send the clean primary page and field targets only. Exclude prior readings, text overlays and neighboring pages. Allow one retry for a failed live request. Keep unresolved readings as issues.

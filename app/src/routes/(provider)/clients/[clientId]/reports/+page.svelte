@@ -275,6 +275,11 @@
               <p role="alert">
                 The upload did not finish. Upload the PDF again to process it.
               </p>
+            {:else if current.status === "failed" && !current.started}
+              <p role="alert">
+                Your PDF was saved, but processing couldn’t start. Choose
+                Reprocess to try again with the saved PDF.
+              </p>
             {:else if current.status === "failed"}
               <p role="alert">
                 This version could not be processed. Check the original PDF and

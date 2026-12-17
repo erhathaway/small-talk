@@ -3,6 +3,7 @@
 import { error } from "@sveltejs/kit";
 import { dev } from "$app/env";
 import { join } from "node:path";
+import { z } from "zod";
 import { start } from "workflow/api";
 import { database } from "./database";
 import {
@@ -52,7 +53,28 @@ export async function launch(
   let started;
   try {
     started = await start(extractLabResultsFromPdf, [job]);
-  } catch {
+  } catch (cause) {
+    // No run ID is available when start throws. Leave enough detail to
+    // correlate the request with Vercel logs without logging a PDF, URL,
+    // credential, or the SDK's potentially sensitive response body.
+    const failure = z
+      .object({
+        name: z
+          .string()
+          .regex(/^[A-Za-z]+Error$/)
+          .catch("Error"),
+        code: z
+          .string()
+          .regex(/^[A-Z0-9_]{1,64}$/)
+          .optional()
+          .catch(undefined),
+        status: z.number().int().optional().catch(undefined),
+      })
+      .safeParse(cause);
+    console.error("Could not start PDF extraction", {
+      versionId: run.id,
+      ...failure.data,
+    });
     await finishExtraction(database(), job, null);
     return "failed";
   }

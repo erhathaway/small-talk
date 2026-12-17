@@ -2,6 +2,10 @@
 
 This record covers settled choices for the internal demo. The [architecture](01-architecture.md) defines directory responsibilities, the [domain model](02-domain-model.md) defines behavior, and [limitations](03-limitations.md) define scope. Proposals belong in [open questions](05-open-questions.md).
 
+## Releases
+
+Require a [migration dry run](sveltekit/07-deployment.md#required-pr-migration-check) to pass before merging a pull request into `main`. Run the SQL on disposable PostgreSQL with synthetic data and no production credentials. Applying SQL to Neon is a separate release operation.
+
 ## Provider workspace
 
 | Decision | Rationale |

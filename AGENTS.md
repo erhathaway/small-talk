@@ -4,6 +4,8 @@ Small Talk is an internal demo for providers reviewing synthetic lab reports. Pr
 
 Use the [architecture](docs/01-architecture.md) for directory responsibilities and the [domain model](docs/02-domain-model.md) for behavior. Use [decisions](docs/04-decisions.md) for settled choices and [open questions](docs/05-open-questions.md) for unresolved ones. Respect the [MVP limitations](docs/03-limitations.md).
 
+Follow the [production deployment guide](docs/sveltekit/07-deployment.md) for Vercel releases, private Blob storage and Neon migrations. If a PDF upload is saved but no workflow appears, [check the deployed queue](docs/sveltekit/07-deployment.md#verify-the-deployed-queue-before-promotion) and inspect the runtime logs. Check PDF.js worker packaging, the native canvas binary and the `undici` version used by the Workflow SDK even if the build passed.
+
 ## Git
 
 - Leave changes uncommitted unless the user explicitly asks for a commit.
@@ -38,6 +40,7 @@ Use the [architecture](docs/01-architecture.md) for directory responsibilities a
 - Use a client-scoped functional API in `domain/`. A provider manages many clients. Each client has one provider and an independent ID. Clients need no login.
 - Write Drizzle queries inside domain operations. Keep connections and transaction infrastructure in `db/`. Keep application migrations and audit triggers out of the managed `neon_auth` schema. Database maintenance tools may access the database directly.
 - Use checkout-local PostgreSQL 18 for development. Run `bun install`, `bun run db:setup`, then `bun run dev`. Setup creates `.env.local` from `.env.example` only if missing. Preserve existing local settings. Keep the dev server, workflow steps and local database commands on the same private socket even when hosted credentials are present. Never use `--hosted` for development. Keep `.postgres/` private and out of version control.
+- Run `bun run db:check-migrations` after changing SQL or database setup. Keep the required GitHub check named `Migration dry run`. Test with disposable local PostgreSQL. Apply hosted migrations separately before deploying dependent code.
 - Handwrite SQL in `migrations/`. Run `bun run db:migrate` manually, then `bun run db:pull` for Drizzle introspection. Commit the resulting schema in `generated/` alongside the SQL. Never hand-edit generated definitions or use Drizzle to generate, push, or apply migrations.
 - Use PostgreSQL triggers for write auditing and immutable provider correction history. Preserve original extractions. On account deletion, cascade owned rows, including audit and correction history, and remove private Blob files separately.
 

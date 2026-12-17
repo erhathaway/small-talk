@@ -12,7 +12,9 @@ In the [Labcorp sample with an unassigned appendix](pdf-extraction-workflow/03-l
 
 The MVP is for internal showcases with synthetic data. It is not intended for real users or patient records. HIPAA compliance work and production privacy controls are deferred.
 
-The MVP omits Neon branch management, CI/CD, deploy previews, smoke tests, evaluation suites, dedicated error monitoring, and model evaluation or usage tracking. Functional nutrition knowledge sources remain undecided.
+Vercel deploys the app and workflows together. Hosted migrations are manual. A successful build alone cannot verify the database schema. See [migration checks and release ordering](sveltekit/07-deployment.md#required-pr-migration-check).
+
+The MVP omits Neon branch management, a broader CI/CD pipeline, automated smoke tests, evaluation suites, dedicated error monitoring, and model evaluation or usage tracking. Functional nutrition knowledge sources remain undecided.
 
 ## AI chat
 
