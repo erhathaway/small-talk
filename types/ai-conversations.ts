@@ -43,7 +43,7 @@ export type AiThread = z.infer<typeof aiThread>;
 
 export const aiThreadId = z.object({ id: z.uuid() });
 export const aiThreadList = z.array(
-  aiThreadId.extend({ updatedAt: z.string() }),
+  aiThreadId.extend({ updatedAt: z.string(), title: z.string().nullable() }),
 );
 export type AiThreadList = z.infer<typeof aiThreadList>;
 

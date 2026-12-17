@@ -2,17 +2,16 @@
 
 Client URLs start with `/clients/[clientId]`. The server resolves the provider from the session and verifies access to the client. Provider and organization identifiers stay out of the path. A client’s links can remain stable if practice membership changes later.
 
-The route map below is the proposed application structure. The [sample report](05-design-system.md) at `/sample` contains synthetic data only.
-
 ## Entry points
 
 | Path | Destination |
 |---|---|
-| `/` | Show the [public homepage](05-design-system.md#homepage) with links to `/login` and `/sample` for signed-out visitors. Redirect all providers, including admins, to `/clients`. Show a pending message for accounts without a profile. |
+| `/` | Show the [public homepage](05-design-system.md#homepage) with a link to `/login` for signed-out visitors. Redirect all providers, including admins, to `/clients`. Show a pending message for accounts without a profile. |
 | `/clients` | Create, search or select a client |
 | `/clients/[clientId]/reports?version=<uuid>` | [Lab history](06-provider-reports.md) and report version selection |
 | `/clients/[clientId]/reports?tab=overview` | Reading cards and PDF citations across uploads. The optional `version` preserves the Lab history selection. |
 | `/clients/[clientId]/reports?tab=details` | Client profile and notes. The optional `version` keeps the selected report when returning to Lab history. |
+| `/clients/[clientId]/reports?tab=chat` | AI Chat History. The optional `conversation` opens a saved thread in the floating panel. |
 | `/clients/[clientId]/reports/[version]/file` | Authorized PDF, page preview or page geometry |
 | `/account` | Provider account deletion |
 | `/clients/[clientId]` | Redirect to `/clients/[clientId]/reports` |

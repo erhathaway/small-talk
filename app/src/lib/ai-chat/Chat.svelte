@@ -1,7 +1,8 @@
 <script lang="ts">
   // Mount once per client. A thread switch detaches the old stream reader
   // while its child workflow continues saving the reply on the server.
-  import { onMount, tick } from "svelte";
+  import { invalidate } from "$app/navigation";
+  import { onMount, tick, untrack } from "svelte";
   import { Chat, type UIMessage } from "@ai-sdk/svelte";
   import { WorkflowChatTransport } from "@ai-sdk/workflow/client";
   import {
@@ -14,20 +15,34 @@
   import LabEvidence from "./LabEvidence.svelte";
   import ResearchCard from "./ResearchCard.svelte";
   import ArrowUp from "@lucide/svelte/icons/arrow-up";
-  import Plus from "@lucide/svelte/icons/plus";
+  import ChatWelcome from "./ChatWelcome.svelte";
+  import Sparkles from "@lucide/svelte/icons/sparkles";
+  import History from "@lucide/svelte/icons/history";
+  import NewChat from "@lucide/svelte/icons/square-pen";
+  import Expand from "@lucide/svelte/icons/maximize-2";
+  import Shrink from "@lucide/svelte/icons/minimize-2";
+  import Down from "@lucide/svelte/icons/chevron-down";
 
   let {
     clientId,
+    name,
+    visible,
+    wide,
+    resize,
+    minimize,
     extractionId,
     enabled,
     admin,
-    initial,
   }: {
     clientId: string;
+    name: string;
+    visible: boolean;
+    wide: boolean;
+    resize: () => void;
+    minimize: () => void;
     extractionId?: string;
     enabled: boolean;
     admin: boolean;
-    initial?: string;
   } = $props();
   const api = $derived(`/clients/${clientId}/ai-conversations`);
 
@@ -43,6 +58,34 @@
   let researchIssue = $state("");
   let timer: ReturnType<typeof setTimeout>;
   let log: HTMLDivElement;
+  let input: HTMLTextAreaElement;
+  let started = false;
+  let selection = 0;
+  const drafts = new Map<string, string>();
+
+  // The launcher resumes the current reader. A history row selects a saved
+  // thread, and New chat opens a blank composer without creating a record.
+  export function reveal(id?: string | null) {
+    if (!started || (id !== undefined && id !== chat?.id)) {
+      started = true;
+      drafts.set(chat?.id ?? "", draft);
+      draft = drafts.get(id ?? "") ?? "";
+      void openThread(id);
+    } else if (!loading && matchMedia("(pointer: fine)").matches) {
+      input?.focus({ preventScroll: true });
+    }
+  }
+  function choose(text: string) {
+    draft = text;
+    input?.focus({ preventScroll: true });
+  }
+  // A completed research job can stop polling while chat is minimized.
+  $effect(() => {
+    if (visible)
+      untrack(() => {
+        if (chat && research.length) void refreshResearch(chat);
+      });
+  });
   const busy = $derived(
     confirming || chat?.status === "submitted" || chat?.status === "streaming",
   );
@@ -54,9 +97,8 @@
   });
   const lifetime = new AbortController();
   onMount(() => {
-    void openThread(initial);
     function onFocus() {
-      if (chat && research.length) void refreshResearch(chat);
+      if (visible && chat && research.length) void refreshResearch(chat);
     }
     window.addEventListener("focus", onFocus);
     return () => {
@@ -90,13 +132,14 @@
       )
     ) {
       reader.messages = thread.messages;
+      void invalidate("ai:history");
       failures = thread.failures;
       retryOf = thread.retryOf;
     }
     const unseen = research.filter(
       (job) => !job.seen && ["completed", "failed"].includes(job.status),
     );
-    if (unseen.length && !document.hidden) {
+    if (visible && unseen.length && !document.hidden) {
       try {
         await Promise.all(
           unseen.map((job) => read(`/ai-research/${job.id}/seen`, "POST")),
@@ -175,11 +218,13 @@
     });
   }
 
-  async function openThread(id?: string) {
+  // A slower history request must not replace a more recent selection.
+  async function openThread(id?: string | null, ticket = ++selection) {
     loading = true;
     issue = "";
     try {
       await chat?.stop();
+      if (ticket !== selection) return;
       clearTimeout(timer);
       research = [];
       researchIssue = "";
@@ -187,10 +232,16 @@
       retryOf = null;
       failures = [];
       confirming = false;
-      threads = aiThreadList.parse(await read(api));
+      const list = aiThreadList.parse(await read(api));
+      if (ticket !== selection) return;
+      threads = list;
+      if (id === null) return;
       const chosen = id ?? threads[0]?.id;
       if (!chosen) return;
+      if (!threads.some((item) => item.id === chosen))
+        throw new Error("Conversation unavailable");
       const thread = aiThread.parse(await read(`${api}/${chosen}`));
+      if (ticket !== selection) return;
       chat = connect(thread);
       void showResearch(thread, chat);
       failures = thread.failures;
@@ -202,9 +253,18 @@
         void perform(chat, "redeliver");
       }
     } catch {
-      issue = "Could not open this chat.";
+      if (ticket === selection) issue = "Could not open this chat.";
     } finally {
+      if (ticket !== selection) return;
       loading = false;
+      await tick();
+      if (log) log.scrollTop = log.scrollHeight;
+      if (
+        visible &&
+        document.activeElement?.id === "client-chat" &&
+        matchMedia("(pointer: fine)").matches
+      )
+        input?.focus({ preventScroll: true });
     }
   }
 
@@ -214,10 +274,15 @@
     if (!text || busy || loading || !enabled) return;
     if (!chat) {
       loading = true;
+      const current = ++selection;
       try {
         const { id } = aiThreadId.parse(await read(api, "POST"));
-        await openThread(id);
+        if (current !== selection) return;
+        await openThread(id, current);
+        if (current !== selection) return;
+        if (chat) drafts.delete("");
       } catch {
+        if (current !== selection) return;
         loading = false;
         issue = "Could not start a chat.";
       }
@@ -281,6 +346,7 @@
         "Couldn’t confirm the reply. Check your connection and reload this chat.";
     } finally {
       if (chat === sender) confirming = false;
+      if (!lifetime.signal.aborted) void invalidate("ai:history");
     }
   }
 
@@ -300,48 +366,63 @@
 
 <section aria-label="Client chat">
   <header>
-    <select
-      aria-label="Conversation"
-      disabled={loading}
-      value={chat?.id ?? ""}
-      onchange={(event) => {
-        draft = "";
-        void openThread(event.currentTarget.value);
-      }}
-    >
-      {#if !chat}<option value="">New conversation</option>{/if}
-      {#each threads as thread, i (thread.id)}
-        <option value={thread.id}>
-          Chat {threads.length - i} · {dates.format(new Date(thread.updatedAt))}
-        </option>
-      {/each}
-    </select>
-    <button
-      class="new"
-      disabled={loading || !chat}
-      onclick={() => {
-        void chat?.stop();
-        clearTimeout(timer);
-        research = [];
-        researchIssue = "";
-        chat = undefined;
-        draft = "";
-        retryOf = null;
-        failures = [];
-        confirming = false;
-        issue = "";
-      }}
-    >
-      <Plus /> New chat
-    </button>
+    <div class="avatar"><Sparkles /></div>
+    <div class="identity">
+      <h2>Small Talk</h2>
+      <span title={name}>{name}</span>
+    </div>
+    <div class="actions">
+      <label
+        class="history-picker"
+        title="Chat history"
+        class:disabled={loading || !threads.length}
+      >
+        <History />
+        <select
+          aria-label="Conversation"
+          disabled={loading || !threads.length}
+          value={chat?.id ?? ""}
+          onchange={(event) => reveal(event.currentTarget.value)}
+        >
+          {#if !chat}<option value="">New conversation</option>{/if}
+          {#each threads as thread, i (thread.id)}
+            <option value={thread.id}>
+              {thread.title || "Chat " + (threads.length - i)} · {dates.format(
+                new Date(thread.updatedAt),
+              )}
+            </option>
+          {/each}
+        </select>
+      </label>
+      <button
+        title="New chat"
+        aria-label="New chat"
+        disabled={loading || !chat}
+        onclick={() => reveal(null)}
+      >
+        <NewChat />
+      </button>
+      <button
+        class="resize"
+        aria-label={wide ? "Shrink chat" : "Expand chat"}
+        title={wide ? "Shrink chat" : "Expand chat"}
+        onclick={resize}
+      >
+        {#if wide}<Shrink />{:else}<Expand />{/if}
+      </button>
+      <button
+        title="Minimize chat"
+        aria-label="Minimize chat"
+        onclick={minimize}
+      >
+        <Down />
+      </button>
+    </div>
   </header>
   <div class="history" bind:this={log} role="log" aria-label="Messages">
     {#if loading}<p>Opening chat…</p>
     {:else if !chat?.messages.length && !issue}
-      <div class="empty">
-        <h2>Start a conversation</h2>
-        <p>Ask about this client’s notes, lab results or changes over time.</p>
-      </div>
+      <ChatWelcome hasReport={!!extractionId} {choose} {enabled} />
     {/if}
     {#each chat?.messages ?? [] as message (message.id)}
       <article class:question={message.role === "user"}>
@@ -404,8 +485,9 @@
     </p>{/if}
   <form onsubmit={send}>
     <textarea
+      bind:this={input}
       aria-label="Message"
-      rows="2"
+      rows="1"
       placeholder="Ask Small Talk…"
       bind:value={draft}
       disabled={!enabled || loading || !!issue}
@@ -422,108 +504,181 @@
       <ArrowUp />
     </button>
   </form>
-  <small>
-    Ask for web research on public topics. Keep personal details out of search
-    requests. Select an underlined result to check the original PDF.
-  </small>
+  <small> Check AI answers against the original reports. </small>
 </section>
 
 <style>
   section {
-    max-width: 46rem;
-    margin: 0 auto;
-    display: grid;
-    gap: 0.85rem;
+    display: flex;
+    flex-direction: column;
     min-width: 0;
+    overflow-wrap: anywhere;
+    height: 100%;
   }
   header,
   form,
-  button {
+  .actions,
+  button,
+  .avatar,
+  .history-picker {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
   }
   header {
-    justify-content: space-between;
-  }
-  select,
-  .new {
-    font: inherit;
-    border: 1px solid var(--line);
+    gap: 0.7rem;
+    flex: none;
+    border-bottom: 1px solid #ddd6cd;
+    padding: 0.95rem 0.86rem 0.95rem 1.16rem;
     background: var(--surface);
-    border-radius: var(--radius);
-    padding: 0.5rem 0.7rem;
+  }
+  .avatar {
+    width: 2.55rem;
+    height: 2.55rem;
+    border-radius: 50%;
+    justify-content: center;
+    flex: none;
+    background: var(--lemon);
+  }
+  .avatar :global(svg) {
+    width: 1.32rem;
+    height: 1.32rem;
+  }
+  .identity {
     min-width: 0;
   }
-  .new {
+  .identity span {
+    display: block;
+    color: var(--muted);
+    font-size: 0.87em;
     white-space: nowrap;
-    font-weight: 600;
-  }
-  .new :global(svg) {
-    width: 1rem;
-    height: 1rem;
-  }
-  .history {
-    height: clamp(13rem, 45dvh, 36rem);
-    overflow: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 1.2rem;
-    padding: 0.6rem 0.4rem;
-  }
-  .empty {
-    margin: auto;
-    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 0.1rem;
   }
   h2 {
-    font: 550 1.6rem var(--narrow);
-    margin-bottom: 0.5rem;
+    font-size: 1.12em;
+    font-weight: 680;
+    line-height: 1.2;
   }
-  .empty p,
-  small,
-  [role="status"] {
-    color: var(--muted);
+  .actions {
+    margin-left: auto;
+    gap: 0.08rem;
+  }
+  .actions button,
+  .history-picker {
+    width: 2.26rem;
+    height: 2.26rem;
+    justify-content: center;
+    position: relative;
+    border-radius: 50%;
+  }
+  .actions :global(svg) {
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+  .actions button:enabled:hover,
+  .history-picker:not(.disabled):hover {
+    background: var(--canvas);
+  }
+  select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .history-picker:focus-within {
+    outline: 3px solid #785600;
+  }
+  .history {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    display: flex;
+    flex-direction: column;
+    gap: 1.12rem;
+    padding: 1.25rem;
+  }
+  .history > :global(*) {
+    flex-shrink: 0;
   }
   article {
-    max-width: 90%;
     line-height: 1.55;
+    max-width: 100%;
   }
   article p {
     white-space: pre-wrap;
   }
   strong {
     display: block;
-    margin-bottom: 0.25rem;
-    font-size: 0.78rem;
+    font-size: 0.86em;
+    margin-bottom: 0.28rem;
+    font-weight: 650;
   }
   .question {
-    align-self: flex-end;
-    padding: 0.8rem 1rem;
-    border-radius: var(--radius);
     background: var(--selected);
+    border-radius: 1rem 1rem 0.28rem 1rem;
+    max-width: 88%;
+    padding: 0.7rem 0.95rem;
+    align-self: flex-end;
+  }
+  .question strong {
+    display: none;
   }
   form {
+    gap: 0.7rem;
+    flex: none;
     background: var(--surface);
-    border: 1px solid var(--edge);
-    border-radius: var(--radius);
-    padding: 0.8rem;
+    border: 1px solid var(--line);
+    border-radius: 1.12rem;
+    padding: 0.7rem;
+    box-shadow: 0 2px 6px #35280c08;
     align-items: flex-end;
+    margin: 0 1rem;
+  }
+  form:focus-within {
+    border-color: #a5872e;
+    box-shadow: 0 0 0 3px #edc34538;
   }
   textarea {
-    width: 100%;
-    resize: vertical;
-    border: 0;
+    padding: 0.52rem 0.22rem;
+    min-width: 0;
+    flex: 1;
+    line-height: 1.42;
+    resize: none;
+    field-sizing: content;
     background: transparent;
-    min-height: 3rem;
+    border: 0;
+    outline: none;
+    min-height: 2.4rem;
+    max-height: min(8rem, 22dvh);
   }
   form button {
+    justify-content: center;
+    flex: none;
+    width: 2.42rem;
+    height: 2.42rem;
     border-radius: 50%;
-    color: white;
+    color: var(--lemon);
     background: var(--ink);
-    padding: 0.55rem;
   }
-  button:disabled {
-    opacity: 0.45;
+  form button :global(svg) {
+    width: 1.28rem;
+    height: 1.28rem;
+    stroke-width: 2.2;
+  }
+  .disabled,
+  .actions button:disabled {
+    opacity: 0.4;
+  }
+  form button:disabled {
+    background: #eeeae3;
+    color: #79746c;
+  }
+  form button:enabled:hover {
+    background: #393631;
   }
   .failure {
     padding: 0.9rem 1rem;
@@ -537,7 +692,44 @@
   [role="alert"] button {
     text-decoration: underline;
   }
+  section > [role="alert"],
+  section > [role="status"] {
+    margin: 0 1rem 0.6rem;
+    max-height: 24%;
+    overflow: auto;
+  }
+  small,
+  [role="status"] {
+    color: var(--muted);
+    font-size: 0.87em;
+  }
   small {
+    font-size: 0.79em;
     text-align: center;
+    padding: 0.75rem 0.5rem 0.95rem;
+  }
+  @media (max-width: 600px) {
+    .resize {
+      display: none;
+    }
+    .actions button,
+    .history-picker {
+      width: 2.55rem;
+      height: 2.55rem;
+    }
+    textarea {
+      font-size: 16px;
+    }
+    header {
+      padding: 0.75rem;
+    }
+  }
+  @media (max-height: 450px) {
+    small {
+      display: none;
+    }
+    form {
+      margin-bottom: 0.55rem;
+    }
   }
 </style>

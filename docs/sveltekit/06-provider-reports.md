@@ -9,13 +9,19 @@
 5. **Upload and process** starts a paid [three-reader workflow](../pdf-extraction-workflow/01-design.md#5-workflow-sdk). Watch the selected version move through Prepare, Read, Check and Save. You can leave and return without starting another run. Open a version from **Lab history → Reports**, then select an underlined field for its PDF evidence. **PDF** opens the original file.
 6. **Correct** records a replacement value in the original unit with a reason. Select the edited value to inspect prior changes. **Reprocess** pays for a new extraction of the same PDF. Earlier results and their corrections remain on the earlier versions.
 
+The Clients list shows saved AI conversations and unique extracted PDFs per client. Identical file contents count once across uploads and versions. A PDF counts as soon as any version has a result, including a result with issues.
+
 ## Client chat
 
-Open **Chat** from a client's reports and send a synthetic example with Enter. Use Shift+Enter for a line break. The first send creates a conversation. Choose **New chat** for an independent conversation or use the conversation menu to reopen a saved one. Reopening the tab loads the most recently active conversation.
+Choose **Ask Small Talk** on any client tab to open the floating chat. Minimize it or press Escape to keep reading while a reply arrives. Each conversation keeps its own draft while you stay in the client workspace.
 
-Each reply uses GPT-6.3 Astra through AI Gateway and incurs model charges. Each main turn loads the authorized client’s profile, custom fields, provider note and inventory of uploaded labs. It can refresh these records and retrieve this thread’s research. The selected version gives “this report” a starting point. Ask for a named report or collection date if an upload contains several reports. Leaving the tab detaches the reader while the reply finishes on the server.
+**AI Chat History** lists the opening question and last activity time for each conversation, most recent first. Select a row to reopen that thread in the floating panel. Research notifications open the same panel on the originating conversation.
 
-**Recovery.** Reopen Chat to resume a running reply. An interrupted question keeps its error beside it. **Retry reply** starts a fresh paid attempt for the latest failed exchange without duplicating the question. Admins see categorized diagnostics such as a Gateway budget limit, authentication failure or unavailable model. Other providers see a general error. Never paste a key into a message.
+Choose a suggestion to fill the composer. Press Enter to send or Shift+Enter for a line break. The first send creates a conversation. Choose **New chat** for an independent conversation or use the conversation menu to reopen a saved one.
+
+Each reply uses GPT-6.3 Astra through AI Gateway and incurs model charges. Each main turn loads the authorized client’s profile, custom fields, provider note and inventory of uploaded labs. It can refresh these records and retrieve this thread’s research. The selected version gives “this report” a starting point. Ask for a named report or collection date if an upload contains several reports. Leaving the client workspace detaches the reader while the reply finishes on the server.
+
+**Recovery.** Select the conversation in **AI Chat History** to resume a running reply. An interrupted question keeps its error beside it. **Retry reply** starts a fresh paid attempt for the latest failed exchange without duplicating the question. Admins see categorized diagnostics such as a Gateway budget limit, authentication failure or unavailable model. Other providers see a general error. Never paste a key into a message.
 
 **Reported results.** Ask for a specific observation or a comparison across collection dates. Select an underlined value, unit, date, flag or interval in the answer to open the original extraction’s PDF evidence. The assistant can inspect a page image or a smaller region when a reading is disputed. Make corrections in Lab history. Calculations use the original reported series, with provider corrections shown separately. See the [client tools and comparison rules](../ai/06-step-3-plan.md).
 

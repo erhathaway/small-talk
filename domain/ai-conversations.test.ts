@@ -82,6 +82,11 @@ test.skipIf(process.env.REPORT_TEST_DATABASE_URL !== localUrl)(
       });
       if (!follow || typeof follow === "string" || !follow.attemptId)
         throw new Error("Missing follow-up");
+      const index = await chats.list();
+      expect(index.map(({ id, title }) => ({ id, title }))).toEqual([
+        { id: first.id, title: "Blue bicycle" },
+        { id: second.id, title: null },
+      ]);
       const next = await aiBind(db, follow.attemptId, crypto.randomUUID());
       expect((await aiHistory(db, next)).map((m) => m.parts[0].text)).toEqual([
         "Blue bicycle",

@@ -26,10 +26,7 @@
     { key: "database", name: "Database", icon: Database },
   ] as const;
   let account = $state<HTMLDialogElement>();
-  let workspace = $derived(
-    page.route.id === "/sample" ||
-      page.route.id?.endsWith("/[clientId]/reports"),
-  );
+  let workspace = $derived(page.route.id?.endsWith("/[clientId]/reports"));
 </script>
 
 <svelte:head>

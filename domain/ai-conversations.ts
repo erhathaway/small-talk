@@ -40,11 +40,29 @@ export function aiConversations(
       return thread;
     },
     list() {
-      return db
-        .select({ id: threads.id, updatedAt: threads.updatedAt })
-        .from(threads)
-        .where(owner)
-        .orderBy(desc(threads.updatedAt));
+      return (
+        db
+          // Sequence one is the provider's opening question. Keep the index
+          // compact even when the provider pastes a long note into chat.
+          .select({
+            id: threads.id,
+            updatedAt: threads.updatedAt,
+            title: sql<
+              string | null
+            >`left(${messages.parts} #>> '{0,text}', 160)`,
+          })
+          .from(threads)
+          .leftJoin(
+            messages,
+            and(
+              eq(messages.conversationId, threads.id),
+              eq(messages.sequence, 1),
+              eq(messages.role, "user"),
+            ),
+          )
+          .where(owner)
+          .orderBy(desc(threads.updatedAt))
+      );
     },
     async load(id: string): Promise<AiThread | undefined> {
       // Read cards first so a finished update always includes its committed message.

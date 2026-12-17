@@ -1,7 +1,6 @@
 <script lang="ts">
   import { enhance } from "$app/forms";
   import ArrowRight from "@lucide/svelte/icons/arrow-right";
-  import ArrowUpRight from "@lucide/svelte/icons/arrow-up-right";
   import Eye from "@lucide/svelte/icons/eye";
   import EyeOff from "@lucide/svelte/icons/eye-off";
   import Distribution from "../../../lib/Distribution.svelte";
@@ -80,7 +79,6 @@
       </button>
     </form>
     <p>Invited provider? <a href="/register">Create an account</a></p>
-    <footer><a href="/sample">View sample report <ArrowUpRight /></a></footer>
   </section>
 </main>
 
@@ -178,13 +176,10 @@
     width: max(44px, 2.45em);
     height: max(44px, 2.45em);
   }
-  .submit,
-  footer a {
+  .submit {
     display: flex;
     align-items: center;
     gap: 0.45em;
-  }
-  .submit {
     min-height: 3.2em;
     justify-content: center;
     background: var(--ink);
@@ -200,21 +195,8 @@
     opacity: 0.68;
     cursor: wait;
   }
-  section p,
-  footer {
+  section p {
     font-size: 0.94em;
-  }
-  footer {
-    margin-top: 2.2em;
-    padding-top: 1.55em;
-    border-top: 1px solid var(--edge);
-  }
-  footer a {
-    width: fit-content;
-    text-decoration: none;
-  }
-  footer a:hover {
-    text-decoration: underline;
   }
   section a:hover {
     color: #203de0;
@@ -263,19 +245,11 @@
       margin: 1.35rem 0;
       gap: 1rem;
     }
-    footer {
-      margin-top: 1.5rem;
-      padding-top: 1rem;
-    }
   }
   @media (max-height: 740px) {
     form {
       gap: 2svh;
       margin: 3svh 0 2svh;
-    }
-    footer {
-      margin-top: 3svh;
-      padding-top: 2svh;
     }
     input {
       padding-block: 0.65em;
@@ -302,12 +276,8 @@
     h1 {
       font-size: 8svh;
     }
-    form,
-    footer {
+    form {
       margin-block: 1.5svh;
-    }
-    footer {
-      padding-top: 1svh;
     }
   }
 </style>
