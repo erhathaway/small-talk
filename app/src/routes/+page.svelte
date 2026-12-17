@@ -1,6 +1,5 @@
 <script lang="ts">
   import ArrowRight from "@lucide/svelte/icons/arrow-right";
-  import ArrowUpRight from "@lucide/svelte/icons/arrow-up-right";
   import Distribution from "../lib/Distribution.svelte";
   import type { PageProps } from "./$types";
 
@@ -26,10 +25,7 @@
   <main class="poster">
     <header>
       <span>Small Talk</span>
-      <nav aria-label="Get started">
-        <a href="/sample">View sample report <ArrowUpRight /></a>
-        <a class="signin" href="/login">Sign in <ArrowRight /></a>
-      </nav>
+      <a class="signin" href="/login">Sign in <ArrowRight /></a>
     </header>
     <div class="art"><Distribution /></div>
     <div class="caption">
@@ -67,8 +63,7 @@
     opacity: 0.1;
   }
   header,
-  nav,
-  nav a {
+  .signin {
     display: flex;
     align-items: center;
   }
@@ -87,26 +82,18 @@
     transform: scaleX(0.78);
     letter-spacing: -0.02em;
   }
-  nav {
-    gap: 3.4vw;
+  .signin {
     font-size: max(1rem, 1.46vw);
-  }
-  nav a {
     gap: 0.3em;
     text-decoration: none;
     min-height: 44px;
     letter-spacing: -0.022em;
-  }
-  nav a:hover {
-    text-decoration: underline;
-  }
-  nav a :global(svg) {
-    width: 1em;
-  }
-  .signin {
     background: #ffea8e;
     padding: 0.44em 0.78em;
     border-radius: 0.45em;
+  }
+  .signin :global(svg) {
+    width: 1em;
   }
   .signin:hover {
     background: #ffdf58;
@@ -157,14 +144,9 @@
     header span {
       font-size: clamp(1.25rem, 5.8vw, 2.2rem);
     }
-    nav {
-      font-size: clamp(0.88rem, 3vw, 1.1rem);
-      gap: 3vw;
-    }
-    nav a {
-      gap: 0.15em;
-    }
     .signin {
+      font-size: clamp(0.88rem, 3vw, 1.1rem);
+      gap: 0.15em;
       padding: 0.5em 0.7em;
       min-height: 2.6em;
     }
@@ -184,13 +166,6 @@
   @media (max-width: 375px) {
     header span {
       font-size: 1.15rem;
-    }
-    nav {
-      font-size: 0.78rem;
-      gap: 0.6rem;
-    }
-    nav a:first-child :global(svg) {
-      display: none;
     }
   }
 </style>

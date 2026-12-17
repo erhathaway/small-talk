@@ -6,6 +6,8 @@
   import ArrowLeft from "@lucide/svelte/icons/arrow-left";
   import Upload from "@lucide/svelte/icons/upload";
   import FileText from "@lucide/svelte/icons/file-text";
+  import ChatHistory from "../../../../../lib/ai-chat/ChatHistory.svelte";
+  import ChatDock from "../../../../../lib/ai-chat/ChatDock.svelte";
   import Overview from "./Overview.svelte";
   import RunResults from "../../../../../lib/extractions/RunResults.svelte";
   import ReportProgress from "./ReportProgress.svelte";
@@ -18,8 +20,10 @@
   let current = $derived(data.versions.find((v) => v.id === data.selected));
   // Keep the version in the tab links so Back and reload return to the same report.
   let overview = $derived(page.url.searchParams.get("tab") === "overview");
+  let chat = $derived(page.url.searchParams.get("tab") === "chat");
   let details = $derived(page.url.searchParams.get("tab") === "details");
   let version = $derived(current ? "version=" + current.id : "");
+  let dock = $state<ChatDock>();
   let upload = $state<UploadDialog>();
   let remove = $state<HTMLDialogElement>();
   let amendResult = $state<HTMLDialogElement>();
@@ -52,11 +56,13 @@
 
 <svelte:head>
   <title
-    >{name} · {overview
-      ? "Overview"
-      : details
-        ? "Client details"
-        : "Lab history"} · Small Talk</title
+    >{name} · {chat
+      ? "AI Chat History"
+      : overview
+        ? "Overview"
+        : details
+          ? "Client details"
+          : "Lab history"} · Small Talk</title
   >
 </svelte:head>
 <div class="workspace">
@@ -84,7 +90,7 @@
     </a>
     <a
       href={version ? "?" + version : page.url.pathname}
-      aria-current={!details && !overview ? "page" : undefined}
+      aria-current={!details && !overview && !chat ? "page" : undefined}
     >
       Lab history
     </a>
@@ -94,7 +100,12 @@
     >
       Client details
     </a>
-    <button disabled title="Chat is unavailable">Chat</button>
+    <a
+      href={"?tab=chat" + (version ? "&" + version : "")}
+      aria-current={chat ? "page" : undefined}
+    >
+      AI Chat History
+    </a>
   </nav>
   {#if form?.message}<p role="alert">{form.message}</p>{/if}
   {#if overview && current}
@@ -126,11 +137,9 @@
         </div>
       </dl>
     </section>
+  {:else if chat}
+    <ChatHistory threads={data.conversations} show={(id) => dock?.show(id)} />
   {:else}
-    {#if client.sample}<p>
-        <a href="/sample">Open the illustrated sample report</a> · Separate from uploaded
-        lab results.
-      </p>{/if}
     {#if current}
       <div class="columns">
         <nav class="reports" aria-label="Reports">
@@ -315,7 +324,9 @@
                     Close
                   </button>
                 </div>
-                <p>Report {selected.report} · Collected {selected.collected}</p>
+                <p>
+                  Report {selected.report} · Collected {selected.collected}
+                </p>
                 <p>Original result · {selected.value} {selected.unit}</p>
                 {#each data.corrections.filter((c) => c.observationId === selected?.id) as entry (entry.id)}
                   <p>
@@ -368,6 +379,17 @@
       </section>
     {/if}
   {/if}
+  {#key client.id}
+    <ChatDock
+      clientId={client.id}
+      {name}
+      bind:this={dock}
+      extractionId={current?.id}
+      initial={page.url.searchParams.get("conversation") ?? undefined}
+      enabled={data.chatEnabled}
+      admin={data.chatAdmin}
+    />
+  {/key}
 </div>
 <!-- A file selected for one client must never follow navigation to another. -->
 {#key client.id}
@@ -378,7 +400,7 @@
   .workspace {
     max-width: 80rem;
     margin: auto;
-    padding: 1.55rem var(--pad) 2rem;
+    padding: 1.55rem var(--pad) 5.5rem;
     overflow-wrap: anywhere;
     font-size: 0.9rem;
   }
@@ -441,8 +463,7 @@
     font-weight: 490;
     color: var(--muted);
   }
-  .tabs a,
-  .tabs button {
+  .tabs a {
     position: relative;
     padding: 0.73rem 0.18rem;
     text-decoration: none;
@@ -651,8 +672,14 @@
       grid-row: 2;
     }
     .tabs {
-      gap: clamp(0.4rem, 3vw, 1.15rem);
+      gap: clamp(0.35rem, 2vw, 1.15rem);
+      text-align: center;
+      align-items: stretch;
       font-size: clamp(0.78rem, 3.4vw, 0.88rem);
+    }
+    .tabs a {
+      display: grid;
+      align-items: center;
     }
     header .tools :global(button) {
       padding: 0.62rem 0.6rem;

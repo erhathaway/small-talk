@@ -39,9 +39,18 @@ Require a [migration dry run](sveltekit/07-deployment.md#required-pr-migration-c
 
 ## Chat
 
+- Scope the [initial AI work](ai/01-plan.md) to conversation, research and notifications. Perception, visual annotation and agent-directed navigation are exploratory ideas.
+- Follow the [AI development hot path](ai/01-plan.md#development-hot-path) in order. Start with client-scoped chat, add asynchronous research on public topics, then expose read-only client and lab tools to the main agent.
+- Load the [client overview](ai/06-step-3-plan.md) on every main agent turn, including research follow-ups. Include full notes, optional profile fields and all uploaded lab metadata. Allow explicit refreshes. Retrieve measurements on demand and limit web research to generalized context.
+- Compare reports within one client by collection date. Compute changes in TypeScript and attach verified field references to each reading. Keep visual PDF inspection read-only.
 - Support multiple resumable threads per client. Keep each thread’s messages, tool references, and interactive citations together so the provider can return to the same evidence.
 - Allow provider-added context. Preserve its origin so chat can distinguish it from PDF evidence.
-- Use the AI SDK for interactive chat and the Workflow SDK for background analysis. Both use the same client authorization boundary.
+- Choose [a coordinator with child turns](ai/04-architecture.md) over the [other execution patterns](ai/05-alternatives.md) from the first exchange. Keep the inbox responsive to research while each reply has its own stream and cancellation boundary. Validate each end-to-end increment before extending it.
+- [Organize AI code by workflow](ai/04-architecture.md#workflow-file-layout). Introduce `workflow/ai-shared/` for behavior reused across workflows. Add a workflow only when an operation needs an independent lifetime, recovery or cancellation.
+- Use `WorkflowAgent` from the first interactive reply and for independent research. Keep conversation identity and history in Postgres across workflow runs. Both use the same client authorization boundary.
+- Apply the same progress and recovery policy to chat tools and background work. The assistant can retry a transient failure up to three times per objective when another attempt is likely to help. Keep the original input, reuse successes and report unresolved gaps.
+- Let the main assistant acknowledge useful findings as they arrive. When every search for a question has succeeded or failed, post a single sourced answer explaining any gaps. Keep card summaries separate from the conversation.
+- Use GPT-6.3 Astra through Vercel AI Gateway for interactive chat and enable web search for [research subagents](ai/01-plan.md#research-subagents). Keep published evidence distinct from the client’s reported results.
 
 ## Engineering
 

@@ -16,6 +16,10 @@ Vercel deploys the app and workflows together. Hosted migrations are manual. A s
 
 The MVP omits Neon branch management, a broader CI/CD pipeline, automated smoke tests, evaluation suites, dedicated error monitoring, and model evaluation or usage tracking. Functional nutrition knowledge sources remain undecided.
 
+## AI chat
+
+See [AI chat limitations](ai/03-limitations.md) for conversation memory, coordinator recovery, streaming, research delivery and client scope.
+
 ## Provider access
 
 - **Email and password only.** Admin approval is required. The demo omits email verification, password reset emails, and MFA. See [SvelteKit limitations](sveltekit/04-limitations.md) for registration risks and local testing constraints.

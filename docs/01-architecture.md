@@ -15,6 +15,7 @@ small-talk/
 ├── app/
 │   ├── src/
 │   │   ├── lib/
+│   │   │   ├── ai-chat/
 │   │   │   ├── components/
 │   │   │   ├── server/
 │   │   │   └── styles/
@@ -26,25 +27,23 @@ small-talk/
 │   └── AGENTS.md
 │
 ├── workflow/
+│   ├── ai-conversation/
+│   ├── ai-agent-turn/
+│   ├── ai-research-question/
+│   ├── ai-shared/
 │   ├── extract-lab-results-from-pdf/
-│   └── AGENTS.md
-├── ai/
-│   ├── src/
-│   │   ├── tools/
-│   │   ├── prompts/
-│   │   └── agent.ts
 │   └── AGENTS.md
 │
 ├── domain/
+│   ├── ai-conversations.ts
+│   ├── ai-research.ts
 │   ├── src/
 │   │   ├── providers/
 │   │   ├── clients/
 │   │   ├── lab-reports/
 │   │   ├── lab-results/
 │   │   ├── biomarkers/
-│   │   ├── documents/
-│   │   ├── conversations/
-│   │   └── messages/
+│   │   └── documents/
 │   └── AGENTS.md
 │
 ├── db/
@@ -61,6 +60,13 @@ small-talk/
 │   ├── 06-hot-paths.md
 │   ├── admin-extractions/
 │   │   └── 01-design.md
+│   ├── ai/
+│   │   ├── 01-plan.md
+│   │   ├── 02-implementation.md
+│   │   ├── 03-limitations.md
+│   │   ├── 04-architecture.md
+│   │   ├── 05-alternatives.md
+│   │   └── ideas/
 │   ├── pdf-extraction-workflow/
 │   │   └── 01-design.md
 │   ├── sveltekit/
@@ -75,11 +81,22 @@ small-talk/
 │
 ├── migrations/
 │   ├── 0001_providers.sql
-│   ├── 0002_labs.sql
-│   ├── 0003_chat.sql
+│   ├── 0002_client_reports.sql
+│   ├── 0003_private_storage.sql
+│   ├── 0004_protect_extraction_deletion.sql
+│   ├── 0005_administrators_are_providers.sql
+│   ├── 0006_provider_onboarding.sql
+│   ├── 0007_user_management.sql
+│   ├── 0008_invitation_issuer_and_file_owners.sql
+│   ├── 0009_ai-chat.sql
+│   ├── 0010_ai-chat-failures.sql
+│   ├── 0011_ai-research.sql
 │   └── AGENTS.md
 │
 ├── types/
+│   ├── ai-conversations.ts
+│   ├── ai-research.ts
+│   └── AGENTS.md
 ├── scripts/
 │   ├── fixtures/
 │   │   ├── download-labcorp-samples.ts
@@ -121,10 +138,14 @@ small-talk/
 flowchart TB
     Provider[Provider] --> App[SvelteKit]
 
-    App --> Auth[Neon Auth]
+    App --> Auth[Local Better Auth or hosted Neon Auth]
     App --> Storage[Private Blob Storage]
     App --> Workflow[Ingestion Workflow]
-    App --> Chat[Chat Agent]
+    App --> Coordinator[Conversation coordinator]
+    Coordinator --> Chat[Agent turn]
+    Chat --> Research[Research question]
+    Research -->|Outcome| Coordinator
+    Research --> Gateway
 
     Workflow --> Storage
     Workflow --> Parser[Lab Parser]
@@ -136,6 +157,9 @@ flowchart TB
 
     Auth --> DB[(Neon Postgres)]
     App --> Domain[Domain operations]
+    Coordinator --> Domain
+    Research --> Domain
+    Chat --> Domain
     Workflow --> Domain
     Tools --> Domain
     Domain --> DB
@@ -144,8 +168,7 @@ flowchart TB
 | Directory | Responsibility |
 |---|---|
 | `app/` | SvelteKit routes, HTTP requests, sessions, and report and chat UI |
-| `workflow/` | Durable ingestion, extraction consensus, and background analysis |
-| `ai/` | Chat agent, prompts, model selection, conversation behavior, read-only lab tools, and citations |
+| `workflow/` | PDF extraction, conversation coordination, chat turns and independent research. Keep agents, prompts and tools with their workflows. See the [AI file layout](ai/04-architecture.md#workflow-file-layout). |
 | `domain/` | Client-scoped authorization, business rules, Drizzle queries, and result mapping |
 | `db/` | Database connections and transaction infrastructure |
 | `generated/` | Introspected Drizzle schema and relations |
@@ -161,11 +184,13 @@ Use private Vercel Blob for hosted PDFs. The admin runner stores both run record
 
 ### Workflows and chat
 
+See the [AI chat plan](ai/01-plan.md) for conversation memory, streaming, independent research and notifications. See the [coordinator architecture](ai/04-architecture.md) for event delivery and recovery. Follow the [implementation guide](ai/02-implementation.md) for SDK integration patterns.
+
 See the [PDF extraction design](pdf-extraction-workflow/01-design.md) for the directory layout, local runner, and consensus examples.
 
 Use the [Workflow SDK integration for SvelteKit](https://workflow-sdk.dev/docs/getting-started/sveltekit). Put orchestration in `"use workflow"` functions and external operations in `"use step"` functions. Pass opaque job and version IDs between steps where practical. Make writes idempotent within each [extraction version](02-domain-model.md#extraction-lifecycle).
 
-Stream chat through the [Vercel AI SDK](https://ai-sdk.dev/docs/agents/building-agents). Bind read-only tools to the conversation’s client on the server. Route background analysis through the Workflow SDK. Keep infrastructure MCP tools outside the runtime agent.
+Use a persistent coordinator per active thread. Dispatch independent child workflows for replies and research. Stream each reply through the [Vercel AI SDK](https://ai-sdk.dev/docs/agents/building-agents). Bind read-only tools to the conversation’s client on the server. Route background analysis through the Workflow SDK. Keep infrastructure MCP tools outside the runtime agent.
 
 ### Domain access
 
@@ -177,7 +202,7 @@ Keep authorization, query, and mapping together in a focused operation. See the 
 
 Follow [database setup](sveltekit/03-authentication.md#database-setup) for local PostgreSQL and explicit hosted maintenance. SvelteKit and Bun scripts share a gitignored root `.env.local`. The [root environment template](../.env.example) lists service-specific keys. The sample route reads only fixture metadata and requires no credentials. Validate required settings with Zod at each server entry point. Keep secrets server-side.
 
-Use a development API key locally and Vercel OIDC for the internal deployment. The [AI Gateway credentials](https://vercel.com/docs/ai-gateway/authentication-and-byok) cover both chat and extraction. Each extraction slot selects its model independently. The optional `AI_MODEL_VISUAL_REVIEW` selects a separate image reader and defaults to `openai/gpt-6.3-astra`. Keep extraction prompts and Gateway calls in `workflow/extract-lab-results-from-pdf/` and chat prompts and tools in `ai/`.
+Use a development API key locally and Vercel OIDC for the internal deployment. The [AI Gateway credentials](https://vercel.com/docs/ai-gateway/authentication-and-byok) cover both chat and extraction. Each extraction slot selects its model independently. The optional `AI_MODEL_VISUAL_REVIEW` selects a separate image reader and defaults to `openai/gpt-6.3-astra`. Keep extraction prompts and Gateway calls in `workflow/extract-lab-results-from-pdf/` and chat prompts and tools in `workflow/ai-agent-turn/`. Put research prompts and web search in `workflow/ai-research-question/`.
 
 ## Database changes
 
@@ -220,8 +245,9 @@ For runtime inputs, define schemas with the latest stable Zod and derive TypeScr
 | `biomarkers` | References to established sources, with source identifiers |
 | `biomarker_aliases` | Laboratory-specific names mapped to external identifiers |
 | `calculated_biomarkers` | App-derived results with formula version and input references |
-| `conversations` | Provider-private chats about one client |
-| `messages` | Conversation history |
+| `ai_conversations` | Provider-private chats about one client |
+| `ai_messages` | Conversation history |
+| `ai_research_jobs` | Investigations, findings and notification state |
 | `audit_events` | Database changes recorded by PostgreSQL triggers |
 
 See [deletion and audit history](02-domain-model.md#deletion-and-audit-history) for cascade behavior.

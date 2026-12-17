@@ -9,6 +9,8 @@ import { readdir } from "node:fs/promises";
 import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { saveClient, deleteClient } from "./clients";
+import { listClients } from "./access";
+import { aiConversations } from "./ai-conversations";
 import { clientReports } from "./reports";
 import {
   bindExecution,
@@ -120,6 +122,9 @@ test.skipIf(!url)(
       await reports.expireUnstarted("local");
       expect((await reports.find(second.run.id)).status).toBe("failed");
       expect(await bindExecution(db, second.run.id, "late-run")).toBe(false);
+      expect(
+        (await listClients(db, user)).find((row) => row.id === a.id)?.pdfCount,
+      ).toBe(0);
       const job = pdfJob.parse({
         file: "demo.pdf",
         dir: "demo",
@@ -270,10 +275,41 @@ test.skipIf(!url)(
         "0.010",
         "<0.01",
       ]);
+      // Both copies now have completed results, including two versions
+      // of the first upload. The directory still shows one unique PDF.
+      const copy = (await reports.reprocess(second.document.id))!.run;
+      await bindExecution(db, copy.id, "copy");
+      await finishExtraction(
+        db,
+        {
+          ...job,
+          documentId: second.document.id,
+          extraction: { id: copy.id, version: copy.version },
+        },
+        "copy",
+        {
+          ...result,
+          documentId: second.document.id,
+          extractionVersion: copy.version,
+        },
+      );
+      await aiConversations(db, user, a.id).create();
+      await aiConversations(db, user, a.id).create();
+      const directory = await listClients(db, user);
+      expect(directory).toHaveLength(2);
+      expect(directory.find((row) => row.id === a.id)).toMatchObject({
+        chatCount: 2,
+        pdfCount: 1,
+      });
+      expect(directory.find((row) => row.id === b.id)).toMatchObject({
+        chatCount: 0,
+        pdfCount: 0,
+      });
       const duplicates = (await reports.list()).filter((v) => v.duplicate);
-      expect(duplicates.map((v) => v.id)).toEqual([second.run.id]);
+      expect(duplicates.map((v) => v.id)).toEqual([copy.id, second.run.id]);
       await reports.remove(document.id);
       expect(await reports.list()).toMatchObject([
+        { id: copy.id, duplicate: false },
         { id: second.run.id, duplicate: false },
       ]);
       expect(await reports.history(run.id)).toHaveLength(0);

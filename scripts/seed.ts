@@ -15,10 +15,9 @@ import {
   clients,
   developmentIdentities,
 } from "../generated/schema";
-import { demoClientId } from "../types/auth";
 
 const sampleClients = [
-  { id: demoClientId, displayName: "Maya Chen" },
+  { id: "5d55420a-4c9e-4a70-a702-b6745b130cef", displayName: "Maya Chen" },
   { id: "5073076f-5722-4721-87ce-c453aa06aa88", displayName: "Amara Brooks" },
   { id: "ed16d0a3-b931-47d4-9a4a-9191bd6984d6", displayName: "Daniel Kim" },
   { id: "028edc0d-ad30-4ffd-8603-3ba2a7751ea2", displayName: "Elena García" },

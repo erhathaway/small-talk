@@ -1,4 +1,7 @@
 <script lang="ts">
+  // Filter the provider's client list without reloading activity counts.
+  import MessagesSquare from "@lucide/svelte/icons/messages-square";
+  import FileText from "@lucide/svelte/icons/file-text";
   import Search from "@lucide/svelte/icons/search";
   import ArrowRight from "@lucide/svelte/icons/arrow-right";
   import type { PageProps } from "./$types";
@@ -72,11 +75,22 @@
       {#each matches as client (client.id)}
         <li>
           <a href="/clients/{client.id}/reports">
-            <span>
+            <span class="identity">
               {client.name}
               <span class="identifier">· ID {client.id.slice(0, 8)}</span>
             </span>
-            {#if client.sample}<small>Sample report</small>{/if}
+            <span class="activity">
+              <span title="Saved conversations">
+                <MessagesSquare aria-hidden="true" />{client.chatCount} AI {client.chatCount ===
+                1
+                  ? "chat"
+                  : "chats"}
+              </span>
+              <span title="Unique PDFs with a completed extraction">
+                <FileText aria-hidden="true" />{client.pdfCount}
+                {client.pdfCount === 1 ? "PDF" : "PDFs"} extracted
+              </span>
+            </span>
             <ArrowRight />
           </a>
         </li>
@@ -151,16 +165,47 @@
     color: var(--muted);
     font-weight: 400;
   }
-  a span {
+  .identity {
     margin-right: auto;
     overflow-wrap: anywhere;
   }
-  small {
-    background: var(--lemon);
-    padding: 0.24em 0.65em;
-    border-radius: 1rem;
-    white-space: nowrap;
+  .activity,
+  .activity span {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .activity {
+    flex-wrap: wrap;
+  }
+  .activity span {
+    padding: 0.32rem 0.68rem;
+    border-radius: 2rem;
+    background: #e9ecfa;
+    color: #35457d;
     font-size: 0.8rem;
-    font-weight: 450;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .activity span + span {
+    background: #e0eee6;
+    color: #23533e;
+  }
+  .activity :global(svg) {
+    width: 1.18em;
+    height: 1.18em;
+  }
+  @media (max-width: 900px) {
+    a {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.55rem 0.25rem;
+      padding-inline: 0;
+    }
+    .activity {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
   }
 </style>

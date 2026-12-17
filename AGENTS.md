@@ -15,6 +15,8 @@ Follow the [production deployment guide](docs/sveltekit/07-deployment.md) for Ve
 
 **A new contributor should be able to follow an operation from authorization through the query to the return value in one focused file.**
 
+- Prefix chat and research files, tests and feature directories in shared locations with `ai-`. Omit the extra prefix inside an `ai-` feature directory. Keep framework filenames intact and put the prefix after the sequence number in SQL migrations.
+- Prefix AI-specific SQL objects with `ai_`, exported TypeScript functions and tool names with `ai` in camelCase, and endpoint resource names with `ai-`. Apply the route prefix once per path, after the client ID for client-scoped endpoints. Preserve shared APIs and framework-defined names.
 - Use plain objects and named functions. Split unrelated operations before a file becomes difficult to scan. Avoid wrappers that only forward calls.
 - Start source files with a short header explaining their role and how the next part of the operation uses their output. Introduce major sections with the decision they make and why it matters.
 - Write comments in plain language for someone new to the subject. Explain unfamiliar terms where they first appear. Use a short example from a lab report when it makes a rule or edge case easier to understand. Let clear names explain routine steps.
@@ -28,7 +30,7 @@ Follow the [production deployment guide](docs/sveltekit/07-deployment.md) for Ve
 
 - Keep routes, UI, and HTTP handling in `app/`. Use Svelte 5 runes, SvelteKit server loads, form actions, server endpoints, and vanilla CSS. Keep credentials and database access server-side.
 - Use the official Svelte MCP for Svelte development. Consult the installed SDK documentation and relevant Vercel and Neon MCP tools for framework and infrastructure work. Keep infrastructure tools out of the chat agent.
-- Keep orchestration, prompts and model calls for each workflow together under `workflow/`. Reserve `ai/` for the chat agent and its tools. Use the Vercel Workflow SDK for ingestion and background analysis, and the Vercel AI SDK for streaming chat.
+- Keep orchestration, prompts and model calls for each workflow together under `workflow/`. Keep agent definitions and tools with their owning workflow. Extract shared AI behavior into `workflow/ai-shared/` when multiple workflows need it. Use the Vercel Workflow SDK for ingestion and background analysis, and the Vercel AI SDK for streaming chat.
 - Scripts and experiments may import workflow code. Keep workflow code independent of scripts, experiments and fixture data.
 - Route all model calls through Vercel AI Gateway. Use the root `.env.local` for local secrets and Vercel OIDC on deployment. Keep `.env.example` free of credentials.
 
@@ -52,7 +54,7 @@ Follow the [production deployment guide](docs/sveltekit/07-deployment.md) for Ve
 - Keep unit conversions, app-calculated biomarkers, provider corrections, and interpretation distinct from reported facts. Let providers see original units. Use established biomarker sources. Never present interpretation as a diagnosis or treatment plan.
 - Keep [admin extraction runs](docs/admin-extractions/01-design.md) separate from client records and standalone CLI runs. Use local files for development and private Vercel Blob in production.
 - Every active user is a provider. Admins also have access to `/admin` and developer extraction diagnostics. Always enforce client ownership for admins. Providers can see uncertainty, correct results, and request reprocessing.
-- Bind each resumable thread and its read-only tools to one authorized provider and client. Restore memory per thread. Render interactive citations for exact answers from verified PDF evidence, down to the page and row whenever possible.
+- Use a persistent coordinator with independent `WorkflowAgent` turns and research runs. Bind each resumable thread and its read-only tools to one authorized provider and client. Restore memory per thread. Load the [client overview](docs/ai/06-step-3-plan.md) for each main turn and use the same authorized reads for refreshes. Keep client data out of public searches. Render interactive citations for exact answers from verified PDF evidence, down to the page and row whenever possible.
 
 ## Repository documentation
 
