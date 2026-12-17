@@ -16,7 +16,7 @@ Every active user has a provider profile. An admin has an additional `administra
 
 Each client record has one managing provider through `clients.provider_id`. A provider can manage many clients. A client can have a full lab history without a login.
 
-A report belongs to a client. Record who uploaded it separately. A conversation belongs to the provider and concerns exactly one client. Enforce valid provider and client pairs in the database, for example with a composite foreign key from conversations to `clients(provider_id, id)`. Check that any attached report also belongs to that client.
+A report belongs to a client. Record who uploaded it separately. A conversation belongs to the provider and concerns exactly one client. Enforce valid provider and client pairs in the database, for example with a composite foreign key from `ai_conversations(provider_id, client_id)` to `clients(provider_id, id)`. Check that any attached report also belongs to that client.
 
 ### One login, many clients
 
@@ -70,13 +70,14 @@ const job = await openExtractionJob(jobId);
 await job.recordExtraction(extraction);
 ```
 
-For chat, load the conversation within the provider’s scope and bind read-only tools to its client. For a history lookup, the model supplies only the biomarker identifier.
+For chat, load the conversation within the provider’s scope and bind read-only tools to its client. For a [historical comparison](ai/06-step-3-plan.md#3e-historical-comparisons), the model supplies biomarkers and optional filters. The thread fixes the provider and client. This example uses the proposed comparison operation.
 
 ```ts
-const conversation = await provider.conversations.get(conversationId);
-const client = await provider.clients.open(conversation.clientId);
+const threads = aiConversations(database(), locals.user, clientId);
+const conversation = await threads.load(conversationId);
+if (!conversation) throw new Error("Conversation unavailable");
 
-return client.biomarkers.getHistory(biomarkerId);
+return aiCompareObservations(conversation, { biomarkers: [biomarkerId] });
 ```
 
 Switching clients must also switch chat history, tool context, and cached results. A delayed response for one client must never appear in another client’s thread.

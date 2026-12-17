@@ -4,7 +4,7 @@ Build the provider experience in seven focused changes. The [demo milestones](..
 
 | Phase | Deliverable |
 |---|---|
-| 1 | Runnable SvelteKit scaffold and a interactive synthetic report |
+| 1 | Runnable SvelteKit scaffold and client directory |
 | 2 | Design system and application shell |
 | 3 | Client selection, report list, and upload experience |
 | 4 | Structured results and original PDF viewer |
@@ -35,7 +35,7 @@ Use the [reviewed fixtures](../../fixtures/AGENTS.md) through a small server-onl
 - Keep the single root `package.json` and `bun.lock`. Preserve the Labcorp downloader command and existing tests.
 - Add Svelte 5, SvelteKit, Vite, the Svelte Vite plugin, and the Vercel adapter. Configure strict TypeScript, `svelte-check`, Prettier, and the Svelte Prettier plugin.
 - Keep configuration at the repository root and use `app/src/` for SvelteKit source and `app/static/` for public assets. Keep the project root as the working directory for Bun and Vercel.
-- Read local environment settings from the root `.env.local`. The fixture page must work without that file. Keep credentials server-side.
+- Read local environment settings from the root `.env.local`. Keep credentials server-side.
 
 ### Render a minimal report list
 
@@ -44,11 +44,9 @@ Use the [reviewed fixtures](../../fixtures/AGENTS.md) through a small server-onl
 | `app/src/app.html` | Document shell, language, and viewport |
 | `app/src/app.css` | Minimal vanilla CSS for readable text, spacing, and keyboard focus |
 | `app/src/routes/+layout.svelte` | Import shared styles and render the active page |
-| `app/src/routes/sample/+page.server.ts` | Supply the synthetic client name |
-| `app/src/routes/sample/+page.svelte` | Render the interactive sample at `/sample` |
 | `app/src/routes/+error.svelte` | Display a readable error and a way back to the report list |
 
-Use the [design system](05-design-system.md) sample for layout and interaction checks. Keep the separately reviewed [fixture manifest](../../fixtures/labcorp/samples.ts) for PDF work.
+Use the [design system](05-design-system.md) for layout and interaction checks. Keep the separately reviewed [fixture manifest](../../fixtures/labcorp/samples.ts) for PDF work.
 
 ### Verify from a clean checkout
 
@@ -57,18 +55,19 @@ Run the following commands from the repository root.
 | Command | Acceptance check |
 |---|---|
 | `bun install` | One install covers the app and existing scripts. |
-| `bun run dev` | The sample report loads at `http://localhost:5173/sample` without credentials. Reloading preserves the view. |
+| `bun run db:setup` | Create the local database and seed development identities. |
+| `bun run dev` | Open `http://localhost:5173/clients` with the seeded local provider. |
 | `bun run check` | SvelteKit type generation and strict TypeScript and Svelte checks pass. |
 | `bun run lint` | Prettier checks formatting. `bun run format` applies the same rules. |
 | `bun test` | Existing offline tests pass with Bun’s test runner. |
 | `bun run build` | The Vercel adapter produces a production build locally. |
-| `bun run preview` | The built app serves the same sample report. |
+| `bun run preview` | The built app serves the homepage. |
 
 Check the rendered page at desktop and mobile widths. Add `app/AGENTS.md` for local conventions and update the [root README](../../README.md) with verified setup commands and the local URL.
 
 ## 2. Design system and application shell
 
-Follow the [design system](05-design-system.md) for typography, shared controls, result cards and responsive chat. Keep the [provider workspace questions](../05-open-questions.md#8-provider-workspace) separate from the sample layout.
+Follow the [design system](05-design-system.md) for typography, shared controls, result cards and responsive chat.
 
 ### Proposed application structure
 
@@ -77,12 +76,12 @@ Add directories as their screens and integrations become useful. Keep the single
 ```text
 app/src/
 ├── lib/
+│   ├── ai-chat/
 │   ├── components/
 │   │   ├── ui/
 │   │   ├── clients/
 │   │   ├── reports/
-│   │   ├── pdf/
-│   │   └── chat/
+│   │   └── pdf/
 │   ├── server/
 │   └── styles/
 ├── routes/

@@ -1,5 +1,23 @@
 import { relations } from "drizzle-orm/relations";
-import { providers, administrators, clients, resultCorrections, labExtractions, labDocuments, userInNeonAuth, developmentIdentities, accessAudit, labAudit, providerInvitations, protectedAccounts } from "./schema";
+import { clients, aiConversations, providers, administrators, resultCorrections, labExtractions, labDocuments, userInNeonAuth, developmentIdentities, accessAudit, labAudit, aiMessages, aiResearchJobs, providerInvitations, protectedAccounts } from "./schema";
+
+export const aiConversationsRelations = relations(aiConversations, ({one, many}) => ({
+	client: one(clients, {
+		fields: [aiConversations.providerId],
+		references: [clients.id]
+	}),
+	aiMessages: many(aiMessages),
+}));
+
+export const clientsRelations = relations(clients, ({one, many}) => ({
+	aiConversations: many(aiConversations),
+	provider: one(providers, {
+		fields: [clients.providerId],
+		references: [providers.id]
+	}),
+	labDocuments: many(labDocuments),
+	labAudits: many(labAudit),
+}));
 
 export const administratorsRelations = relations(administrators, ({one}) => ({
 	provider: one(providers, {
@@ -23,15 +41,6 @@ export const providersRelations = relations(providers, ({one, many}) => ({
 		relationName: "providerInvitations_invitedBy_providers_id"
 	}),
 	protectedAccounts: many(protectedAccounts),
-}));
-
-export const clientsRelations = relations(clients, ({one, many}) => ({
-	provider: one(providers, {
-		fields: [clients.providerId],
-		references: [providers.id]
-	}),
-	labDocuments: many(labDocuments),
-	labAudits: many(labAudit),
 }));
 
 export const resultCorrectionsRelations = relations(resultCorrections, ({one}) => ({
@@ -90,6 +99,29 @@ export const labAuditRelations = relations(labAudit, ({one}) => ({
 	labDocument: one(labDocuments, {
 		fields: [labAudit.documentId],
 		references: [labDocuments.id]
+	}),
+}));
+
+export const aiResearchJobsRelations = relations(aiResearchJobs, ({one, many}) => ({
+	aiMessage: one(aiMessages, {
+		fields: [aiResearchJobs.conversationId],
+		references: [aiMessages.conversationId]
+	}),
+	aiResearchJob: one(aiResearchJobs, {
+		fields: [aiResearchJobs.retryOf],
+		references: [aiResearchJobs.id],
+		relationName: "aiResearchJobs_retryOf_aiResearchJobs_id"
+	}),
+	aiResearchJobs: many(aiResearchJobs, {
+		relationName: "aiResearchJobs_retryOf_aiResearchJobs_id"
+	}),
+}));
+
+export const aiMessagesRelations = relations(aiMessages, ({one, many}) => ({
+	aiResearchJobs: many(aiResearchJobs),
+	aiConversation: one(aiConversations, {
+		fields: [aiMessages.conversationId],
+		references: [aiConversations.id]
 	}),
 }));
 

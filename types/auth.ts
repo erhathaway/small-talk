@@ -23,7 +23,6 @@ export const identity = z
   );
 export type Identity = z.infer<typeof identity>;
 export type Client = typeof clients.$inferSelect;
-export const demoClientId = "5d55420a-4c9e-4a70-a702-b6745b130cef";
 export const providerRole = z.enum(["admin", "provider"]);
 export const developmentRole = providerRole;
 export const developmentAccount = developmentRole.default("admin");

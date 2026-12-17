@@ -1,8 +1,7 @@
 /** A client is a profile belonging to the current provider. Creating it
- * never creates a login. Return only the names and IDs needed for the list. */
+ * never creates a login. Show activity totals without exposing content. */
 import { saveClient } from "../../../../../domain/clients";
 import { clientProfile } from "../../../../../types/client";
-import { demoClientId } from "../../../../../types/auth";
 import { error, redirect, fail } from "@sveltejs/kit";
 import { listClients } from "../../../../../domain/access";
 import { database } from "../../../lib/server/database";
@@ -11,10 +10,11 @@ export const load: PageServerLoad = async ({ locals }) => {
   if (!locals.user?.provider) error(403);
   const clients = await listClients(database(), locals.user);
   return {
-    clients: clients.map(({ id, displayName }) => ({
+    clients: clients.map(({ id, displayName, chatCount, pdfCount }) => ({
       id,
+      chatCount,
+      pdfCount,
       name: displayName?.trim() || "Unnamed client",
-      sample: id === demoClientId,
     })),
   };
 };

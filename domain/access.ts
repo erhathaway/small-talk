@@ -1,6 +1,10 @@
+// Resolve the signed-in identity and restrict client reads to its provider.
 import { eq, and, sql } from "drizzle-orm";
 import {
   administrators,
+  aiConversations,
+  labDocuments,
+  labExtractions,
   providers,
   developmentIdentities,
   clients,
@@ -36,10 +40,27 @@ export async function resolveUser(
 
 export function listClients(db: Database, user: Identity) {
   if (!user.provider) throw new Error("Provider required");
+  // Count threads separately so each extraction doesn't repeat every chat.
+  // Only completed versions have a result. Identical uploads share a hash.
   return db
-    .select()
+    .select({
+      id: clients.id,
+      displayName: clients.displayName,
+      chatCount: db.$count(
+        aiConversations,
+        and(
+          eq(aiConversations.providerId, user.id),
+          eq(aiConversations.clientId, clients.id),
+        ),
+      ),
+      pdfCount: sql<number>`count(distinct ${labDocuments.sha256})
+        filter (where ${labExtractions.result} is not null)`.mapWith(Number),
+    })
     .from(clients)
+    .leftJoin(labDocuments, eq(labDocuments.clientId, clients.id))
+    .leftJoin(labExtractions, eq(labExtractions.documentId, labDocuments.id))
     .where(eq(clients.providerId, user.id))
+    .groupBy(clients.id)
     .orderBy(clients.displayName);
 }
 

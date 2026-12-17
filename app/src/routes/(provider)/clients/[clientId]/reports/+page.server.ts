@@ -4,10 +4,10 @@ import { dev } from "$app/env";
 import { error, fail, redirect } from "@sveltejs/kit";
 import { getRun } from "workflow/api";
 import { z } from "zod";
+import { aiConversations } from "../../../../../../../domain/ai-conversations";
 import { getClient } from "../../../../../../../domain/access";
 import { saveClient, deleteClient } from "../../../../../../../domain/clients";
 import { clientReports } from "../../../../../../../domain/reports";
-import { demoClientId } from "../../../../../../../types/auth";
 import {
   clientContext,
   clientProfile,
@@ -52,7 +52,7 @@ async function originalStatus(documentId: string) {
 }
 
 export const load: PageServerLoad = async (event) => {
-  const { client, reports } = await open(event);
+  const { client, reports, db, user } = await open(event);
   // The database is authoritative for saved results. An SDK cancellation
   // can bypass the workflow's catch block, leaving Reprocess disabled.
   // After binding, only explicit SDK failures or cancellation justify
@@ -99,9 +99,12 @@ export const load: PageServerLoad = async (event) => {
   const id = event.url.searchParams.get("version") ?? versions[0]?.id;
   const selected = versions.find((v) => v.id === id);
   if (id && !selected) error(404);
-  const overview = event.url.searchParams.get("tab") === "overview";
-  const current = id && !overview ? await reports.find(id) : null;
-  if (id && !overview && !current) error(404);
+  const tab = event.url.searchParams.get("tab");
+  const overview = tab === "overview";
+  const chat = tab === "chat";
+  if (chat) event.depends("ai:history");
+  const current = id && !overview && !chat ? await reports.find(id) : null;
+  if (id && !overview && !chat && !current) error(404);
 
   // The table projection strips diagnostics and raw page text. Keep each
   // upload's flag, range and citations together, including for repeated tests.
@@ -135,13 +138,19 @@ export const load: PageServerLoad = async (event) => {
       id: client.id,
       name: client.displayName ?? "",
       context: clientContext.parse(client.context),
-      sample: client.id === demoClientId,
     },
     fixtures,
     readings,
     versions,
     original,
     selected: id,
+    conversations: chat
+      ? await aiConversations(db, user, client.id).list()
+      : [],
+    chatAdmin: event.locals.user?.admin === true,
+    chatEnabled:
+      !dev ||
+      Boolean(process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN),
     document: table
       ? { reports: table.reports, uncertain: !!table.issues.length }
       : null,

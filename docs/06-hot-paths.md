@@ -23,4 +23,6 @@ The provider opens chat from the report and asks two questions in the same threa
 
 **Demo check.** The first answer matches the report and includes an interactive citation to the original row or page. The follow-up uses the same result, separates interpretation from reported facts, and explains relevant uncertainty. It offers no diagnosis or treatment plan. The provider can inspect the citation and return to the conversation without losing the thread.
 
+**Historical comparison.** Use the [Step 3 synthetic series](ai/06-step-3-plan.md#3e-historical-comparisons). Ask “How has her ferritin changed since March 2025?” Confirm the answer compares 64 and 18 ng/mL, labels the approximately 72% decrease as calculated and opens both original PDF rows. Refresh a note in the same thread and inspect a disputed value without changing the record.
+
 Interpretation is part of the demo. The choice of [knowledge sources, retrieval, and functional ranges](05-open-questions.md#9-functional-nutrition-knowledge) remains open.

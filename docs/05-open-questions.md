@@ -50,9 +50,8 @@ See [workflow decisions](pdf-extraction-workflow/02-decisions.md) for the proces
 
 ## 4. Chat and memory
 
-- [ ] Should the agent receive the client’s entire lab history automatically or retrieve relevant information through tools?
-- [ ] Can a thread compare multiple reports for the same client?
-- [ ] Should a conversation start with the selected report or the client’s full history?
+See the [AI chat plan](ai/01-plan.md) for the interaction model and [coordinator tradeoffs](ai/05-alternatives.md).
+
 - [ ] Should the agent generate conversation titles automatically?
 - [ ] Should the agent remember information across separate conversations for the same client?
 - [ ] Can providers edit, regenerate, or delete messages?
@@ -60,15 +59,15 @@ See [workflow decisions](pdf-extraction-workflow/02-decisions.md) for the proces
 - [ ] Can providers stop a response in progress?
 - [ ] How should we summarize long conversations?
 
-**Recommendation.** Start with the selected report, give the agent tools to retrieve the client’s broader history, and persist memory separately for each thread.
+The [Step 3 plan](ai/06-step-3-plan.md) defines the initial overview, on-demand refreshes and comparisons across the client’s reports.
 
 ## 5. Background analysis
 
 Background analysis will use the Vercel Workflow SDK.
 
+- [ ] What limits should apply to concurrent investigations, searches, model steps, time and cost?
 - [ ] What analyses can providers request?
 - [ ] Should any analysis run automatically after ingestion?
-- [ ] Can the agent request an analysis through a separate action while keeping lab tools read-only?
 - [ ] Can providers reuse analyses across conversations?
 - [ ] Where should completed analyses appear?
 - [ ] Should new reports trigger an update to existing analyses?
