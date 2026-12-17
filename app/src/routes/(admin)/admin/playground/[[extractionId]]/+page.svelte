@@ -4,6 +4,7 @@
   import RotateCw from "@lucide/svelte/icons/rotate-cw";
   import FlaskConical from "@lucide/svelte/icons/flask-conical";
   import RunDialog from "./RunDialog.svelte";
+  import RunIssues from "./RunIssues.svelte";
   import RunProgress from "./RunProgress.svelte";
   import UsagePills from "../../../../../lib/extractions/UsagePills.svelte";
   import RunResults from "../../../../../lib/extractions/RunResults.svelte";
@@ -154,9 +155,9 @@
               source={base + "/file"}
             />{/key}
         {:else if current === "Issues"}
-          {#each data.issues as issue, i (i)}<div class="issue">
-              {issue}
-            </div>{:else}<span>No review issues recorded.</span>{/each}
+          {#key base}
+            <RunIssues issues={data.issues} source={base + "/file"} />
+          {/key}
         {:else if current === "Raw output" && selected.summary}
           <div class="files">
             {#each [selected.models.length === 1 ? "draft.json" : "document.json", "review.json"] as file (file)}
@@ -374,16 +375,14 @@
     opacity: 0.55;
   }
   .files,
-  details,
-  .issue {
+  details {
     padding: 0.75rem 0;
     font-size: 0.85rem;
   }
   .files {
     gap: 1rem;
   }
-  details,
-  .issue + .issue {
+  details {
     border-top: 1px solid var(--line);
   }
   summary {

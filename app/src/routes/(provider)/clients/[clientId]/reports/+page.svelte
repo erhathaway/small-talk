@@ -8,6 +8,7 @@
   import FileText from "@lucide/svelte/icons/file-text";
   import ChatHistory from "../../../../../lib/ai-chat/ChatHistory.svelte";
   import ChatDock from "../../../../../lib/ai-chat/ChatDock.svelte";
+  import ReviewNotice from "./ReviewNotice.svelte";
   import Overview from "./Overview.svelte";
   import RunResults from "../../../../../lib/extractions/RunResults.svelte";
   import ReportProgress from "./ReportProgress.svelte";
@@ -226,12 +227,10 @@
               </p>
             {/if}
             {#if data.document}
-              {#if current.status === "ready_with_issues" || data.document.uncertain}<p
-                  class="notice"
-                >
-                  Some information could not be confirmed. Check the original
-                  PDF before using these results.
-                </p>{/if}
+              <ReviewNotice
+                warnings={data.document.warnings}
+                source={current.available ? source : undefined}
+              />
               <RunResults
                 document={data.document}
                 source={current.available ? source : undefined}

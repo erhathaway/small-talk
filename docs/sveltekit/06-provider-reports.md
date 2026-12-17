@@ -31,6 +31,8 @@ An investigation can finish while another question streams or after you leave. A
 
 ## Client navigation
 
+In **Overview** and **Lab history**, an amber pill marks the specific biomarker, result, unit, reference range, flag or collection date that needs checking against the PDF. The pill distinguishes unverified, unreadable, ambiguous and unextracted fields. A blank on the original report does not trigger a pill. The notice names affected fields and links page-specific concerns to the original PDF when available. For example, an unmatched comment on page 2 triggers a page link without marking a verified result on that page. Select an amber pill to inspect any saved candidate readings. Expand **Show unverified comment** to compare a possible transcription with its PDF page. These previews never supply values for range comparisons or verified citations. Open **More to review** to see additional concerns. If the review file is unavailable, the saved results and field pills remain visible.
+
 **Overview** shows one card per reading from the latest completed version of each uploaded PDF. Reprocessing leaves the previous results visible until the replacement succeeds. Select a filename to open that version in Lab history or a page number to see the PDF evidence. **Lab flags** filters by flags printed in the report. Range comparisons and provider corrections are separate from those flags.
 
 **Lab history** opens first. **Client details** shows the saved profile, notes and additional fields. The tabs keep the selected report version in the URL. Use **Edit client** from any tab. Saving returns to the same tab and version if the report still exists.
@@ -75,4 +77,13 @@ If storage is unavailable, the queue retains unfinished removals. Each subsequen
 
 > Read [database test isolation](04-limitations.md#database-test-isolation) first. The test requires a disposable local database with the application migrations already applied. It can alter functions in `public` outside the temporary schema.
 
-Set `REPORT_TEST_DATABASE_URL` to a disposable local PostgreSQL database and run `bun test domain/reports.test.ts`. The integration test applies the SQL to a temporary schema with a synthetic identity table and removes that schema afterward. It tests authorization, duplicate uploads, concurrent reprocessing, immutable corrections, account cascades, late writes and cleanup failures. It makes no Gateway calls.
+In a **disposable clone** with no data to keep, run these commands from its root to include all database integration tests. The variable applies only to this test run. Keep it out of your regular checkout and `.env.local`.
+
+```sh
+bun install
+bun run db:setup
+REPORT_TEST_DATABASE_URL=$(bun -e 'import {localUrl} from "./db/local"; console.log(localUrl)') bun test
+bun run db:stop
+```
+
+To run only the report tests, append `domain/reports.test.ts` to the `bun test` command above. The report integration test applies the SQL to a temporary schema with a synthetic identity table and removes that schema afterward. It tests authorization, duplicate uploads, concurrent reprocessing, immutable corrections, account cascades, late writes and cleanup failures. It makes no Gateway calls.

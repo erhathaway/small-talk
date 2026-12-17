@@ -13,10 +13,25 @@ const data = join(directory, "data");
 const action = process.argv[2];
 if (action !== "start" && action !== "stop")
   throw new Error("Choose start or stop.");
-if (!Bun.which("pg_ctl") || !Bun.which("initdb"))
-  throw new Error(
-    "Install PostgreSQL 18 and add its bin directory to PATH. See README.md.",
-  );
+
+// A machine can have several PostgreSQL versions on PATH. Check both tools
+// before initdb creates a cluster that another major version cannot start.
+// Keep stop available even when the developer is switching versions.
+function checkTool(tool: string) {
+  const path = Bun.which(tool);
+  const hint = "Add PostgreSQL 18's bin directory to PATH. See README.md.";
+  if (!path) throw new Error(`Missing ${tool}. ${hint}`);
+  if (action === "stop") return;
+  const version = Bun.spawnSync([path, "--version"]);
+  const output = version.stdout.toString().trim();
+  if (!version.success || !/\(PostgreSQL\) 18\b/.test(output))
+    throw new Error(
+      `Expected PostgreSQL 18 at ${path}, got "${output}". ${hint}`,
+    );
+}
+
+checkTool("pg_ctl");
+if (action === "start") checkTool("initdb");
 
 function run(...cmd: string[]) {
   const result = Bun.spawnSync(cmd, { stdout: "inherit", stderr: "inherit" });

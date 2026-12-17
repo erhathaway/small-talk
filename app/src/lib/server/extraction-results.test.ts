@@ -5,8 +5,10 @@ import {
   progress,
   runId,
 } from "../../../../types/extraction-run";
+import { pageWarnings, fieldWarnings } from "./provider-review";
 import { approximateRow } from "../source-row";
 import {
+  reportTable,
   locations,
   displayField,
   displayRange,
@@ -74,8 +76,15 @@ test("the issue summary keeps unassigned pages and failed image review visible",
     unassigned: [{ pages: [2], reason: "No specimen ID" }],
     visual: [{ page: 2, error: "Image review failed" }],
   });
-  expect(review.issues.join(" ")).toContain("Unassigned page 2");
-  expect(review.issues.join(" ")).not.toContain("disagreed");
+  expect(review.issues.map((issue) => issue.title)).toEqual([
+    "Page 1 · Unmatched comment",
+    "Unassigned page 2",
+    "Page 2 · Image review failed",
+  ]);
+  expect(review.issues[0].readings).toEqual([]);
+  expect(review.issues[1].detail).toContain("No specimen ID");
+  expect(review.issues[2].pages).toEqual([2]);
+  expect(JSON.stringify(review.issues)).not.toContain("disagreed");
   expect(review.imagePages).toEqual([2]);
   expect(review.imageResponses).toEqual([]);
 });
@@ -143,4 +152,236 @@ test("an approximate row requires a matching fragment within the cited page", ()
   bounds.y = 199;
   expect(approximateRow(input, 2, 0)).toBeUndefined();
   expect(approximateRow({}, 2, 0)).toBeUndefined();
+});
+
+test("review pills follow individual field statuses, leaving printed values and blanks alone", () => {
+  const missing = { status: "missing" };
+  const unreadable = { status: "unreadable", sourceIds: [] };
+  const row = {
+    id: "glucose",
+    role: "current",
+    name: { status: "reported", value: "Glucose", sourceIds: ["name"] },
+    value: { status: "reported", value: "90", sourceIds: ["value"] },
+    unit: { status: "unverified", sourceIds: ["unit"] },
+    referenceRange: {
+      status: "ambiguous",
+      candidates: ["70-99", "70-95"],
+      sourceIds: [],
+    },
+    flag: missing,
+  };
+  const table = reportTable({
+    documentId: "doc",
+    sha256: "a".repeat(64),
+    extractionVersion: 1,
+    pageCount: 1,
+    reports: [
+      {
+        id: "report",
+        laboratory: missing,
+        accession: missing,
+        reported: { original: missing },
+        patient: {
+          name: missing,
+          dob: { original: missing },
+          sex: missing,
+          identifier: missing,
+        },
+        orderingProvider: missing,
+        reportStatus: missing,
+        sources: [
+          { id: "name", page: 1, text: "Glucose", verification: "native_text" },
+          { id: "value", page: 1, text: "90", verification: "native_text" },
+          { id: "unit", page: 1, text: "mg/dL", verification: "unverified" },
+        ],
+        collections: [
+          {
+            id: "collection",
+            collected: { original: unreadable },
+            specimenId: missing,
+            specimenType: missing,
+            fasting: missing,
+            panels: [
+              {
+                id: "panel",
+                name: missing,
+                observations: [
+                  row,
+                  {
+                    ...row,
+                    id: "other",
+                    name: unreadable,
+                    value: { status: "extraction_failed" },
+                    unit: { status: "not_applicable" },
+                    referenceRange: missing,
+                    flag: unreadable,
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  const collection = table.reports[0].collections[0];
+  expect(collection.reviewDate).toEqual({ candidates: [], pages: [] });
+  const [first, second] = collection.panels[0].observations;
+  expect(first.review).toEqual({
+    name: null,
+    value: null,
+    unit: { candidates: ["mg/dL"], pages: [1] },
+    referenceRange: { candidates: ["70-99", "70-95"], pages: [] },
+    flag: null,
+  });
+  expect(table.issues[0]).toMatchObject({
+    title: "Report 1 · Collection date unreadable",
+    pages: [],
+    readings: [],
+  });
+  expect(table.issues[1]).toMatchObject({
+    pages: [1],
+    readings: [{ label: "Unverified transcription", text: "mg/dL" }],
+  });
+  expect(table.issues[2].readings.map((r) => r.text)).toEqual([
+    "70-99",
+    "70-95",
+  ]);
+  expect(first.unit).toBe("unverified");
+  expect(first.citations.value[0].page).toBe(1);
+  expect(first.citations.unit).toEqual([]);
+  const empty = { candidates: [], pages: [] };
+  expect(second.review).toEqual({
+    name: empty,
+    value: empty,
+    unit: null,
+    referenceRange: null,
+    flag: empty,
+  });
+  expect(second.flagReported).toBe(false);
+  const warnings = fieldWarnings(table);
+  expect(warnings).toContain(
+    "Report 1 · Glucose — Check unit, reference range in the PDF.",
+  );
+  expect(warnings.join(" ")).toContain("Collection date: unreadable");
+  expect(warnings.join(" ")).not.toContain("70-95");
+});
+
+test("only assigned comments can be previewed and raw diagnostic fields stay private", () => {
+  const review = {
+    groups: [
+      {
+        issues: [],
+        reportId: "r",
+        unmatchedNotes: [
+          {
+            page: 2,
+            variants: [
+              { heading: "Comment", text: "possible text", raw: "private" },
+            ],
+          },
+        ],
+      },
+    ],
+    unassigned: [],
+    visual: [],
+  };
+  expect(pageWarnings(review, [])[0].comments).toEqual([]);
+  expect(
+    pageWarnings(
+      { ...review, unassigned: [{ pages: [2], reason: "unknown" }] },
+      [{ id: "r" }],
+    )[0].comments,
+  ).toEqual([]);
+  expect(pageWarnings(review, [{ id: "r" }])).toEqual([
+    {
+      page: 2,
+      comments: ["Comment\npossible text"],
+      message: "We couldn’t verify the full text of a comment against the PDF.",
+    },
+  ]);
+});
+
+test("review notices group issues by page and keep raw diagnostics private", () => {
+  const warnings = pageWarnings(
+    {
+      groups: [
+        {
+          issues: [
+            { page: 3, message: "private diagnosis" },
+            { page: 3, message: "private duplicate" },
+          ],
+          unmatchedNotes: [],
+        },
+      ],
+      unassigned: [{ pages: [2], reason: "private reason" }],
+      visual: [
+        {
+          page: 1,
+          readings: [
+            {
+              status: "unresolved",
+              target: { name: "private name", field: "unit" },
+            },
+          ],
+        },
+        { page: 4, error: "private error" },
+      ],
+    },
+    [],
+  );
+  expect(warnings.map((w) => w.page)).toEqual([1, 2, 3, 4]);
+  expect(warnings[0].message).toContain("unit");
+  expect(warnings[1].message).toContain("left out");
+  expect(JSON.stringify(warnings)).not.toContain("private");
+});
+
+test("Playground keeps each issue's own evidence and excludes raw image responses", () => {
+  const { issues } = summarizeReview({
+    groups: [
+      {
+        issues: [{ page: 1, message: "Check the heading" }],
+        unmatchedNotes: [
+          {
+            page: 2,
+            variants: [
+              { heading: "Comment", text: "First line" },
+              { text: "Other reading" },
+            ],
+          },
+        ],
+      },
+    ],
+    unassigned: [{ pages: [3, 4], reason: "Missing specimen ID" }],
+    visual: [
+      {
+        page: 5,
+        readings: [
+          {
+            status: "micro_symbol",
+            target: { name: "HDL-P", field: "unit", occurrence: 2 },
+            prior: "μmol/L",
+            visual: { reading: "µmol/L", raw: "secret" },
+          },
+          { status: "exact", target: { name: "Verified" } },
+        ],
+      },
+    ],
+  });
+  expect(issues).toHaveLength(4);
+  expect(issues[0]).toMatchObject({
+    pages: [1],
+    detail: "Check the heading",
+    readings: [],
+  });
+  expect(issues[1].readings.map((r) => r.text)).toEqual([
+    "Comment\nFirst line",
+    "Other reading",
+  ]);
+  expect(issues[2].pages).toEqual([3, 4]);
+  expect(issues[3].readings).toEqual([
+    { label: "Initial reading", text: "μmol/L" },
+    { label: "Image reading", text: "µmol/L" },
+  ]);
+  expect(JSON.stringify(issues)).not.toContain("secret");
 });

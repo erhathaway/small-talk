@@ -109,6 +109,8 @@ The drawer uses the private page image saved by the workflow. A solid outline ma
 
 Keep a missing unit visibly uncertain. Keep current values, historical values and recaps distinct. An image reading can support a review without establishing that a field is verified. See the [worked glucose example](../pdf-extraction-workflow/06-follow-one-result.md) for the path from a row to its PDF evidence.
 
+Expand an entry in **Issues** to inspect its explanation, saved candidate text or image comparison, and links to the original PDF pages. Entries without a known page link to the whole PDF. A candidate transcription remains unverified.
+
 For example, open fixture `322000`. Its last page can contain readable results without enough evidence to identify their specimen. Show that page and the reason in **Issues**. Keep its results out of the assigned reports. See [unassigned pages](../pdf-extraction-workflow/03-limitations.md#unassigned-pages).
 
 **Activity** shows the most recent [model retry](../pdf-extraction-workflow/02-decisions.md#automatic-retries) for each page and reader or image review. A scheduled time is the earliest expected retry. A later success marks the request as recovered.

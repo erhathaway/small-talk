@@ -1,13 +1,80 @@
 # Production deployment
 
-Use the [first deployment checklist](../../README.md#deploying-to-production) for the hosted synthetic demo. Vercel builds the app and its workflows from `main`. Keep automatic preview deployments disabled for this project. A pull request can run database checks on GitHub without creating a Vercel deployment or a Neon branch.
+Use the [first deployment checklist](#first-deployment) for the hosted synthetic demo. Vercel builds the app and its workflows from `main`. Keep automatic preview deployments disabled for this project. A pull request can run database checks on GitHub without creating a Vercel deployment or a Neon branch.
+
+## First deployment
+
+Production here means the hosted internal demo. **Use synthetic data only.** You’ll need a [GitHub](https://github.com/) repository containing this project, a [Neon](https://console.neon.tech/) account and a [Vercel](https://vercel.com/signup) account. Keep the deployment private to your team.
+
+### 1. Create the database and first admin
+
+1. In Neon, create a project. Choose the production branch and database, then enable [Neon Auth](https://neon.com/docs/auth/overview) with email and password. Keep public signup disabled while you configure access. Auth must create its user table before the migrations run.
+2. In **Connect**, copy both the pooled and direct connection strings for that database. Save the Auth base URL from the same branch.
+3. In Neon Auth, create a dedicated demo user you control. Copy its user UUID from the Auth user list. The seed grants that identity admin and provider access.
+4. On your computer, install [Bun](https://bun.sh/) and Node.js 22.17+, clone the repository and run these commands from its root.
+
+```sh
+bun install
+bun run env:setup
+```
+
+Set these two values in the gitignored `.env.local`. Check the branch and user ID before running the commands below. They write to Neon.
+
+```dotenv
+DATABASE_URL_UNPOOLED=your-direct-neon-connection-string
+SEED_ADMIN_ID=your-managed-user-uuid
+```
+
+```sh
+bun run db:migrate --hosted
+bun run db:seed --hosted
+```
+
+For account creation, password changes, session revocation and account removal, grant trusted operators the separate [Neon Auth admin role](https://neon.com/docs/auth/guides/plugins/admin). A Small Talk admin can approve invitations without it.
+
+The seed creates eight sample clients. It doesn’t set a password. See [first admin access](03-authentication.md#hosted-administrator-access) if the managed user has no password.
+
+### 2. Connect Vercel and private storage
+
+1. [Import the Git repository](https://vercel.com/new) into Vercel. Select SvelteKit, keep the repository root as the project directory and use `bun install` and `bun run build`. Deploy once to get the stable production URL. Keep access restricted during setup.
+2. In **Storage → Create Storage → Blob**, choose **Private**, name the store and select a region near the app. Use a dedicated store for production PDFs and extraction files.
+3. [Connect the store to Production](#private-blob-storage) with a read-write token. The default OIDC connection alone leaves uploads and Playground unavailable because both check for `BLOB_READ_WRITE_TOKEN`.
+4. Check that the Vercel team has AI Gateway credits and access to the [configured models](../../.env.example). Hosted calls use [Vercel OIDC](https://vercel.com/docs/ai-gateway/authentication-and-byok). The [Workflow SDK plugin](#workflow-deployment) builds and deploys workflows with SvelteKit. No separate deploy job is needed.
+
+### 3. Configure the production environment
+
+Under **Project Settings → Environment Variables**, select **Production** and verify these values.
+
+| Variable | Value |
+|---|---|
+| `APP_URL` | Stable HTTPS origin for shared links, such as `https://your-project.vercel.app`. Defaults to the request origin. |
+| `DATABASE_URL` | Pooled URL for the same Neon branch and database you migrated |
+| `NEON_AUTH_BASE_URL` | Neon Auth base URL, including its full path |
+| `BLOB_READ_WRITE_TOKEN` | Private store token, with this exact variable name and no prefix |
+
+For [provider account deletion](03-authentication.md#account-deletion) on branches without native self-service deletion, set `NEON_PROJECT_ID`, `NEON_BRANCH_ID` and a sensitive, project-scoped `NEON_AUTH_DELETE_KEY` in Production.
+
+If you deploy under a different Vercel team, set `WORKFLOW_DASHBOARD_TEAM_SLUG` to the team slug from the Vercel dashboard URL for **Admin → Workflows** and **Storage**. For another private store, set `BLOB_DASHBOARD_STORE_ID` to its `store_` ID for **Admin → Storage**. For a different Neon project, set `NEON_PROJECT_ID` so **Admin → Database** opens its console.
+
+Keep seed IDs and local sign-in settings off Vercel. The app uses the pooled connection. Neon’s integration can also supply a direct URL for maintenance. [Redeploy](https://vercel.com/docs/environment-variables/managing-environment-variables) so the production build picks up the changes.
+
+### 4. Connect registration and verify the deployment
+
+1. Add the production origin to Neon Auth’s trusted domains. Configure a [signed webhook](https://neon.com/docs/auth/guides/webhooks) at `https://your-project.vercel.app/api/auth/webhook` for `user.before_create` and `user.created`. Replace the example host with your production domain.
+2. Ensure Neon can reach that endpoint through deployment protection. An unsigned POST must reach the app and return 401. Enable signup only after both events are configured. Confirm an unapproved address cannot register.
+3. Sign in at `/login`. Confirm **Clients**, **Admin → Users** and **Admin → Playground** open. Approve a second test address under **Users** and check that it can register at `/register` without gaining admin access.
+4. Upload a Labcorp sample for a synthetic client. Wait for processing, then open a result’s PDF citation. **This check incurs AI Gateway charges.**
+
+### 5. Release database changes
+
+Vercel builds the app without running SQL. Before merging a change that depends on a new schema, follow the [production migration checklist](#production-migrations) from the reviewed revision. Run `bun run db:migrate --hosted` and verify the migration records in Neon. Seed only during initial setup.
 
 ## Private Blob storage
 
 1. Open the Vercel project’s **Storage** tab. Reuse its [private store](https://vercel.com/docs/vercel-blob/private-storage) if one exists. Otherwise choose **Create Storage → Blob → Continue**, set **Private**, name it and pick a region near the app. Keep the same store across releases so existing reports remain accessible.
 2. Connect the store to the Small Talk project. Select **Production** only and enable **Add a read-write token env var to this connection**. Leave the variable prefix empty.
 3. Check **Settings → Environment Variables** for `BLOB_READ_WRITE_TOKEN` in Production. Vercel’s [default Blob connection](https://vercel.com/docs/vercel-blob) uses OIDC. Small Talk explicitly checks the token before accepting a PDF or opening Playground, so `BLOB_STORE_ID` alone is insufficient. For an existing connection, review the store and environment scope before adding the token.
-4. Check the [production variables](../../README.md#3-configure-the-production-environment), then redeploy. Sign in as an admin and open **Playground**. To verify writes and reads, process one synthetic sample and open the original PDF from a result. This incurs AI Gateway charges.
+4. Check the [production variables](#3-configure-the-production-environment), then redeploy. Sign in as an admin and open **Playground**. To verify writes and reads, process one synthetic sample and open the original PDF from a result. This incurs AI Gateway charges.
 
 **Admin → Storage** opens the team’s Blob dashboard for the private store. Check the Dashboard URL with `vercel storage inspect your-private-store`. Set `BLOB_DASHBOARD_STORE_ID` to the store ID when using a different token-only store. This changes only the link.
 

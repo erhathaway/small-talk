@@ -21,12 +21,17 @@ import {
   fixturePdf,
 } from "../../../../../lib/server/labcorp-samples";
 import {
+  read,
   hash,
   exists,
   reportDirectory,
 } from "../../../../../../../workflow/extract-lab-results-from-pdf/artifacts";
 import { database } from "../../../../../lib/server/database";
 import { cleanup, launch } from "../../../../../lib/server/provider-reports";
+import {
+  pageWarnings,
+  fieldWarnings,
+} from "../../../../../lib/server/provider-review";
 import { reportTable } from "../../../../../lib/server/extraction-results";
 import type { Actions, PageServerLoad, RequestEvent } from "./$types";
 
@@ -106,23 +111,49 @@ export const load: PageServerLoad = async (event) => {
   const current = id && !overview && !chat ? await reports.find(id) : null;
   if (id && !overview && !chat && !current) error(404);
 
-  // The table projection strips diagnostics and raw page text. Keep each
-  // upload's flag, range and citations together, including for repeated tests.
+  // Only read private review files for authorized versions stored here.
+  // A missing review must never hide the results saved in PostgreSQL.
+  async function reviewWarnings(
+    version: (typeof versions)[number],
+    status: string,
+    table: ReturnType<typeof reportTable>,
+  ) {
+    const fields = fieldWarnings(table);
+    if (status !== "ready_with_issues") return { fields, pages: [] };
+    if (version.available) {
+      try {
+        const path = join(
+          reportDirectory(version.documentId, dev),
+          version.id,
+          "review.json",
+        );
+        const pages = pageWarnings(await read(path), table.reports);
+        if (pages.length) return { fields, pages };
+      } catch {
+        // Older uploads and temporary storage failures can leave only the status.
+      }
+    }
+    fields.push(
+      "This PDF needs review, but the details are unavailable. Check the original PDF.",
+    );
+    return { fields, pages: [] };
+  }
   const completed = overview ? await reports.overview() : [];
-  const readings = versions.flatMap((version) => {
-    const saved = completed.find((run) => run.id === version.id);
-    if (!saved) return [];
-    const table = reportTable(saved.result);
-    return [
-      {
-        version,
-        reports: table.reports,
-        uncertain:
-          saved.status === "ready_with_issues" || table.issues.length > 0,
-        corrections: saved.corrections,
-      },
-    ];
-  });
+  const readings = await Promise.all(
+    versions.flatMap((version) => {
+      const saved = completed.find((run) => run.id === version.id);
+      if (!saved) return [];
+      const table = reportTable(saved.result);
+      return [
+        reviewWarnings(version, saved.status, table).then((warnings) => ({
+          version,
+          reports: table.reports,
+          warnings,
+          corrections: saved.corrections,
+        })),
+      ];
+    }),
+  );
   // A worker may finish between the history query and the result query.
   // Show the warning from the same snapshot as the values on screen.
   if (selected && current) selected.status = current.status;
@@ -151,9 +182,13 @@ export const load: PageServerLoad = async (event) => {
     chatEnabled:
       !dev ||
       Boolean(process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN),
-    document: table
-      ? { reports: table.reports, uncertain: !!table.issues.length }
-      : null,
+    document:
+      table && current && selected
+        ? {
+            reports: table.reports,
+            warnings: await reviewWarnings(selected, current.status, table),
+          }
+        : null,
     corrections: current?.result ? await reports.history(current.id) : [],
   };
 };

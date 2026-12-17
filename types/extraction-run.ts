@@ -90,7 +90,20 @@ export const reviewSummary = z.object({
   groups: z.array(
     z.object({
       issues: z.array(z.object({ page, message: z.string() })),
-      unmatchedNotes: z.array(z.object({ page })),
+      reportId: z.string().optional(),
+      unmatchedNotes: z.array(
+        z.object({
+          page,
+          variants: z
+            .array(
+              z.object({
+                heading: z.string().nullish(),
+                text: z.string(),
+              }),
+            )
+            .optional(),
+        }),
+      ),
     }),
   ),
   unassigned: z.array(z.object({ pages: z.array(page), reason: z.string() })),
@@ -102,7 +115,13 @@ export const reviewSummary = z.object({
         .array(
           z.object({
             status: z.string(),
-            target: z.object({ name: z.string() }),
+            prior: z.string().nullish(),
+            visual: z.object({ reading: z.string().nullish() }).nullish(),
+            target: z.object({
+              name: z.string(),
+              field: z.string().optional(),
+              occurrence: z.int().positive().optional(),
+            }),
           }),
         )
         .optional(),
