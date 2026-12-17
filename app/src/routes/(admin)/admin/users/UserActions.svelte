@@ -73,9 +73,13 @@
           <button onclick={() => (mode = "sessions")}>
             <LogOut />Revoke sessions
           </button>
-          <button class="danger" onclick={() => (mode = "delete")}>
-            <Trash />Delete user
-          </button>
+          {#if item.deletionProtected}
+            <p>This account is protected from deletion.</p>
+          {:else}
+            <button class="danger" onclick={() => (mode = "delete")}>
+              <Trash />Delete user
+            </button>
+          {/if}
         {:else if !item.hasCredential}
           <p>Provider access requires an email and password login.</p>
         {:else if !verify}

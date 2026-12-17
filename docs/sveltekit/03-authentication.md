@@ -94,15 +94,27 @@ Sign in as an admin and select **Create account** in Users. Choose permissions, 
 
 Hosted direct creation, password changes, session revocation and user deletion through [Users](../auth/01-design.md#managing-users) require the operator to have the [Neon Auth admin role](https://neon.com/docs/auth/guides/plugins/admin). This broader role is never granted by the Small Talk permissions selector. Check hosted webhook behavior before distributing credentials. Public registration cannot claim an address reserved for direct creation. If creation fails, refresh Users and check for an identity before retrying or changing the pending request to an invitation.
 
+### Troubleshooting direct creation
+
+Neon calls the [signed webhook](https://neon.com/docs/auth/guides/webhooks) for admin-created credentials too. The server sends `SmallTalk/<request UUID>` as the user agent on the directory request. The signed event carries that value in `event_data.user_agent`. A matching pending direct request and email let Neon create the login. Only the authenticated admin action can bind the returned ID to that request and apply the selected permissions. A user agent alone proves no identity. The signed creation notification for this path receives an acknowledgement without taking the lock held by the initiating action.
+
+If creation fails, check the operator’s Neon Auth role and the webhook deployment. An HTTP 200 from the blocking hook can carry `allowed: false`. Keep the directory request and callback on matching app versions. Test both creation methods with a disposable provider before distributing accounts.
+
 ## Email ownership
 
 See [invitation and sign-in limitations](04-limitations.md#invitations-and-sign-in) for the risks of unverified addresses. Require verified email ownership before granting access outside the internal showcase, including for existing unverified accounts. See [Neon email verification](https://neon.com/docs/auth/guides/email-verification).
 
 ## Account deletion
 
+A database operator can protect an existing provider by inserting its verified provider UUID into `protected_accounts`. Verify the email and UUID together on the target branch. The protection follows the identity through email and permission changes. It grants no additional privileges and never transfers to a new account by email.
+
+The account page and admin menu omit deletion for protected providers. Both server actions check the database before calling Auth. The foreign key blocks a directory deletion even if a request bypasses the UI. There is no in-app override. The independent last-admin guard still applies to all administrators.
+
 Use **Account → Manage account** from a real provider session. The server derives the identity from the verified session. The local shortcut is blocked. A sole administrator must first promote another provider. Deleting a dual-role account also removes administrator access.
 
 By default the server sends the current password and managed session to [Better Auth self-service deletion](https://better-auth.com/docs/concepts/users-accounts#delete-user). This requires user deletion to be enabled on the Auth service. If the service requires email confirmation, the account remains until confirmation.
+
+An authenticated 404 from `delete-user` can indicate that native deletion is disabled. This is independent of an operator’s directory role. For the management API path, create a [project-scoped key](https://neon.com/docs/manage/orgs-api) limited to this project. It carries broader project permissions than deleting a single user. Store it as a sensitive Vercel Production variable and redeploy. Test a wrong password first, then delete a disposable account and verify its invitation, login and provider record are gone.
 
 For a branch without self-service deletion, set all three server variables `NEON_PROJECT_ID`, `NEON_BRANCH_ID` and `NEON_AUTH_DELETE_KEY` for the same database and Auth directory. Use a project-scoped credential authorized for [Delete auth user](https://neon.com/docs/reference/api/auth/delete-branch-neon-auth-user). Keep the key private. Before contacting the management API, the app matches the configured project and branch against the active database connection. A missing or mismatched setting blocks deletion. A rejected password leaves the current session intact. The app confirms the password by signing in with the provider's directory email, compares the returned user ID with the active session, then requests deletion for that ID only.
 

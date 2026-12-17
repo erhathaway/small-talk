@@ -32,6 +32,7 @@ export async function authRequest(
     | "delete-user"
     | "confirm-password",
   body?: object,
+  creationRequestId?: string,
 ) {
   // Management deletion requires a password check. The resulting login
   // must not replace the browser session, even if it returns a different ID.
@@ -45,6 +46,11 @@ export async function authRequest(
     method: body ? "POST" : "GET",
     headers: {
       origin: url.origin,
+      // Neon sends the caller's user agent back in the signed webhook.
+      // Correlate this call with its reservation without forwarding browser headers.
+      ...(path === "admin/create-user" && creationRequestId
+        ? { "user-agent": "SmallTalk/" + creationRequestId }
+        : {}),
       ...(body ? { "content-type": "application/json" } : {}),
       ...(saved && token.test(saved) ? { cookie: saved } : {}),
     },

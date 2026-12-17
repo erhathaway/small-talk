@@ -5,6 +5,7 @@ import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import {
   administrators,
   providers,
+  protectedAccounts,
   providerInvitations as invites,
   userInNeonAuth as users,
   accessAudit,
@@ -16,6 +17,19 @@ import type { Identity, UserAction } from "../types/auth";
 // directory cannot receive access through the recovery flow.
 export const hasCredential = sql<boolean>`exists (select 1 from neon_auth.account c
   where c."userId" = ${users.id} and c."providerId" = 'credential' and nullif(c.password,'') is not null)`;
+
+// Check before contacting Auth so a rejected deletion cannot revoke a
+// session or start a remote operation. The foreign key also guards races.
+export async function deletionProtected(
+  db: Pick<Database, "select">,
+  id: string,
+) {
+  const [row] = await db
+    .select()
+    .from(protectedAccounts)
+    .where(eq(protectedAccounts.providerId, id));
+  return !!row;
+}
 
 export async function listUsers(db: Pick<Database, "select">, actor: Identity) {
   if (!actor.admin) throw new Error("Administrator required");
@@ -30,6 +44,7 @@ export async function listUsers(db: Pick<Database, "select">, actor: Identity) {
       requestedAdmin: sql<boolean>`coalesce(${invites.requestedAdmin} and ${invites.grantConsumedAt} is null, false)`,
       createdByAdmin: invites.createdByAdmin,
       admin: sql<boolean>`${administrators.id} is not null`,
+      deletionProtected: sql<boolean>`${protectedAccounts.providerId} is not null`,
       registered: sql<boolean>`${providers.id} is not null`,
       directoryId: users.id,
       hasCredential,
@@ -45,6 +60,7 @@ export async function listUsers(db: Pick<Database, "select">, actor: Identity) {
       eq(users.id, sql`coalesce(${invites.acceptedBy},${candidate.id})`),
     )
     .leftJoin(providers, eq(providers.id, users.id))
+    .leftJoin(protectedAccounts, eq(protectedAccounts.providerId, users.id))
     .leftJoin(administrators, eq(administrators.id, users.id))
     .orderBy(
       desc(sql`coalesce(${invites.invitedAt}, ${users.createdAt})`),

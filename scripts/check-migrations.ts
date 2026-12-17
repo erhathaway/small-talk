@@ -63,6 +63,11 @@ async function verifyFiles() {
   );
 }
 
+async function checkAuthDeletion() {
+  console.log("Checking account deletion under a restricted Auth role");
+  await $`psql -X -v ON_ERROR_STOP=1 -h ${join(scratch, ".postgres")} -U small_talk -d small_talk -f ${join(root, "scripts/check-auth-cascade.sql")}`;
+}
+
 async function stop() {
   await $`pg_ctl -D ${join(scratch, ".postgres/data")} stop -m fast -w`;
 }
@@ -87,6 +92,7 @@ try {
   console.log("Upgrading seeded database");
   await $`bun run db:migrate`.cwd(scratch);
   await verifyFiles();
+  await checkAuthDeletion();
   const applied = await sql(history);
   await $`bun run db:migrate`.cwd(scratch);
   assert.equal(
@@ -105,6 +111,7 @@ try {
   console.log("Installing into empty database");
   await $`bun run db:setup`.cwd(scratch);
   await verifyFiles();
+  await checkAuthDeletion();
 } finally {
   // Do not remove the data directory if the server cannot be stopped.
   if (await Bun.file(join(scratch, ".postgres/data/postmaster.pid")).exists())

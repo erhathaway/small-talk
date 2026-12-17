@@ -4,6 +4,7 @@ import { error, fail } from "@sveltejs/kit";
 import { z } from "zod";
 import {
   changeAccess,
+  deletionProtected,
   withDirectoryAdmin,
   recordDirectoryAction,
 } from "../../../../../../domain/users";
@@ -54,6 +55,8 @@ export async function manageUser(
   }
   const userId = input.id;
   const removing = input.mode === "delete";
+  if (removing && (await deletionProtected(db, userId)))
+    return fail(403, { message: "This account is protected from deletion." });
   let password: "password" | "password_unconfirmed" | undefined;
   let dispatched = false;
   let sessionsRevoked = false;

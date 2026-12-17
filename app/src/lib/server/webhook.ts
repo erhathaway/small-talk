@@ -2,7 +2,10 @@ import { createPublicKey, verify } from "node:crypto";
 import { z } from "zod";
 import { email } from "../../../../types/auth";
 
-const credential = z.object({ auth_provider: z.literal("credential") });
+const credential = z.object({
+  auth_provider: z.literal("credential"),
+  user_agent: z.string().nullish(),
+});
 const payload = z.discriminatedUnion("event_type", [
   z.object({
     event_type: z.literal("user.before_create"),

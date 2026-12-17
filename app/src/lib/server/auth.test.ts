@@ -82,6 +82,16 @@ test("Neon signatures bind the raw event and timestamp", async () => {
       load,
     ),
   ).toBeNull();
+  // A directory request marker must survive validation of the signed body.
+  const agent = "SmallTalk/" + crypto.randomUUID();
+  const direct = JSON.stringify({
+    ...JSON.parse(body),
+    event_data: { auth_provider: "credential", user_agent: agent },
+  });
+  expect(
+    (await verifyWebhook(delivery(Date.now(), direct), url, load))?.event_data
+      .user_agent,
+  ).toBe(agent);
   const created = JSON.stringify({
     event_type: "user.created",
     event_data: { auth_provider: "credential" },

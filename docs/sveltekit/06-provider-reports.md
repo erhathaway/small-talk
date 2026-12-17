@@ -73,4 +73,6 @@ If storage is unavailable, the queue retains unfinished removals. Each subsequen
 
 ## Database checks
 
+> Read [database test isolation](04-limitations.md#database-test-isolation) first. The test requires a disposable local database with the application migrations already applied. It can alter functions in `public` outside the temporary schema.
+
 Set `REPORT_TEST_DATABASE_URL` to a disposable local PostgreSQL database and run `bun test domain/reports.test.ts`. The integration test applies the SQL to a temporary schema with a synthetic identity table and removes that schema afterward. It tests authorization, duplicate uploads, concurrent reprocessing, immutable corrections, account cascades, late writes and cleanup failures. It makes no Gateway calls.

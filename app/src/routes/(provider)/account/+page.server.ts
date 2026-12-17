@@ -1,4 +1,4 @@
-import { lastAdmin } from "../../../../../domain/users";
+import { deletionProtected, lastAdmin } from "../../../../../domain/users";
 /** Delete the authenticated identity through managed Auth. The resulting
  * database cascade is authoritative, including for dual-role accounts. */
 import { dev } from "$app/env";
@@ -8,7 +8,14 @@ import { authRequest, signOutLocally } from "../../../lib/server/session";
 import { database } from "../../../lib/server/database";
 import { cleanup } from "../../../lib/server/provider-reports";
 import { providerEmail, resolveUser } from "../../../../../domain/access";
-import type { Actions } from "./$types";
+import type { Actions, PageServerLoad } from "./$types";
+
+export const load: PageServerLoad = async ({ locals }) => {
+  if (!locals.user?.provider) error(403);
+  return {
+    deletionProtected: await deletionProtected(database(), locals.user.id),
+  };
+};
 
 export const actions: Actions = {
   default: async (event) => {
@@ -16,6 +23,8 @@ export const actions: Actions = {
       process.env;
     const user = event.locals.user;
     if (!user?.provider || event.locals.development) error(403);
+    if (await deletionProtected(database(), user.id))
+      return fail(403, { message: "This account is protected from deletion." });
     const parsed = z
       .object({
         password: z.string().min(1).max(128),
