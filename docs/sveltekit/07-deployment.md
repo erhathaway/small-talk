@@ -20,6 +20,12 @@ bunx vercel@latest storage connect your-private-store --environment production -
 bunx vercel@latest storage connect your-private-store --environment production --auth token --add-rw-token
 ```
 
+## Account management checks
+
+After a release that changes authentication or database triggers, [verify both onboarding paths and account deletion](03-authentication.md#troubleshooting-direct-creation). A directory operator needs both Small Talk admin access and the Neon Auth admin role. Keep ordinary providers on the directory’s user role.
+
+If the management API returns 500 during deletion, check the migration ledger for `0009_auth_deletion_triggers.sql`. Auth uses a different database role and search path. The application’s deletion triggers run as their owner with a fixed schema search path. Keep `public` writable only by trusted schema owners. Do not grant Auth broad application table access. The migration dry run exercises a restricted identity deleting a provider with a client, report and correction, and checks that private file cleanup is queued.
+
 ## Workflow deployment
 
 The [SvelteKit plugin](../../vite.config.ts) scans `workflow/` and generates Workflow SDK endpoints under `app/src/routes/.well-known/workflow/` during the app build. Leave the generated routes out of Git. [Vercel runs the workflows](https://workflow-sdk.dev/docs/deploying) with the same deployment. No separate GitHub Action, worker server or workflow deployment command is needed.

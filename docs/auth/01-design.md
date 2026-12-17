@@ -93,7 +93,7 @@ Reuse the identity, `providers`, `administrators`, `provider_invitations` and `a
 - **Existing account** — Never overwrite its password or change its permissions through account creation.
 - **Pending invitation** — Show the existing approval. Require an explicit choice before converting it to an admin-created account.
 - **Partial failure** — If the identity exists but profile creation fails, show that access is pending. A retry must reconcile the same verified identity without creating another user or silently granting privileges.
-- **Repeated events** — Keep profile creation and invitation acceptance idempotent. Check how [Neon’s signed creation webhooks](https://neon.com/docs/auth/guides/webhooks) interact with admin-created users before relying on their delivery.
+- **Repeated events** — Keep profile creation and invitation acceptance idempotent. Acknowledge [direct creation callbacks](../sveltekit/03-authentication.md#troubleshooting-direct-creation) without granting access. The initiating admin action binds the ID returned by Neon.
 
 ### Managing users
 

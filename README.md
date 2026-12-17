@@ -203,6 +203,8 @@ Under **Project Settings → Environment Variables**, select **Production** and 
 | `NEON_AUTH_BASE_URL` | Neon Auth base URL, including its full path |
 | `BLOB_READ_WRITE_TOKEN` | Private store token, with this exact variable name and no prefix |
 
+For [provider account deletion](docs/sveltekit/03-authentication.md#account-deletion) on branches without native self-service deletion, set `NEON_PROJECT_ID`, `NEON_BRANCH_ID` and a sensitive, project-scoped `NEON_AUTH_DELETE_KEY` in Production.
+
 If you deploy under a different Vercel team, set `WORKFLOW_DASHBOARD_TEAM_SLUG` to the team slug from the Vercel dashboard URL for **Admin → Workflows** and **Storage**. For another private store, set `BLOB_DASHBOARD_STORE_ID` to its `store_` ID for **Admin → Storage**. For a different Neon project, set `NEON_PROJECT_ID` so **Admin → Database** opens its console.
 
 Keep seed IDs and local sign-in settings off Vercel. The app uses the pooled connection. Neon’s integration can also supply a direct URL for maintenance. [Redeploy](https://vercel.com/docs/environment-variables/managing-environment-variables) so the production build picks up the changes.

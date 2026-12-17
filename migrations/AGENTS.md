@@ -6,4 +6,8 @@ Run `bun run db:check-migrations` against an up-to-date `origin/main`. Preserve 
 
 Keep the last-admin guard effective for direct removals and cascading account deletions. Reference invitation issuers independently of current admin access. Keep administrative audit records free of passwords and session tokens.
 
+Keep account deletion triggers usable by the restricted Auth connection. Pin the search path on owner-executed functions, restrict who can attach them and run the disposable Auth cascade check with both migration paths.
+
 Preserve document and client cascades, terminal extraction immutability and correction history. Queue private storage cleanup in the same transaction that removes an upload. Do not retain deleted client content in account-wide audit rows.
+
+Keep the restrictive foreign key on `protected_accounts` independent of the last-admin guard. Configure protected UUIDs per database without embedding personal addresses in migrations.

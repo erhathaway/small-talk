@@ -132,7 +132,7 @@ export const actions: Actions = {
         db,
         actor,
         { requestId: outcome.requestId, email },
-        () => authRequest(event, "admin/create-user", body),
+        () => authRequest(event, "admin/create-user", body, outcome.requestId),
       );
       if (!response) {
         await undoRejectedCreation(db, actor, email, outcome);

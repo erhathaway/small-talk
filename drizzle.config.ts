@@ -8,6 +8,7 @@ export default defineConfig({
   tablesFilter: [
     "administrators",
     "providers",
+    "protected_accounts",
     "provider_invitations",
     "clients",
     "lab_documents",

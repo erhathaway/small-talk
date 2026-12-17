@@ -82,14 +82,26 @@ export async function approveProvider(
   });
 }
 
-export async function approved(db: Pick<Database, "select">, email: string) {
+// A directory request marker correlates the blocking webhook with one
+// reservation. It never authorizes a profile or a role. Only the authenticated
+// caller of admin/create-user can finish direct creation with the returned ID.
+export async function approved(
+  db: Pick<Database, "select">,
+  email: string,
+  creationRequestId?: string,
+) {
   const [row] = await db
     .select({ email: invites.email })
     .from(invites)
     .where(
       and(
         eq(invites.email, email),
-        eq(invites.createdByAdmin, false),
+        creationRequestId
+          ? and(
+              eq(invites.createdByAdmin, true),
+              eq(invites.requestId, creationRequestId),
+            )
+          : eq(invites.createdByAdmin, false),
         isNull(invites.acceptedBy),
       ),
     );

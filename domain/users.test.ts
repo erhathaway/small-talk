@@ -12,7 +12,12 @@ import {
   undoRejectedCreation,
   recoverProvider,
 } from "./onboarding";
-import { changeAccess, withDirectoryAdmin, listUsers } from "./users";
+import {
+  deletionProtected,
+  changeAccess,
+  withDirectoryAdmin,
+  listUsers,
+} from "./users";
 import { userAction } from "../types/auth";
 
 test("deletion requires a specific account and typed confirmation", () => {
@@ -75,6 +80,19 @@ test.skipIf(process.env.REPORT_TEST_DATABASE_URL !== localUrl)(
         expect(
           await withDirectoryAdmin(tx, actor, target, async () => true),
         ).toBe(true);
+        expect(await deletionProtected(tx, verifier.id)).toBe(false);
+        await tx.execute(
+          sql`insert into protected_accounts(provider_id) values (${verifier.id})`,
+        );
+        expect(await deletionProtected(tx, verifier.id)).toBe(true);
+        expect(
+          (await listUsers(tx, actor)).find(
+            (row) => row.directoryId === verifier.id,
+          )?.deletionProtected,
+        ).toBe(true);
+        await tx.execute(
+          sql`delete from protected_accounts where provider_id = ${verifier.id}`,
+        );
         const email = crypto.randomUUID() + "@example.invalid";
         const input = { mode: "invite", role: "admin", email } as const;
         const invite = await approveProvider(tx, actor, input);
@@ -89,6 +107,11 @@ test.skipIf(process.env.REPORT_TEST_DATABASE_URL !== localUrl)(
         if (typeof direct === "string" || "pending" in direct)
           throw Error("Expected new invitation");
         expect(await approved(tx, email)).toBe(false);
+        expect(await approved(tx, email, direct.requestId)).toBe(true);
+        expect(await approved(tx, email, invite.requestId)).toBe(false);
+        expect(await approved(tx, "other-" + email, direct.requestId)).toBe(
+          false,
+        );
         await undoRejectedCreation(tx, actor, email, direct);
         expect(await approved(tx, email)).toBe(true);
         expect(
