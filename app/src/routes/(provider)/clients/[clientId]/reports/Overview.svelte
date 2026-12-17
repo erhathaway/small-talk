@@ -3,6 +3,8 @@
   // same PDF can describe different specimens or unrelated sample cases.
   import ArrowUpRight from "@lucide/svelte/icons/arrow-up-right";
   import FileText from "@lucide/svelte/icons/file-text";
+  import ReviewNotice from "./ReviewNotice.svelte";
+  import FieldText from "../../../../../lib/extractions/FieldText.svelte";
   import SourceDrawer from "../../../../../lib/extractions/SourceDrawer.svelte";
   import { readingRange } from "../../../../../lib/report/reading-range";
   import type { PageData } from "./$types";
@@ -10,9 +12,9 @@
   let { data }: { data: PageData } = $props();
   let flaggedOnly = $state(false);
   let groups = $derived(
-    data.readings.map(({ version, reports, corrections, uncertain }) => ({
+    data.readings.map(({ version, reports, corrections, warnings }) => ({
       version,
-      uncertain,
+      warnings,
       cards: reports.flatMap((report, i) =>
         report.collections.flatMap((collection) =>
           collection.panels.flatMap((panel) =>
@@ -20,6 +22,7 @@
               row,
               report: i + 1,
               date: collection.collected,
+              reviewDate: collection.reviewDate,
               panel: panel.name,
               correction: corrections.get(row.id),
               range: readingRange(row.value, row.referenceRange),
@@ -114,24 +117,47 @@
             : ""}
         </span>
       </header>
-      {#if group.uncertain}<p class="notice">
-          Some information couldn’t be verified. Check the original PDF.
-        </p>{/if}
+      <ReviewNotice
+        warnings={group.warnings}
+        source={group.version.available
+          ? "/clients/" +
+            data.client.id +
+            "/reports/" +
+            group.version.id +
+            "/file"
+          : undefined}
+      />
       <div class="grid">
         {#each visible as card (card.row.id)}
           {@const row = card.row}
           {@const citation = row.citations.value[0] ?? row.citations.name[0]}
           <article>
             <div class="heading">
-              <h3>{row.name}</h3>
+              <h3>
+                <FieldText
+                  label="Biomarker"
+                  text={row.name}
+                  source={card.source}
+                  field="Biomarker"
+                  review={row.review.name}
+                />
+              </h3>
               {#if row.flagReported}
                 <span class="badge flag">Flag · {row.flag}</span>
-              {:else if row.flag !== "—"}
-                <span class="badge uncertain">Flag · {row.flag}</span>
+              {:else if row.review.flag}
+                <FieldText
+                  label="Flag"
+                  text={row.flag}
+                  source={card.source}
+                  field={row.name + " · Flag"}
+                  review={row.review.flag}
+                />
               {:else if card.range}
                 <span
-                  class="badge"
-                  class:outside={card.range.comparison !== "In range"}
+                  class={[
+                    "badge",
+                    { outside: card.range.comparison !== "In range" },
+                  ]}
                 >
                   {card.range.comparison}
                 </span>
@@ -143,10 +169,22 @@
               </div>
             {/if}
             <div class="measure">
-              <strong class:unknown={!row.valueReported}>
-                {row.value}
+              <strong class={{ unknown: !row.valueReported }}>
+                <FieldText
+                  label="Result"
+                  text={row.value}
+                  source={card.source}
+                  field={row.name + " · Result"}
+                  review={row.review.value}
+                />
               </strong>{#if row.unit !== "—"}<span>
-                  {row.unit === "missing" ? "Unit missing" : row.unit}
+                  <FieldText
+                    label="Unit"
+                    text={row.unit === "missing" ? "Unit missing" : row.unit}
+                    source={card.source}
+                    field={row.name + " · Unit"}
+                    review={row.review.unit}
+                  />
                 </span>{/if}
             </div>
             {#if card.correction}<p>
@@ -157,18 +195,30 @@
                 <div class="track" aria-hidden="true">
                   <i
                     style:left={card.range.point + "%"}
-                    class:outside={card.range.comparison !== "In range"}
+                    class={{ outside: card.range.comparison !== "In range" }}
                   ></i>
                 </div>
               {/if}
               <div class="limits">
                 <span>Reference range</span><strong>
-                  {row.referenceRange}
+                  <FieldText
+                    text={row.referenceRange}
+                    source={card.source}
+                    field={row.name + " · Reference range"}
+                    review={row.review.referenceRange}
+                  />
                 </strong>
               </div>
             </div>
             <footer>
-              <span>Report {card.report} · Collection date: {card.date}</span>
+              <span>
+                Report {card.report} · Collection date: <FieldText
+                  text={card.date}
+                  source={card.source}
+                  field="Collection date"
+                  review={card.reviewDate}
+                />
+              </span>
               {#if citation && card.source}
                 <button
                   onclick={() => (selected = card)}
@@ -269,11 +319,6 @@
     line-height: 1.45;
     margin: 0 0 0.8rem;
   }
-  .notice {
-    background: var(--selected);
-    padding: 0.62rem 0.85rem;
-    border-radius: 0.55rem;
-  }
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
@@ -290,6 +335,7 @@
   }
   .heading {
     align-items: baseline;
+    flex-wrap: wrap;
   }
   h3 {
     font-size: 0.94rem;
@@ -306,10 +352,6 @@
     padding: 0.22rem 0.48rem;
     background: #edf4ec;
     color: #35573a;
-  }
-  .badge.uncertain {
-    color: var(--muted);
-    background: var(--canvas);
   }
   .badge.flag,
   .badge.outside {

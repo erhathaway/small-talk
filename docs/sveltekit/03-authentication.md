@@ -8,7 +8,7 @@ See the [authentication design](../auth/01-design.md) for admin-created accounts
 
 Follow the [local setup](../../README.md#local-setup) from the repository root. Each checkout has a PostgreSQL 18 cluster under `.postgres/data/` and an owner-only socket directory under `.postgres/`. No system service, TCP port or Neon account is needed. The app and workflow workers use the same database. The server log is `.postgres/server.log`.
 
-- `bun run db:setup` runs `env:setup`, `db:start`, `db:migrate` and `db:seed` in order. It is safe to repeat. Local migrations first create the [local Better Auth tables](../../db/local-identity.sql) that satisfies the same foreign keys as Neon Auth. Seeding adds an admin with eight sample clients and a separate provider. It never transfers existing clients.
+- `bun run db:setup` runs `env:setup`, `db:start`, `db:migrate` and `db:seed` in order. It is safe to repeat. Local migrations first create the [local Better Auth tables](../../db/local-identity.sql) that satisfy the same foreign keys as Neon Auth. Seeding adds an admin with eight sample clients and a separate provider. It never transfers existing clients.
 - `bun run dev` starts the cluster if stopped. Quit Vite before `bun run db:stop`. Stop the cluster before moving the checkout. Keep its data and the matching `outputs/` directory together.
 - After adding SQL, run `bun run db:migrate` on the running cluster, then `bun run db:pull` to refresh the committed definitions.
 - To change roles, see [local development](#local-development). Use a hosted environment to test Neon webhooks.
@@ -21,7 +21,7 @@ Follow the [local setup](../../README.md#local-setup) from the repository root. 
 
 ## Hosted administrator access
 
-Start with [Deploying to production](../../README.md#deploying-to-production). A Neon console login and an application login are separate. If the seeded user already has an email and password, use them at `/login`. The seeded account owns the eight sample clients.
+Start with [Deploying to production](07-deployment.md#first-deployment). A Neon console login and an application login are separate. If the seeded user already has an email and password, use them at `/login`. The seeded account owns the eight sample clients.
 
 If the seeded identity has no usable password, the database operator can issue the first invitation on its behalf. Configure the signed webhook first. In the Neon SQL Editor, select the migrated production database and replace the sample address with an address controlled by the intended administrator.
 
@@ -52,7 +52,7 @@ Every active user is a provider. An admin has an additional grant keyed to the s
 
 ## Hosted configuration
 
-Follow the [production environment checklist](../../README.md#3-configure-the-production-environment) and [private Blob connection steps](07-deployment.md#private-blob-storage). Keep production credentials out of preview and local development.
+Follow the [production environment checklist](07-deployment.md#3-configure-the-production-environment) and [private Blob connection steps](07-deployment.md#private-blob-storage). Keep production credentials out of preview and local development.
 
 Set the pooled database URL and managed Auth base URL in Vercel. Allow the deployed origin in Neon Auth. Subscribe the HTTPS endpoint `/api/auth/webhook` to `user.before_create` and `user.created`. Confirm the endpoint is reachable by Neon and unsigned requests return 401 before enabling email signup. Keep verification disabled only for the internal synthetic demo. Confirm an unapproved registration fails before sharing the app.
 

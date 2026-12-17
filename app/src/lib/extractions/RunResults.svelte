@@ -2,6 +2,7 @@
   // Admin and provider views share exactly the same reported values and
   // citations. The provider supplies the correction control separately so
   // editing a value cannot change what the source drawer highlights.
+  import FieldText from "./FieldText.svelte";
   import UsagePills from "./UsagePills.svelte";
   import type { Usage } from "../../../../types/extraction-run";
   import SourceDrawer from "./SourceDrawer.svelte";
@@ -44,7 +45,16 @@
       {pageLink ? "p. " + citation.page : row[field]}
     </button>
   {:else}
-    {pageLink ? (citation ? "p. " + citation.page : "—") : row[field]}
+    {#if pageLink}
+      {citation ? "p. " + citation.page : "—"}
+    {:else}
+      <FieldText
+        {source}
+        field={row.name + " · " + labels[field]}
+        text={row[field]}
+        review={row.review[field]}
+      />
+    {/if}
   {/if}
 {/snippet}
 
@@ -69,7 +79,14 @@
       {#if !amend}<UsagePills usage={usage?.[report.id]} scope="Report" />{/if}
     </div>
     {#each report.collections as collection (collection.id)}
-      <div class="date">Collected {collection.collected}</div>
+      <div class="date">
+        Collected <FieldText
+          {source}
+          field="Collection date"
+          text={collection.collected}
+          review={collection.reviewDate}
+        />
+      </div>
       {#each collection.panels as panel (panel.id)}
         <div class="table-wrap">
           <table>
@@ -95,10 +112,7 @@
                   <td data-label="Result">
                     <strong>{@render cell(row, "value")}</strong>
                   </td>
-                  <td
-                    data-label="Unit"
-                    class={{ uncertain: row.unit === "unverified" }}
-                  >
+                  <td data-label="Unit">
                     {@render cell(row, "unit")}
                   </td>
                   <td data-label="Range">
@@ -192,10 +206,6 @@
   }
   td:not(:nth-child(4)) {
     white-space: nowrap;
-  }
-  .uncertain {
-    color: #874d0c;
-    background: var(--selected);
   }
   /* On a phone, repeat the labels beside each observation. This keeps
      comparators, units and reference ranges together at reading size. */

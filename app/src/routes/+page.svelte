@@ -30,7 +30,7 @@
     <div class="art"><Distribution /></div>
     <div class="caption">
       <h1>Bloodwork Review</h1>
-      <p>View each result alongside the lab’s reference range.</p>
+      <p>Talk about the small things</p>
     </div>
   </main>
 {/if}
@@ -106,18 +106,22 @@
     justify-content: space-between;
   }
   .caption p {
-    font-size: 2.19vw;
+    font-size: 2.55vw;
     line-height: 1.2;
     letter-spacing: -0.03em;
-    max-width: 30vw;
     text-wrap: balance;
   }
   .caption h1 {
-    font: 400 7.45vw/1.03 var(--display);
+    font: 400 7.95vw/1.03 var(--display);
     -webkit-text-stroke: 0.018em;
     text-transform: uppercase;
     letter-spacing: -0.016em;
     text-wrap: balance;
+  }
+  @media (min-width: 761px) {
+    .caption p {
+      transform: translate(-1.25vw, 1.2vw);
+    }
   }
   @media (min-aspect-ratio: 5/3) and (min-width: 761px) {
     .poster {
